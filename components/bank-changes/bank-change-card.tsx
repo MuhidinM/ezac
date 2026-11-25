@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Users, X } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { FormField } from "@/components/dashboard/form-field";
@@ -37,10 +37,13 @@ const ROWS: { key: keyof BankChangeAccount; label: string; mono?: boolean }[] = 
 /** One request: current and requested account side by side, with Approve and Reject while it waits. */
 export function BankChangeCard({
   request,
+  myId,
   onDecided,
   onStale,
 }: {
   request: BankChangeRequest;
+  /** The signed-in staff member's id: the admin who asked for a change can't approve it. */
+  myId?: string | null;
   onDecided: (decision: Decision) => void;
   /** The request was already decided elsewhere: reload the list. */
   onStale: () => void;
@@ -51,6 +54,7 @@ export function BankChangeCard({
   const changed = changedAccountFields(request.current, request.requested);
   const status = BANK_CHANGE_STATUS[request.status];
   const locked = lockedBecauseLabel(request.lockedBecause);
+  const ownRequest = Boolean(myId && request.requestedBy === myId);
 
   async function decide() {
     if (!decision) return;
@@ -123,15 +127,23 @@ export function BankChangeCard({
           {request.decisionReason ? `: ${request.decisionReason}` : ""}
         </p>
       ) : (
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {ownRequest ? (
+            <p className="mr-auto flex items-start gap-2 text-sm text-navy">
+              <Users className="mt-0.5 size-4 shrink-0 text-sky-700" />
+              Waiting for another admin to approve. You asked for this change, so you can&apos;t approve it.
+            </p>
+          ) : null}
           <Button size="sm" variant="destructive-outline" onClick={() => setDecision("reject")}>
             <X />
-            Reject
+            {ownRequest ? "Withdraw" : "Reject"}
           </Button>
-          <Button size="sm" onClick={() => setDecision("approve")}>
-            <Check />
-            Approve
-          </Button>
+          {ownRequest ? null : (
+            <Button size="sm" onClick={() => setDecision("approve")}>
+              <Check />
+              Approve
+            </Button>
+          )}
         </div>
       )}
 
@@ -146,9 +158,13 @@ export function BankChangeCard({
       <ConfirmDialog
         open={decision === "reject"}
         onOpenChange={(open) => setDecision(open ? "reject" : null)}
-        title="Reject this bank account change?"
-        description="The account stays as it is. If you asked for this change, rejecting it withdraws the request."
-        confirmLabel="Reject change"
+        title={ownRequest ? "Withdraw this bank account change?" : "Reject this bank account change?"}
+        description={
+          ownRequest
+            ? "The account stays as it is and your request is closed."
+            : "The account stays as it is. If you asked for this change, rejecting it withdraws the request."
+        }
+        confirmLabel={ownRequest ? "Withdraw change" : "Reject change"}
         destructive
         confirmDisabled={!reason.trim()}
         onConfirm={decide}

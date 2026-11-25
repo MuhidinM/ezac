@@ -9,6 +9,7 @@ import { StatTile, formatCompact } from "@/components/charts/stat-tile";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { isFieldOfficer } from "@/components/dashboard/nav-config";
 import { Panel } from "@/components/dashboard/panel";
+import { RequireRole } from "@/components/dashboard/require-role";
 import { RangeSelect } from "@/components/dashboard/range-select";
 import { OverviewDashboard } from "@/components/overview/overview-dashboard";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -24,6 +25,14 @@ const API = "/bff/backoffice/analytics";
 const days = formatDays;
 
 export default function DashboardHomePage() {
+  return (
+    <RequireRole audience={["hq"]}>
+      <Overview />
+    </RequireRole>
+  );
+}
+
+function Overview() {
   const { session } = useSession();
   const [range, setRange] = useState<RangeKey>("30d");
   const [region, setRegion] = useState("");
