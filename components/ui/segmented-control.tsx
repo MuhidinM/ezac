@@ -124,7 +124,7 @@ function ChoiceCards<V extends string>({ columns = 2, ...props }: ChoiceGroupPro
             disabled={option.disabled}
             data-slot="choice-card"
             className={cn(
-              "group/choice flex items-start gap-3 rounded-lg border border-black/10 bg-white p-4 text-left transition outline-none hover:border-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-black/10",
+              "group/choice flex items-start gap-3 rounded-lg border border-black/10 bg-white p-4 text-start transition outline-none hover:border-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-black/10",
               destructive
                 ? "data-[state=checked]:border-rose-500 data-[state=checked]:bg-rose-50/60 data-[state=checked]:ring-1 data-[state=checked]:ring-rose-500"
                 : "data-[state=checked]:border-brand data-[state=checked]:bg-brand/[0.05] data-[state=checked]:ring-1 data-[state=checked]:ring-brand"

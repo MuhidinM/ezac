@@ -15,11 +15,13 @@ import { FormField } from "@/components/dashboard/form-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { EconomicEmpowerment } from "@/lib/api/backoffice-types";
 import { economicEmpowermentAfter } from "@/lib/backoffice/assessment-steps";
-import { EE_ACTIVITY_TYPE, EE_PREFERRED_MODE, EE_SUPPORT_NEEDED } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 /** Section Q: twelve short questions on whether the household suits an economic empowerment programme. */
 export function StepEmpowerment({ draft, patch, errors }: StepProps) {
   const ee = draft.economicEmpowerment;
+  const { t: all, options } = usePortalT();
+  const t = all.empowerment;
   const workingAge = draft.household.workingAgeCount;
   // Required at submit only when the household has a working-age member (RR 25.3).
   const required = (workingAge ?? 0) > 0;
@@ -32,10 +34,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
 
   if (workingAge === 0) {
     return (
-      <InlineAlert tone="info">
-        No one in the household is aged 18–59, so this section isn&apos;t needed. Change the household counts if
-        that isn&apos;t right.
-      </InlineAlert>
+      <InlineAlert tone="info">{t.notNeeded}</InlineAlert>
     );
   }
 
@@ -43,14 +42,14 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
     <div className="space-y-6">
       <FieldSection
         letter="Q"
-        title="Economic empowerment"
-        description="Answers help find households suited to an economic empowerment programme. They never change the need score."
+        title={t.title}
+        description={t.description}
       >
         <div className="space-y-5">
           <div className="max-w-sm">
             <YesNoField
               id="ee-interested"
-              label="1. Interested in an economic empowerment programme?"
+              label={t.interested}
               value={ee.interested}
               onChange={(value) => update({ interested: value })}
               error={error("interested")}
@@ -63,8 +62,8 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
               <div className="grid gap-5 sm:grid-cols-2">
                 <SelectField
                   id="ee-activity"
-                  label="2. Type of economic activity"
-                  options={EE_ACTIVITY_TYPE}
+                  label={t.activityType}
+                  options={options.eeActivityType}
                   value={ee.activityType}
                   onChange={(value) => update({ activityType: value })}
                   error={error("activityType")}
@@ -73,7 +72,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 {ee.activityType === "OTHER" ? (
                   <TextField
                     id="ee-activity-other"
-                    label="Describe the activity"
+                    label={t.describeActivity}
                     value={ee.activityTypeOther}
                     onChange={(value) => update({ activityTypeOther: value })}
                     error={error("activityTypeOther")}
@@ -85,7 +84,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
               <div className="grid gap-5 sm:grid-cols-2">
                 <YesNoField
                   id="ee-current-business"
-                  label="3. Currently has a business or income-generating activity?"
+                  label={t.currentBusiness}
                   value={ee.hasCurrentBusiness}
                   onChange={(value) => update({ hasCurrentBusiness: value })}
                   error={error("hasCurrentBusiness")}
@@ -93,7 +92,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 />
                 <YesNoField
                   id="ee-experience"
-                  label="4. Previous business or work experience?"
+                  label={t.experience}
                   value={ee.hasExperience}
                   onChange={(value) => update({ hasExperience: value })}
                   error={error("hasExperience")}
@@ -103,7 +102,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
 
               <TextAreaField
                 id="ee-skills"
-                label="5. Skills or professional abilities"
+                label={t.skills}
                 value={ee.skills}
                 onChange={(value) => update({ skills: value })}
                 error={error("skills")}
@@ -113,7 +112,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
               <div className="grid gap-5 sm:grid-cols-2">
                 <YesNoField
                   id="ee-idea"
-                  label="6. Has a specific business idea?"
+                  label={t.businessIdea}
                   value={ee.hasBusinessIdea}
                   onChange={(value) => update({ hasBusinessIdea: value })}
                   error={error("hasBusinessIdea")}
@@ -122,7 +121,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 {ee.hasBusinessIdea ? (
                   <TextAreaField
                     id="ee-idea-text"
-                    label="Describe the idea"
+                    label={t.describeIdea}
                     value={ee.businessIdea}
                     onChange={(value) => update({ businessIdea: value })}
                     error={error("businessIdea")}
@@ -135,7 +134,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
               <div className="grid gap-5 sm:grid-cols-2">
                 <YesNoField
                   id="ee-workspace"
-                  label="7. Access to a business location or workspace?"
+                  label={t.workspace}
                   value={ee.hasWorkspace}
                   onChange={(value) => update({ hasWorkspace: value })}
                   error={error("hasWorkspace")}
@@ -143,7 +142,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 />
                 <YesNoField
                   id="ee-training"
-                  label="8. Willing to take business or vocational training?"
+                  label={t.training}
                   value={ee.willingToTrain}
                   onChange={(value) => update({ willingToTrain: value })}
                   error={error("willingToTrain")}
@@ -151,14 +150,14 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 />
                 <MoneyField
                   id="ee-capital"
-                  label="9. Initial capital required"
+                  label={t.capital}
                   value={ee.capitalRequiredEtb}
                   onChange={(value) => update({ capitalRequiredEtb: value })}
                   error={error("capitalRequiredEtb")}
                 />
                 <YesNoField
                   id="ee-manage"
-                  label="10. Willing and able to manage the activity?"
+                  label={t.manage}
                   value={ee.willingToManage}
                   onChange={(value) => update({ willingToManage: value })}
                   error={error("willingToManage")}
@@ -168,7 +167,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
 
               <div className="max-w-sm">
                 <FormField
-                  label="11. Individual or group-based?"
+                  label={t.mode}
                   htmlFor="ee-mode"
                   error={error("preferredMode")}
                   required={required}
@@ -176,7 +175,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                   <SegmentedControl<string>
                     id="ee-mode"
                     value={ee.preferredMode}
-                    options={EE_PREFERRED_MODE}
+                    options={options.eePreferredMode}
                     onValueChange={(value) => update({ preferredMode: value })}
                   />
                 </FormField>
@@ -184,8 +183,8 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
 
               <ChipGroup
                 id="ee-support"
-                label="12. Type of support needed"
-                options={EE_SUPPORT_NEEDED}
+                label={t.support}
+                options={options.eeSupportNeeded}
                 value={ee.supportNeeded}
                 onChange={(value) => update({ supportNeeded: value })}
                 error={error("supportNeeded")}
@@ -195,7 +194,7 @@ export function StepEmpowerment({ draft, patch, errors }: StepProps) {
                 <div className="max-w-md">
                   <TextField
                     id="ee-support-other"
-                    label="Describe the other support"
+                    label={t.describeSupport}
                     value={ee.supportNeededOther}
                     onChange={(value) => update({ supportNeededOther: value })}
                     error={error("supportNeededOther")}

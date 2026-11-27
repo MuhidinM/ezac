@@ -1,7 +1,7 @@
 import { CopyCheck, Sprout, Star, Zap } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { EE_READINESS, labelFor, POOL_TRACK } from "@/lib/backoffice/options";
+import { labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { FALLBACK_SCORE_MAX } from "@/lib/backoffice/score-max";
 import type {
   AssessmentStatus,
@@ -13,6 +13,7 @@ import type {
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import { cn } from "@/lib/utils";
 
 const LIFECYCLE: Record<LifecycleStatus, { label: string; tone: BadgeTone }> = {
@@ -48,19 +49,23 @@ export function LifecycleBadge({ status }: { status?: LifecycleStatus | null }) 
 }
 
 export function AssessmentStatusBadge({ status }: { status?: AssessmentStatus | null }) {
+  const { t } = usePortalT();
   if (!status) return <span className="text-black/60">—</span>;
   const meta = ASSESSMENT_STATUS[status] ?? { label: status, tone: "neutral" as const };
-  return <Badge tone={meta.tone}>{meta.label}</Badge>;
+  const labels: Readonly<Record<string, string>> = t.statuses.assessment;
+  return <Badge tone={meta.tone}>{labels[status] ?? meta.label}</Badge>;
 }
 
 /** HIGH red, MEDIUM amber, LOW green; grey "Not assessed" when missing. */
 export function RiskBadge({ risk }: { risk?: RiskCategory | null }) {
-  if (!risk) return <Badge tone="neutral">Not assessed</Badge>;
+  const { t } = usePortalT();
+  if (!risk) return <Badge tone="neutral">{t.statuses.risk.none}</Badge>;
   const meta = RISK[risk];
+  const labels: Readonly<Record<string, string>> = t.statuses.risk;
   return (
     <Badge tone={meta.tone}>
       <span className={cn("size-1.5 rounded-full", meta.bar)} />
-      {meta.label} need
+      {labels[risk] ?? `${meta.label} need`}
     </Badge>
   );
 }
@@ -156,11 +161,12 @@ const EE_READINESS_TONE: Record<EeReadiness, BadgeTone> = {
  * lists them.
  */
 export function EeReadinessBadge({ readiness, reasons }: { readiness?: EeReadiness | null; reasons?: string[] }) {
+  const { t, format, options } = usePortalT();
   if (!readiness) return null;
   return (
     <Badge tone={EE_READINESS_TONE[readiness] ?? "neutral"} title={reasons?.length ? reasons.join("; ") : undefined}>
       <Sprout />
-      EE: {labelFor(EE_READINESS, readiness)}
+      {format(t.statuses.eeReadiness, { readiness: labelFor(options.eeReadiness, readiness) })}
     </Badge>
   );
 }

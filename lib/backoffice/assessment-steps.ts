@@ -11,7 +11,11 @@ import type {
   PoolStatus,
   SectionKey,
 } from "@/lib/api/backoffice-types";
-import { HOUSEHOLD_COUNT_LABELS, countsFromRecord } from "@/lib/backoffice/household-counts";
+import { countsFromRecord } from "@/lib/backoffice/household-counts";
+import portal from "@/lib/i18n/dictionaries/en/portal";
+import { format } from "@/lib/i18n/messages";
+
+type PortalTexts = typeof portal;
 import { CONSENT_NOTICE_VERSION } from "@/lib/registration/constants";
 
 // ---- The detail record as beneficiary-service returns it since 10/11 November ----
@@ -73,71 +77,24 @@ export type StepDefinition = {
 };
 
 /** The data steps from the API guide (§6.2), Economic empowerment (RR 25.3), then review & submit. */
-export const STEPS: StepDefinition[] = [
-  {
-    id: 1,
-    title: "Assessment & Asnaf",
-    letters: "A, C",
-    description: "Assessment date and the Asnaf categories that apply.",
-    sections: ["assessmentInfo", "asnaf"],
-  },
-  {
-    id: 2,
-    title: "Household",
-    letters: "D",
-    description: "How many people live and eat in the household, by age and situation.",
-    sections: ["household"],
-  },
-  {
-    id: 3,
-    title: "Income & assets",
-    letters: "E, F, G",
-    description: "Monthly income and spending in ETB, and what the household owns.",
-    sections: ["income", "expenditure", "assets"],
-  },
-  {
-    id: 4,
-    title: "Housing",
-    letters: "H",
-    description: "Tenure, construction, water, sanitation and energy.",
-    sections: ["housing"],
-  },
-  {
-    id: 5,
-    title: "Food, health & education",
-    letters: "I, J, K",
-    description: "Food security, health and school attendance.",
-    sections: ["foodSecurity", "health", "education"],
-  },
-  {
-    id: 6,
-    title: "Debt & vulnerability",
-    letters: "L, M, N",
-    description: "Outstanding debt, vulnerabilities and support received.",
-    sections: ["debt", "vulnerability", "socialSupport"],
-  },
-  {
-    id: 7,
-    title: "Observation & verification",
-    letters: "O, P",
-    description: "Officer observations, verification steps, documents and photos.",
-    sections: ["observation", "verification"],
-  },
-  {
-    id: 8,
-    title: "Economic empowerment",
-    letters: "Q",
-    description: "Whether the household could start or grow an income-generating activity, and what it would need.",
-    sections: ["economicEmpowerment"],
-  },
-  {
-    id: REVIEW_STEP,
-    title: "Review & submit",
-    letters: "",
-    description: "Check completeness, review the score and submit.",
-    sections: [],
-  },
+const STEP_LAYOUT: Omit<StepDefinition, "title" | "description">[] = [
+  { id: 1, letters: "A, C", sections: ["assessmentInfo", "asnaf"] },
+  { id: 2, letters: "D", sections: ["household"] },
+  { id: 3, letters: "E, F, G", sections: ["income", "expenditure", "assets"] },
+  { id: 4, letters: "H", sections: ["housing"] },
+  { id: 5, letters: "I, J, K", sections: ["foodSecurity", "health", "education"] },
+  { id: 6, letters: "L, M, N", sections: ["debt", "vulnerability", "socialSupport"] },
+  { id: 7, letters: "O, P", sections: ["observation", "verification"] },
+  { id: 8, letters: "Q", sections: ["economicEmpowerment"] },
+  { id: REVIEW_STEP, letters: "", sections: [] },
 ];
+
+/** The steps with their names in a language (the portal dictionary's `steps`); English by default. */
+export function stepsIn(texts: Pick<PortalTexts, "steps"> = portal): StepDefinition[] {
+  return STEP_LAYOUT.map((step) => ({ ...step, ...texts.steps[String(step.id) as keyof PortalTexts["steps"]] }));
+}
+
+export const STEPS: StepDefinition[] = stepsIn();
 
 export const EDITABLE_STATUSES: AssessmentStatus[] = ["DRAFT", "RETURNED"];
 
@@ -154,119 +111,49 @@ export function stepForField(field: string): StepId | 0 {
   return step?.id ?? REVIEW_STEP;
 }
 
-/** Plain names for the answers the backend checks, keyed by error path. */
-const FIELD_LABELS: Record<string, string> = {
-  "assessmentInfo.assessmentDate": "Assessment date",
-  "asnaf.categories": "Asnaf categories",
-  "asnaf.otherText": "Other Asnaf category",
-  ...Object.fromEntries(Object.entries(HOUSEHOLD_COUNT_LABELS).map(([key, label]) => [`household.${key}`, label])),
-  "household.ageBands": "Age groups",
-  "household.members": "Members (previous form)",
-  "household.femaleHeadedHousehold": "Female-headed household",
-  "income.otherText": "Describe other income",
-  "expenditure.otherText": "Describe other spending",
-  "assets.owned": "Owned assets",
-  "assets.otherText": "Other assets",
-  "assets.estimatedTotalValue": "Estimated total value of assets",
-  "housing.tenure": "Tenure",
-  "housing.roofType": "Roof",
-  "housing.roofOtherText": "Other roof type",
-  "housing.wallType": "Walls",
-  "housing.wallOtherText": "Other wall type",
-  "housing.floorType": "Floor",
-  "housing.rooms": "Number of rooms",
-  "housing.waterSource": "Water source",
-  "housing.waterOtherText": "Other water source",
-  "housing.toiletType": "Toilet",
-  "housing.electricitySource": "Electricity",
-  "housing.cookingFuel": "Cooking fuel",
-  "housing.cookingFuelOtherText": "Other cooking fuel",
-  "foodSecurity.mealsPerDay": "Meals per day",
-  "foodSecurity.foodShortageLastMonth": "Food shortage in the last month",
-  "foodSecurity.skippedMeals": "Skipped meals",
-  "foodSecurity.receivedFoodAssistance": "Received food assistance",
-  "health.chronicIllness": "Chronic illness in the household",
-  "health.disability": "Disability in the household",
-  "health.medicalExpensesUnaffordable": "Can't afford medical expenses",
-  "health.hasHealthInsurance": "Has health insurance",
-  "education.childrenSchoolAttendance": "School attendance of children aged 7–18",
-  "education.nonAttendanceReasons": "Reasons for not attending school",
-  "debt.outstandingDebt": "Outstanding debt",
-  "debt.purposes": "What the debt was for",
-  "vulnerability.vulnerabilities": "Vulnerabilities",
-  "socialSupport.government": "Government programme support",
-  "socialSupport.ngo": "NGO support",
-  "socialSupport.family": "Family support",
-  "socialSupport.mosqueCommunity": "Mosque or community support",
-  "observation.housingCondition": "Housing condition",
-  "observation.cleanliness": "Cleanliness",
-  "observation.visibleAssets": "Visible assets",
-  "observation.general": "General remarks",
-  "verification.documentsVerified": "Documents verified",
-  "verification.communityVerificationDone": "Community verification done",
-  "verification.homeVisitDone": "Home visit done",
-  "verification.emergencyProcedure": "Emergency procedure",
-  "verification.emergencyReason": "Emergency reason",
-  "verification.gpsRecorded": "GPS location recorded",
-  "verification.gpsLat": "Latitude",
-  "verification.gpsLng": "Longitude",
-  "verification.photosTaken": "Photos taken",
-  "verification.photoConsent": "Household consented to photos",
-  "economicEmpowerment.interested": "Interested in economic empowerment",
-  "economicEmpowerment.activityType": "Type of economic activity",
-  "economicEmpowerment.activityTypeOther": "Other activity",
-  "economicEmpowerment.hasCurrentBusiness": "Has a business or income-generating activity",
-  "economicEmpowerment.hasExperience": "Previous business or work experience",
-  "economicEmpowerment.skills": "Skills or professional abilities",
-  "economicEmpowerment.hasBusinessIdea": "Has a business idea",
-  "economicEmpowerment.businessIdea": "Business idea",
-  "economicEmpowerment.hasWorkspace": "Access to a business location",
-  "economicEmpowerment.willingToTrain": "Willing to take training",
-  "economicEmpowerment.capitalRequiredEtb": "Initial capital required",
-  "economicEmpowerment.willingToManage": "Willing and able to manage the activity",
-  "economicEmpowerment.preferredMode": "Individual or group",
-  "economicEmpowerment.supportNeeded": "Support needed",
-  "economicEmpowerment.supportNeededOther": "Other support",
-  "beneficiary.fullName": "Full name",
-  "beneficiary.phone": "Phone",
-  "beneficiary.dateOfBirth": "Date of birth",
-  "beneficiary.estimatedAge": "Estimated age",
-  "beneficiary.gender": "Sex",
-  "beneficiary.maritalStatus": "Marital status",
-  "beneficiary.religion": "Religion",
-  "beneficiary.primaryLanguage": "Primary language",
-  "beneficiary.zone": "Zone",
-  "beneficiary.woreda": "Woreda",
-  "beneficiary.kebele": "Kebele",
-  "beneficiary.addressLine": "Address",
-  "beneficiary.bankCode": "Bank",
-  "beneficiary.bankNameOther": "Bank name",
-  "beneficiary.bankAccountNumber": "Bank account number",
-  "beneficiary.bankAccountHolderName": "Bank account holder name",
-  documents: "Documents",
-};
-
 /** "roofOtherText" → "Roof other text": a last resort for paths we have no name for. */
 function humanize(key: string) {
   const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_.]/g, " ").toLowerCase().trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A plain label for an error path like `debt.purposes` or `household.childrenCount`. */
-export function fieldLabel(field: string): string {
-  if (FIELD_LABELS[field]) return FIELD_LABELS[field];
-  // A record from the member list: the members are read-only now.
-  if (field.startsWith("household.members")) return FIELD_LABELS["household.members"];
+/** The dictionary entry at a dotted path, when it is text. */
+function textAt(tree: unknown, path: string): string | null {
+  let node = tree;
+  for (const part of path.split(".")) {
+    if (!node || typeof node !== "object" || !Object.prototype.hasOwnProperty.call(node, part)) return null;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === "string" ? node : null;
+}
+
+type FieldTexts = Pick<PortalTexts, "fields" | "householdCounts">;
+
+/**
+ * A plain label for an error path like `debt.purposes` or
+ * `household.childrenCount`, in the language of `texts` (English by default).
+ */
+export function fieldLabel(field: string, texts: FieldTexts = portal): string {
   const [section, ...rest] = field.split(".");
-  if (section === "income" && rest.length) return `Income: ${humanize(rest.join(".")).toLowerCase()}`;
-  if (section === "expenditure" && rest.length) return `Spending: ${humanize(rest.join(".")).toLowerCase()}`;
+  if (section === "household" && rest.length === 1) {
+    const count = textAt(texts.householdCounts, rest[0]);
+    if (count) return count;
+  }
+  const known = textAt(texts.fields, field);
+  if (known) return known;
+  // A record from the member list: the members are read-only now.
+  if (field.startsWith("household.members")) return texts.fields.household.members;
+  if (section === "income" && rest.length) return format(texts.fields.incomeLine, { name: humanize(rest.join(".")).toLowerCase() });
+  if (section === "expenditure" && rest.length) {
+    return format(texts.fields.spendingLine, { name: humanize(rest.join(".")).toLowerCase() });
+  }
   return humanize(rest.length ? rest.join(".") : section);
 }
 
 /** "required when there is outstanding debt" → "Required when there is outstanding debt". */
-export function issueText(message: string): string {
+export function issueText(message: string, required: string = portal.validation.required): string {
   const text = message.trim();
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Required";
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : required;
 }
 
 type SectionsComplete = AssessmentValidation["sectionsComplete"];

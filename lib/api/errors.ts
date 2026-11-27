@@ -1,7 +1,20 @@
 export type FieldError = {
   field: string;
   message: string;
+  /** Machine-readable reason (beneficiary-service, RR 25.6), e.g. NotBlank or AGE_BANDS_DO_NOT_SUM. */
+  code?: string;
+  /** The constraint's values for a constraint error, e.g. { min: 1, max: 50 }. */
+  params?: Record<string, string | number>;
 };
+
+function errorParams(value: unknown): Record<string, string | number> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const params: Record<string, string | number> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string" || (typeof item === "number" && Number.isFinite(item))) params[key] = item;
+  }
+  return Object.keys(params).length > 0 ? params : undefined;
+}
 
 export class ApiError extends Error {
   /** HTTP status; 0 when the request never got an answer (offline). */
@@ -33,23 +46,38 @@ export class ApiError extends Error {
   }
 }
 
-/** Keep only well-formed `{ field, message }` entries from an error body. */
+/**
+ * Keep only well-formed `{ field, message }` entries from an error body, with
+ * their `code` and `params` when the server sends them.
+ */
 export function parseFieldErrors(value: unknown): FieldError[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (item): item is FieldError =>
-      !!item &&
-      typeof item === "object" &&
-      typeof (item as FieldError).field === "string" &&
-      typeof (item as FieldError).message === "string",
-  );
+  const errors: FieldError[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const { field, message, code, params } = item as Record<string, unknown>;
+    if (typeof field !== "string" || typeof message !== "string") continue;
+    const error: FieldError = { field, message };
+    if (typeof code === "string" && code) error.code = code;
+    const values = errorParams(params);
+    if (values) error.params = values;
+    errors.push(error);
+  }
+  return errors;
 }
 
-/** Group field errors by path so forms can look them up per input. */
-export function fieldErrorMap(errors: FieldError[]): Record<string, string> {
+/**
+ * Group field errors by path so forms can look them up per input. `text`
+ * turns each into words (lib/api/error-text.ts fieldErrorText, for the
+ * user's language); the server's message by default.
+ */
+export function fieldErrorMap(
+  errors: FieldError[],
+  text: (error: FieldError) => string = (error) => error.message,
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const error of errors) {
-    if (!map[error.field]) map[error.field] = error.message;
+    if (!map[error.field]) map[error.field] = text(error);
   }
   return map;
 }

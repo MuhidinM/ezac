@@ -4,11 +4,7 @@ import { ChipGroup, FieldSection, SelectField, YesNoField } from "@/components/a
 import type { StepProps } from "@/components/assessment/step-props";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { hasSchoolAgeChildren } from "@/lib/backoffice/assessment-steps";
-import {
-  MEALS_PER_DAY,
-  NON_ATTENDANCE_REASONS,
-  SCHOOL_ATTENDANCE,
-} from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 export function StepWellbeing({ draft, patch, errors }: StepProps) {
   const food = draft.foodSecurity;
@@ -18,18 +14,22 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
   const needsReasons =
     education.childrenSchoolAttendance === "some" || education.childrenSchoolAttendance === "none";
 
+  const { t: all, format, options } = usePortalT();
+  const t = all.wellbeing;
+  const auto = (value: boolean) => format(all.form.auto, { value: value ? all.form.yes : all.form.no });
+
   // "Auto" follows the counts on the household step.
   const illFromCounts = (draft.household.chronicallyIllCount ?? 0) > 0;
   const disabilityFromCounts = (draft.household.disabledCount ?? 0) > 0;
 
   return (
     <div className="space-y-6">
-      <FieldSection letter="I" title="Food security">
+      <FieldSection letter="I" title={t.foodTitle}>
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField
             id="meals"
-            label="Meals per day"
-            options={MEALS_PER_DAY}
+            label={t.meals}
+            options={options.mealsPerDay}
             value={food.mealsPerDay}
             onChange={(value) => patch("foodSecurity", { mealsPerDay: value })}
             error={errors["foodSecurity.mealsPerDay"]}
@@ -37,7 +37,7 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
           />
           <YesNoField
             id="shortage"
-            label="Food shortage in the last month"
+            label={t.shortage}
             value={food.foodShortageLastMonth}
             onChange={(value) => patch("foodSecurity", { foodShortageLastMonth: value })}
             error={errors["foodSecurity.foodShortageLastMonth"]}
@@ -45,7 +45,7 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
           />
           <YesNoField
             id="skipped"
-            label="Skipped meals"
+            label={t.skipped}
             value={food.skippedMeals}
             onChange={(value) => patch("foodSecurity", { skippedMeals: value })}
             error={errors["foodSecurity.skippedMeals"]}
@@ -53,7 +53,7 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
           />
           <YesNoField
             id="assistance"
-            label="Received food assistance"
+            label={t.assistance}
             value={food.receivedFoodAssistance}
             onChange={(value) => patch("foodSecurity", { receivedFoodAssistance: value })}
             error={errors["foodSecurity.receivedFoodAssistance"]}
@@ -62,29 +62,29 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
         </div>
       </FieldSection>
 
-      <FieldSection letter="J" title="Health">
+      <FieldSection letter="J" title={t.healthTitle}>
         <div className="grid gap-5 sm:grid-cols-2">
           <YesNoField
             id="chronic"
-            label="Chronic illness in the household"
-            autoLabel={`Auto (${illFromCounts ? "Yes" : "No"})`}
-            hint="Auto follows the members with a chronic illness on the household step."
+            label={t.chronic}
+            autoLabel={auto(illFromCounts)}
+            hint={t.chronicHint}
             value={health.chronicIllness}
             onChange={(value) => patch("health", { chronicIllness: value })}
             error={errors["health.chronicIllness"]}
           />
           <YesNoField
             id="disability"
-            label="Disability in the household"
-            autoLabel={`Auto (${disabilityFromCounts ? "Yes" : "No"})`}
-            hint="Auto follows the members with a disability on the household step."
+            label={t.disability}
+            autoLabel={auto(disabilityFromCounts)}
+            hint={t.disabilityHint}
             value={health.disability}
             onChange={(value) => patch("health", { disability: value })}
             error={errors["health.disability"]}
           />
           <YesNoField
             id="medical-unaffordable"
-            label="Can't afford medical expenses"
+            label={t.medicalUnaffordable}
             value={health.medicalExpensesUnaffordable}
             onChange={(value) => patch("health", { medicalExpensesUnaffordable: value })}
             error={errors["health.medicalExpensesUnaffordable"]}
@@ -92,7 +92,7 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
           />
           <YesNoField
             id="insurance"
-            label="Has health insurance"
+            label={t.insurance}
             value={health.hasHealthInsurance}
             onChange={(value) => patch("health", { hasHealthInsurance: value })}
             error={errors["health.hasHealthInsurance"]}
@@ -101,14 +101,14 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
         </div>
       </FieldSection>
 
-      <FieldSection letter="K" title="Education">
+      <FieldSection letter="K" title={t.educationTitle}>
         {showEducation ? (
           <div className="space-y-5">
             <div className="max-w-sm">
               <SelectField
                 id="attendance"
-                label="School attendance of children aged 7–18"
-                options={SCHOOL_ATTENDANCE.filter((option) => option.value !== "not_applicable")}
+                label={t.attendance}
+                options={options.schoolAttendance.filter((option) => option.value !== "not_applicable")}
                 value={education.childrenSchoolAttendance}
                 onChange={(value) =>
                   patch("education", {
@@ -124,8 +124,8 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
             {needsReasons ? (
               <ChipGroup
                 id="non-attendance"
-                label="Reasons for not attending"
-                options={NON_ATTENDANCE_REASONS}
+                label={t.reasons}
+                options={options.nonAttendanceReasons}
                 value={education.nonAttendanceReasons}
                 onChange={(value) => patch("education", { nonAttendanceReasons: value })}
                 error={errors["education.nonAttendanceReasons"]}
@@ -134,9 +134,7 @@ export function StepWellbeing({ draft, patch, errors }: StepProps) {
             ) : null}
           </div>
         ) : (
-          <InlineAlert tone="info">
-            No children aged 7–18 in the household, so this section is recorded as not applicable.
-          </InlineAlert>
+          <InlineAlert tone="info">{t.notApplicable}</InlineAlert>
         )}
       </FieldSection>
     </div>

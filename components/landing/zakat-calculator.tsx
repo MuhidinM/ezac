@@ -63,7 +63,7 @@ import {
   type MetalLineItem,
   type MetalType,
 } from "@/lib/zakat/calculator-math";
-import { COMMON_CROPS, CROPS, CROP_GROUPS, cropName } from "@/lib/zakat/crops";
+import { COMMON_CROPS, CROPS, CROP_GROUPS, cropName, localCropName } from "@/lib/zakat/crops";
 
 import { readCalculatorConfig } from "@/lib/zakat/calculator-read";
 
@@ -581,7 +581,7 @@ export function ZakatCalculator({
                 <optgroup key={group} label={t.agriculture.groups[group]}>
                   {CROPS.filter((crop) => crop.group === group).map((crop) => (
                     <option key={crop.key} value={crop.key}>
-                      {crop.name[locale]}
+                      {localCropName(crop, locale)}
                     </option>
                   ))}
                 </optgroup>

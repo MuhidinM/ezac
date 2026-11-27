@@ -6,6 +6,7 @@ import calculator from "./calculator";
 import common from "./common";
 import giving from "./giving";
 import home from "./home";
+import portal from "./portal";
 import transparency from "./transparency";
 
 /**
@@ -18,6 +19,8 @@ import transparency from "./transparency";
  * - giving: pay, corporate, donate, causes, Waqf pages, certificate check
  * - transparency: transparency pages, how it works, fatwas, FAQ
  * - account: donor sign-up, sign-in, password reset and the account page
+ * - portal: the staff portal (/dashboard): chrome, assessment questionnaire,
+ *   error codes
  *
  * House terms for English (the translations have their own lists in
  * docs/translation-review/<lang>-glossary.md). One word per concept:
@@ -34,7 +37,7 @@ import transparency from "./transparency";
  *   Ushr, Rikaz) may stand alone.
  * - Amounts: "ETB 1,234", the code before the number.
  */
-const en = { common, home, calculator, about, giving, transparency, account };
+const en = { common, home, calculator, about, giving, transparency, account, portal };
 
 /** Read-only: pages and components only read the text, and every language shares this shape. */
 export type Dictionary = Messages<typeof en>;

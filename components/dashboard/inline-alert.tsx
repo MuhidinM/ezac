@@ -24,6 +24,7 @@ export function InlineAlert({
   children,
   action,
   reference,
+  referenceLabel = "Reference:",
   className,
 }: {
   tone?: keyof typeof TONES;
@@ -32,6 +33,8 @@ export function InlineAlert({
   action?: ReactNode;
   /** Request id to quote to support ("Reference: 4f2a…"). */
   reference?: string | null;
+  /** The words before the reference, in the page's language. */
+  referenceLabel?: string;
   className?: string;
 }) {
   const { className: toneClass, icon: Icon } = TONES[tone];
@@ -52,7 +55,7 @@ export function InlineAlert({
         {children ? <div className={title ? "mt-0.5 opacity-90" : undefined}>{children}</div> : null}
         {reference ? (
           <p className="mt-1 text-xs opacity-80">
-            Reference: <span className="font-mono select-all">{reference}</span>
+            {referenceLabel} <span className="font-mono select-all">{reference}</span>
           </p>
         ) : null}
       </div>

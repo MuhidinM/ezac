@@ -3,21 +3,23 @@
 import { ChipGroup, FieldSection, TextField } from "@/components/assessment/fields";
 import type { StepProps } from "@/components/assessment/step-props";
 import { DetailList } from "@/components/dashboard/panel";
-import { ASNAF } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 export function StepInfo({ draft, patch, errors, assessment }: StepProps) {
   const info = assessment.assessmentInfo;
+  const { t: all, options } = usePortalT();
+  const t = all.info;
 
   return (
     <div className="space-y-6">
-      <FieldSection letter="A" title="Assessment information">
+      <FieldSection letter="A" title={t.title}>
         <div className="space-y-5">
           <div className="max-w-xs">
             <TextField
               id="assessment-date"
               type="date"
-              label="Assessment date"
-              hint="Defaults to the day the assessment was started"
+              label={t.assessmentDate}
+              hint={t.assessmentDateHint}
               value={draft.assessmentInfo.assessmentDate}
               onChange={(value) => patch("assessmentInfo", { assessmentDate: value })}
               error={errors["assessmentInfo.assessmentDate"]}
@@ -27,13 +29,13 @@ export function StepInfo({ draft, patch, errors, assessment }: StepProps) {
           <DetailList
             columns={4}
             items={[
-              { label: "Region", value: info?.region },
-              { label: "Zone", value: info?.zone },
-              { label: "Woreda", value: info?.woreda },
-              { label: "Kebele", value: info?.kebele },
-              { label: "Branch", value: info?.branchName },
-              { label: "Assessment officer", value: info?.officerName },
-              { label: "Supervisor", value: info?.supervisorName },
+              { label: t.region, value: info?.region },
+              { label: t.zone, value: info?.zone },
+              { label: t.woreda, value: info?.woreda },
+              { label: t.kebele, value: info?.kebele },
+              { label: t.branch, value: info?.branchName },
+              { label: t.officer, value: info?.officerName },
+              { label: t.supervisor, value: info?.supervisorName },
             ]}
           />
         </div>
@@ -41,14 +43,14 @@ export function StepInfo({ draft, patch, errors, assessment }: StepProps) {
 
       <FieldSection
         letter="C"
-        title="Asnaf eligibility"
-        description="Pre-filled from registration. Select every category that applies."
+        title={t.asnafTitle}
+        description={t.asnafDescription}
       >
         <div className="space-y-4">
           <ChipGroup
             id="asnaf"
-            label="Categories"
-            options={ASNAF}
+            label={t.categories}
+            options={options.asnaf}
             value={draft.asnaf.categories}
             onChange={(categories) =>
               patch("asnaf", {
@@ -63,7 +65,7 @@ export function StepInfo({ draft, patch, errors, assessment }: StepProps) {
             <div className="max-w-md">
               <TextField
                 id="asnaf-other"
-                label="Other category"
+                label={t.otherCategory}
                 value={draft.asnaf.otherText}
                 onChange={(value) => patch("asnaf", { otherText: value })}
                 error={errors["asnaf.otherText"]}

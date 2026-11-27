@@ -5,6 +5,7 @@ import calculator from "./calculator";
 import common from "./common";
 import giving from "./giving";
 import home from "./home";
+import portal from "./portal";
 import transparency from "./transparency";
 
 /**
@@ -13,6 +14,6 @@ import transparency from "./transparency";
  * These are machine-assisted drafts: native review notes are in
  * docs/translation-review/ar-*.md (git-ignored).
  */
-const ar: Dictionary = { common, home, calculator, about, giving, transparency, account };
+const ar: Dictionary = { common, home, calculator, about, giving, transparency, account, portal };
 
 export default ar;

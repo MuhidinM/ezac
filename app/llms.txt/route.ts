@@ -146,7 +146,7 @@ export async function GET() {
     "",
     "## Languages",
     "",
-    `English is the default: ${absoluteUrl("/")}. The site is also available in Amharic (${absoluteUrl(localizedPath("am", "/"))}), Afaan Oromoo (${absoluteUrl(localizedPath("om", "/"))}) and Arabic (${absoluteUrl(localizedPath("ar", "/"))}). Each page keeps the same path after the language prefix, for example ${absoluteUrl(localizedPath("am", "/zakat/calculator"))}.`,
+    `English is the default: ${absoluteUrl("/")}. The site is also available in Amharic (${absoluteUrl(localizedPath("am", "/"))}), Afaan Oromoo (${absoluteUrl(localizedPath("om", "/"))}), Somali (${absoluteUrl(localizedPath("so", "/"))}), Arabic (${absoluteUrl(localizedPath("ar", "/"))}) and Tigrinya (${absoluteUrl(localizedPath("ti", "/"))}); the Somali and Tigrinya pages still show the English text. Each page keeps the same path after the language prefix, for example ${absoluteUrl(localizedPath("am", "/zakat/calculator"))}.`,
     "",
     `Every public page in every language is listed in ${absoluteUrl("/sitemap.xml")}.`,
     "",

@@ -1,7 +1,7 @@
 /**
  * Strings shared by every public page: site name, skip link, language
- * switcher, navigation, footer, error pages. English is the source; am, om and
- * ar must have the same keys. `title` strings are link tooltips: say where the
+ * switcher, navigation, footer, error pages. English is the source; every
+ * other language must have the same keys. `title` strings are link tooltips: say where the
  * link goes or what it does, not the link text again.
  */
 const common = {

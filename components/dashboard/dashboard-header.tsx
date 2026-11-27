@@ -14,9 +14,10 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { SEGMENT_LABELS, SECTION_SEGMENT_LABELS, UNLINKED_SEGMENTS } from "@/components/dashboard/nav-config";
+import { UNLINKED_SEGMENTS } from "@/components/dashboard/nav-config";
 import { useSession } from "@/lib/auth/use-session";
 import { useFallbackPageTitle } from "@/lib/hooks/use-page-title";
+import { type PortalMessages, usePortalT } from "@/lib/i18n/portal-client";
 
 // A detail page can name its own crumb (the record's name) instead of "Details".
 type PageLabel = { pathname: string; label: string } | null;
@@ -62,12 +63,14 @@ function isUnlinked(href: string, pathname: string) {
   return /^\/dashboard\/register\/(manual|institution)$/.test(href) && pathname.startsWith(`${href}/`);
 }
 
-function formatSegment(segment: string, parent: string | undefined) {
-  const scoped = parent ? SECTION_SEGMENT_LABELS[`${parent}/${segment}`] : undefined;
-  if (scoped) return scoped;
-  if (SEGMENT_LABELS[segment]) return SEGMENT_LABELS[segment];
+function formatSegment(segment: string, parent: string | undefined, t: PortalMessages) {
+  const scoped: Readonly<Record<string, string>> = t.nav.sectionSegments;
+  const labels: Readonly<Record<string, string>> = t.nav.segments;
+  const key = parent ? `${parent}/${segment}` : null;
+  if (key && Object.prototype.hasOwnProperty.call(scoped, key)) return scoped[key];
+  if (Object.prototype.hasOwnProperty.call(labels, segment)) return labels[segment];
   // Record ids (uuid / numeric) read as a detail view.
-  if (/^[0-9a-f-]{8,}$/i.test(segment) || /^\d+$/.test(segment)) return "Details";
+  if (/^[0-9a-f-]{8,}$/i.test(segment) || /^\d+$/.test(segment)) return t.chrome.details;
   return segment
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -77,6 +80,7 @@ function formatSegment(segment: string, parent: string | undefined) {
 export function DashboardHeader() {
   const pathname = usePathname();
   const { session } = useSession();
+  const { t } = usePortalT();
   const named = useSyncExternalStore(subscribe, () => pageLabel, () => null);
 
   const homeHref = session?.isBranch ? "/dashboard/branch" : "/dashboard";
@@ -84,7 +88,7 @@ export function DashboardHeader() {
   const crumbs = segments.map((segment, index) => {
     const href = `/dashboard/${segments.slice(0, index + 1).join("/")}`;
     return {
-      label: named && named.pathname === href ? named.label : formatSegment(segment, segments[index - 1]),
+      label: named && named.pathname === href ? named.label : formatSegment(segment, segments[index - 1], t),
       href,
       // Section folders without a page of their own (e.g. Zakat) and finished
       // registration steps aren't links.
@@ -96,25 +100,25 @@ export function DashboardHeader() {
   // with its parent when the crumb alone says little ("Edit · Amina Yusuf").
   const last = crumbs[crumbs.length - 1];
   const parent = crumbs[crumbs.length - 2];
-  const generic = last?.label === "Details" || last?.label === "Edit";
-  useFallbackPageTitle(!last ? "Overview" : generic && parent ? `${last.label} · ${parent.label}` : last.label);
+  const generic = last?.label === t.chrome.details || last?.label === t.chrome.edit;
+  useFallbackPageTitle(!last ? t.chrome.overview : generic && parent ? `${last.label} · ${parent.label}` : last.label);
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-black/[0.06] bg-(--dashboard-canvas)/85 px-4 backdrop-blur-md md:px-6">
-      <SidebarTrigger className="-ml-1.5 text-muted-foreground hover:text-navy" />
+      <SidebarTrigger className="-ms-1.5 text-muted-foreground hover:text-navy" />
       <Separator
         orientation="vertical"
-        className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+        className="me-2 data-vertical:h-4 data-vertical:self-auto"
       />
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className={crumbs.length > 0 ? "hidden md:block" : undefined}>
             {crumbs.length > 0 ? (
               <BreadcrumbLink asChild>
-                <Link href={homeHref}>Dashboard</Link>
+                <Link href={homeHref}>{t.chrome.dashboard}</Link>
               </BreadcrumbLink>
             ) : (
-              <BreadcrumbPage className="font-medium text-navy">Overview</BreadcrumbPage>
+              <BreadcrumbPage className="font-medium text-navy">{t.chrome.overview}</BreadcrumbPage>
             )}
           </BreadcrumbItem>
           {crumbs.map((crumb, index) => {

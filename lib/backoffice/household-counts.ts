@@ -1,4 +1,6 @@
 import type { HouseholdCounts, HouseholdRecord } from "@/lib/api/backoffice-types";
+import portal from "@/lib/i18n/dictionaries/en/portal";
+import { format } from "@/lib/i18n/messages";
 
 /**
  * Section D as counts (RR 25.2): the fields, their names, and the checks the
@@ -7,21 +9,11 @@ import type { HouseholdCounts, HouseholdRecord } from "@/lib/api/backoffice-type
 
 export type HouseholdCountKey = Exclude<keyof HouseholdCounts, "membersMonthlyIncome">;
 
-/** Plain names, also used for error paths like `household.childrenCount`. */
-export const HOUSEHOLD_COUNT_LABELS: Record<keyof HouseholdCounts, string> = {
-  totalMembers: "Household size",
-  childrenCount: "Children (0–17)",
-  workingAgeCount: "Working age (18–59)",
-  olderPersonsCount: "Older persons (60+)",
-  schoolAgeChildrenCount: "School-age children (7–18)",
-  childrenUnder5Count: "Children under 5",
-  schoolAgeInSchoolCount: "School-age children in school",
-  earnersCount: "Members with an income",
-  disabledCount: "Members with a disability",
-  chronicallyIllCount: "Members with a chronic illness",
-  pregnantLactatingCount: "Pregnant or lactating women",
-  membersMonthlyIncome: "Members' total monthly income",
-};
+/**
+ * Plain names, also used for error paths like `household.childrenCount`. In
+ * English; translated names are the portal dictionary's `householdCounts`.
+ */
+export const HOUSEHOLD_COUNT_LABELS: Readonly<Record<keyof HouseholdCounts, string>> = portal.householdCounts;
 
 export const HOUSEHOLD_COUNT_KEYS = Object.keys(HOUSEHOLD_COUNT_LABELS).filter(
   (key) => key !== "membersMonthlyIncome",
@@ -87,17 +79,21 @@ export const AGE_BANDS_ERROR = "household.ageBands";
  * range, the age bands adding up to the household size, and sub-counts
  * within their band. Empty answers are left to the submit check.
  */
-export function householdCountErrors(counts: HouseholdCounts): Record<string, string> {
+export function householdCountErrors(
+  counts: HouseholdCounts,
+  texts: Pick<typeof portal, "validation" | "householdCounts"> = portal,
+): Record<string, string> {
+  const t = texts.validation;
   const errors: Record<string, string> = {};
   for (const key of HOUSEHOLD_COUNT_KEYS) {
     const value = counts[key];
     if (value === null) continue;
     const min = key === "totalMembers" ? 1 : 0;
-    if (!Number.isInteger(value)) errors[`household.${key}`] = "Enter a whole number";
-    else if (value < min || value > MAX_COUNT) errors[`household.${key}`] = `Enter a number from ${min} to ${MAX_COUNT}`;
+    if (!Number.isInteger(value)) errors[`household.${key}`] = t.wholeNumber;
+    else if (value < min || value > MAX_COUNT) errors[`household.${key}`] = format(t.numberRange, { min, max: MAX_COUNT });
   }
   if (counts.membersMonthlyIncome !== null && counts.membersMonthlyIncome < 0) {
-    errors["household.membersMonthlyIncome"] = "Can't be negative";
+    errors["household.membersMonthlyIncome"] = t.notNegative;
   }
 
   const total = counts.totalMembers;
@@ -105,8 +101,7 @@ export function householdCountErrors(counts: HouseholdCounts): Record<string, st
   const sum = bands.reduce<number>((acc, value) => acc + (value ?? 0), 0);
   const allBands = bands.every((value) => value !== null);
   if (total !== null && ((allBands && sum !== total) || sum > total)) {
-    errors[AGE_BANDS_ERROR] =
-      `Children, working-age and older persons add up to ${sum}; they must add up to the household size (${total}).`;
+    errors[AGE_BANDS_ERROR] = format(t.ageBands, { sum, total });
   }
 
   for (const [key, bound] of Object.entries(BOUNDS) as [HouseholdCountKey, HouseholdCountKey][]) {
@@ -114,7 +109,7 @@ export function householdCountErrors(counts: HouseholdCounts): Record<string, st
     const limit = counts[bound];
     if (value === null || limit === null || errors[`household.${key}`]) continue;
     if (value > limit) {
-      errors[`household.${key}`] = `Can't be more than ${HOUSEHOLD_COUNT_LABELS[bound].toLowerCase()} (${limit})`;
+      errors[`household.${key}`] = format(t.exceedsBound, { bound: texts.householdCounts[bound].toLowerCase(), limit });
     }
   }
   return errors;

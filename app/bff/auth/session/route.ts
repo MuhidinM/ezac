@@ -13,6 +13,7 @@ import {
   sessionFlags,
   sessionFromAccessToken,
   sessionFromMeProfile,
+  syncPortalLocaleCookie,
 } from "@/lib/auth/session";
 
 /**
@@ -66,6 +67,8 @@ export async function GET() {
       label: "auth/session",
       timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
+    // The portal's language follows the profile, also when it was changed on another device.
+    await syncPortalLocaleCookie(profile.preferredLanguage);
     return NextResponse.json(
       { success: true, data: mergeSessionWithJwt(sessionFromMeProfile(profile), fromJwt) },
       { headers: { "Cache-Control": "no-store" } },

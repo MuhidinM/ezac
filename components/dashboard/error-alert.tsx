@@ -6,12 +6,14 @@ import { RotateCw } from "lucide-react";
 import { SignInAgainButton } from "@/components/auth/sign-in-again";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Button } from "@/components/ui/button";
-import { errorMessage, errorReference, isSessionEnded } from "@/lib/api/errors";
+import { errorReference, isSessionEnded } from "@/lib/api/errors";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 /**
  * The standard way to show a failed load or save. Pass the error itself (an
  * ApiError from apiClient/useResource, or anything thrown):
- * - the message is the server's, or `fallback` for unexpected errors;
+ * - the message is the error code's text in the user's language once it is
+ *   translated, else the server's, else `fallback` (lib/api/error-text.ts);
  * - an ended session (401) offers "Sign in again" (a new tab, so this page
  *   keeps its unsaved work) and calls `onRetry` once signed in;
  * - otherwise `onRetry` adds a Retry button;
@@ -20,10 +22,10 @@ import { errorMessage, errorReference, isSessionEnded } from "@/lib/api/errors";
  */
 export function ErrorAlert({
   error,
-  fallback = "Something went wrong. Try again.",
+  fallback,
   title,
   onRetry,
-  retryLabel = "Retry",
+  retryLabel,
   className,
 }: {
   error: unknown;
@@ -33,6 +35,7 @@ export function ErrorAlert({
   retryLabel?: string;
   className?: string;
 }) {
+  const { t, errorText } = usePortalT();
   if (error === null || error === undefined) return null;
 
   const action = isSessionEnded(error) ? (
@@ -40,7 +43,7 @@ export function ErrorAlert({
   ) : onRetry ? (
     <Button type="button" variant="outline" size="sm" onClick={onRetry}>
       <RotateCw />
-      {retryLabel}
+      {retryLabel ?? t.chrome.retry}
     </Button>
   ) : undefined;
 
@@ -50,9 +53,10 @@ export function ErrorAlert({
       title={title}
       action={action}
       reference={errorReference(error)}
+      referenceLabel={t.chrome.reference}
       className={className}
     >
-      {errorMessage(error, fallback)}
+      {errorText(error, fallback ?? t.chrome.somethingWrong)}
     </InlineAlert>
   );
 }
