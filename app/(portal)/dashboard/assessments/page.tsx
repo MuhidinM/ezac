@@ -20,6 +20,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { isFieldOfficer } from "@/components/dashboard/nav-config";
 import { RequireRole } from "@/components/dashboard/require-role";
 import { TableMessageRow, TableSkeletonRows } from "@/components/dashboard/table-states";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -40,6 +41,7 @@ import { useSession } from "@/lib/auth/use-session";
 import { isEditable } from "@/lib/backoffice/assessment-steps";
 import { formatDate } from "@/lib/backoffice/format";
 import { dateRangeProblem } from "@/lib/backoffice/list-filters";
+import { formatCode, looksLikeCode } from "@/lib/beneficiary/code";
 import { formatDateTime } from "@/lib/beneficiary/format";
 import { useListState } from "@/lib/hooks/use-list-state";
 import { isValidEthiopianPhone, normalizePhoneToE164 } from "@/lib/registration/phone";
@@ -85,9 +87,13 @@ function defaultStatus(session: SessionInfo | null) {
   return "";
 }
 
-/** Phone numbers are stored as +251…; a local 09… search would match nothing. */
+/**
+ * Phone numbers are stored as +251…; a local 09… search would match nothing.
+ * A household code typed in any form is sent grouped, as codes are shown.
+ */
 function searchTerm(input: string) {
   const term = input.trim();
+  if (looksLikeCode(term)) return formatCode(term);
   return /^[+\d\s()-]+$/.test(term) && isValidEthiopianPhone(term) ? normalizePhoneToE164(term) : term;
 }
 
@@ -459,8 +465,13 @@ function AssessmentsView() {
                         >
                           {item.beneficiaryName ?? item.fullName ?? `Beneficiary #${item.beneficiaryId}`}
                         </Link>
+                        {item.bin ? (
+                          <div>
+                            <HouseholdCode code={item.bin} />
+                          </div>
+                        ) : null}
                         <p className="text-xs text-black/60">
-                          {[item.assessmentNumber, item.bin, item.branchName, item.officerName].filter(Boolean).join(" · ") ||
+                          {[item.assessmentNumber, item.branchName, item.officerName].filter(Boolean).join(" · ") ||
                             `Assessment #${item.id}`}
                         </p>
                       </TableCell>

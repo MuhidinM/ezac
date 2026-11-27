@@ -208,6 +208,13 @@ function Branches() {
                     >
                       {item.name}
                     </Link>
+                    {item.code ? (
+                      <span className="ml-2 rounded bg-black/[0.04] px-1.5 py-0.5 font-mono text-xs text-black/70" title="Branch code">
+                        {item.code}
+                      </span>
+                    ) : (
+                      <span className="ml-2 text-xs text-amber-700">No branch code</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-sm text-black/65">
                     {[item.woreda, item.zone, item.region].filter(Boolean).join(", ") || "—"}

@@ -1,5 +1,6 @@
 import { Pencil, TriangleAlert } from "lucide-react";
 
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { Button } from "@/components/ui/button";
 import type { Assessment, AssessmentApplicant } from "@/lib/api/backoffice-types";
 import type { BeneficiaryDetail } from "@/lib/api/types";
@@ -47,7 +48,7 @@ export function ApplicantCard({
   const kebele = a.kebele ? (/^\d+$/.test(a.kebele) ? `Kebele ${a.kebele}` : a.kebele) : null;
 
   const items = [
-    { label: "BIN", value: a.bin },
+    { label: "BIN", value: a.bin ? <HouseholdCode code={a.bin} /> : null },
     { label: "Phone", value: a.phone },
     {
       label: "Bank account",
@@ -94,7 +95,7 @@ export function ApplicantCard({
         {items.map((item) => (
           <div key={item.label} className="min-w-0">
             <dt className="text-xs font-medium text-black/60">{item.label}</dt>
-            <dd className="truncate text-sm text-navy" title={item.value ? String(item.value) : undefined}>
+            <dd className="truncate text-sm text-navy" title={typeof item.value === "string" ? item.value : undefined}>
               {item.value || "—"}
             </dd>
           </div>

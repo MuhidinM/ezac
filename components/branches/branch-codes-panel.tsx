@@ -2,8 +2,9 @@
 
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { Ban, Check, Copy, Download, Plus, RefreshCw, X } from "lucide-react";
+import { Ban, Check, Copy, Download, Pencil, Plus, RefreshCw, X } from "lucide-react";
 
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -34,14 +35,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { apiClient } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/errors";
+import { ApiError, errorMessage } from "@/lib/api/errors";
 import type {
   PaginatedItems,
   RegistrationCodeItem,
   RegistrationCodeStatus,
 } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
+import { formatCode, normalizeCode } from "@/lib/beneficiary/code";
 import { formatDateTime } from "@/lib/beneficiary/format";
+import { BRANCH_CODE_MISSING } from "@/lib/branches/branch-code";
 import { copyToClipboard } from "@/lib/clipboard";
 
 const PAGE_SIZE = 20;
@@ -69,6 +72,7 @@ function CodeBeneficiary({ item, link }: { item: UsedCode; link: boolean }) {
   const id = item.beneficiaryId ?? "";
   const label = item.beneficiaryName?.trim() || `Beneficiary #${id}`;
   const bin = item.bin?.trim();
+  const sameAsCode = !!bin && normalizeCode(bin) === normalizeCode(item.code);
 
   return (
     <div>
@@ -80,7 +84,7 @@ function CodeBeneficiary({ item, link }: { item: UsedCode; link: boolean }) {
         <span className="text-navy">{label}</span>
       )}
       {/* The BIN is usually the code itself; show it only when it differs. */}
-      {bin && bin !== item.code ? <p className="font-mono text-xs text-black/60">BIN {bin}</p> : null}
+      {bin && !sameAsCode ? <p className="font-mono text-xs text-black/60">BIN {formatCode(bin)}</p> : null}
     </div>
   );
 }
@@ -100,6 +104,8 @@ type Props = {
   availableCount?: number | null;
   /** Called after codes are generated successfully */
   onGenerated?: (codes: string[]) => void;
+  /** Opens the branch's edit form; offered when generating fails for want of a branch code. */
+  onAddBranchCode?: () => void;
 };
 
 export function BranchCodesPanel({
@@ -110,6 +116,7 @@ export function BranchCodesPanel({
   revokeBasePath,
   availableCount,
   onGenerated,
+  onAddBranchCode,
 }: Props) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<RegistrationCodeStatus | "">("");
@@ -133,7 +140,7 @@ export function BranchCodesPanel({
   );
   const rows = data?.items ?? [];
   // The codes on screen (this tab and page), for handing out or printing.
-  const listedCodes = rows.map((item) => item.code);
+  const listedCodes = rows.map((item) => formatCode(item.code));
   const listedKey = `${status}:${page}:${listedCodes.join(",")}`;
   const listedCopied = listedCopy?.key === listedKey ? listedCopy.ok : null;
   const listedName = `registration-codes${status ? `-${STATUS[status].label.toLowerCase()}` : ""}-page-${page}.txt`;
@@ -175,7 +182,7 @@ export function BranchCodesPanel({
 
       <Panel
         title="Registration codes"
-        description="Single-use codes beneficiaries register with. The code they use becomes their BIN."
+        description="Single-use codes households register with. The code they use becomes their household code (BIN)."
         flush
         actions={
           <>
@@ -288,7 +295,9 @@ export function BranchCodesPanel({
                 ) : (
                   rows.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="pl-5 font-mono text-sm text-navy">{item.code}</TableCell>
+                      <TableCell className="pl-5">
+                        <HouseholdCode code={item.code} />
+                      </TableCell>
                       <TableCell>
                         <Badge tone={STATUS[item.status]?.tone ?? "neutral"}>
                           {STATUS[item.status]?.label ?? item.status}
@@ -312,7 +321,7 @@ export function BranchCodesPanel({
                         <TableCell className="pr-5 text-right">
                           {item.status === "AVAILABLE" || item.status === "RESERVED" ? (
                             <Button variant="destructive-ghost" size="sm" onClick={() => setRevokeTarget(item)}>
-                              Revoke<span className="sr-only"> {item.code}</span>
+                              Revoke<span className="sr-only"> {formatCode(item.code)}</span>
                             </Button>
                           ) : null}
                         </TableCell>
@@ -344,7 +353,7 @@ export function BranchCodesPanel({
               ? revokeAllCount != null
                 ? `Revoke ${revokeAllCount === 1 ? "the 1 available code" : `all ${revokeAllCount} available codes`}?`
                 : "Revoke every available code?"
-              : `Revoke ${revokeTarget ? revokeTarget.code : "code"}?`
+              : `Revoke ${revokeTarget ? formatCode(revokeTarget.code) : "code"}?`
           }
           description={
             revokeTarget === "all"
@@ -367,7 +376,7 @@ export function BranchCodesPanel({
                 method: "PATCH",
                 body: JSON.stringify({ status: "REVOKED", reason: revokeReason.trim() }),
               });
-              setNotice(`${revokeTarget.code} revoked.`);
+              setNotice(`${formatCode(revokeTarget.code)} revoked.`);
             }
             setRevokeReason("");
             // The banner of new codes may list codes that are now revoked.
@@ -392,8 +401,9 @@ export function BranchCodesPanel({
           open={generateOpen}
           onOpenChange={setGenerateOpen}
           path={generatePath}
+          onAddBranchCode={onAddBranchCode}
           onGenerated={(codes) => {
-            setGenerated(codes);
+            setGenerated(codes.map((code) => formatCode(code)));
             setCopied(false);
             setPage(1);
             reload();
@@ -410,14 +420,18 @@ function GenerateCodesDialog({
   onOpenChange,
   path,
   onGenerated,
+  onAddBranchCode,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   path: string;
   onGenerated: (codes: string[]) => void;
+  onAddBranchCode?: () => void;
 }) {
   const [quantity, setQuantity] = useState("50");
   const [error, setError] = useState<string | null>(null);
+  // 409 BRANCH_CODE_MISSING: new codes carry the branch code, so it comes first.
+  const [needsBranchCode, setNeedsBranchCode] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -429,6 +443,7 @@ function GenerateCodesDialog({
     }
     setIsGenerating(true);
     setError(null);
+    setNeedsBranchCode(false);
     try {
       const codes = await apiClient<string[]>(path, {
         method: "POST",
@@ -437,6 +452,10 @@ function GenerateCodesDialog({
       onGenerated(codes);
       onOpenChange(false);
     } catch (generateError) {
+      if (generateError instanceof ApiError && generateError.code === BRANCH_CODE_MISSING) {
+        setNeedsBranchCode(true);
+        return;
+      }
       setError(errorMessage(generateError, "Failed to generate codes"));
     } finally {
       setIsGenerating(false);
@@ -454,6 +473,31 @@ function GenerateCodesDialog({
             </DialogDescription>
           </DialogHeader>
           {error ? <InlineAlert>{error}</InlineAlert> : null}
+          {needsBranchCode ? (
+            <InlineAlert
+              tone="warning"
+              title="Add a branch code first"
+              action={
+                onAddBranchCode ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onAddBranchCode();
+                    }}
+                  >
+                    <Pencil />
+                    Edit branch
+                  </Button>
+                ) : undefined
+              }
+            >
+              New household codes start with the branch&apos;s code (EZW-ADA-…), and this branch has none yet.
+              {onAddBranchCode ? null : " Ask an administrator to add one."}
+            </InlineAlert>
+          ) : null}
           <FormField label="How many?" htmlFor="code-quantity" hint="Between 1 and 500" required>
             <Input
               id="code-quantity"

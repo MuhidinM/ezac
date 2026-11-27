@@ -4,6 +4,7 @@ import { withStaffAccess, type AccessOptions } from "@/lib/api/bff";
 import { readJsonBody } from "@/lib/api/body";
 import { ApiError } from "@/lib/api/errors";
 import { gatewayRequest } from "@/lib/api/gateway";
+import { branchCodeProblem } from "@/lib/branches/branch-code";
 import type {
   BranchCreateResponse,
   BranchListItem,
@@ -23,7 +24,7 @@ import type {
 const ACCESS: AccessOptions = { access: "admin", label: "admin/branches" };
 
 /** Required create fields; the labels match the New branch form. The email is optional. */
-const REQUIRED_LABELS: Record<Exclude<keyof CreateBranchBody, "branchEmail">, string> = {
+const REQUIRED_LABELS: Record<Exclude<keyof CreateBranchBody, "branchEmail" | "code">, string> = {
   name: "Branch name",
   region: "Region",
   zone: "Zone",
@@ -86,6 +87,15 @@ export async function POST(request: Request) {
         ]);
       }
       payload.branchEmail = branchEmail;
+    }
+
+    // The branch code (RR §25.4): 2-4 letters, sent uppercase. The form always
+    // sends one; the backend decides whether it may be left out.
+    const code = field(body.code).toUpperCase();
+    if (code) {
+      const problem = branchCodeProblem(code);
+      if (problem) throw new ApiError(problem, 400, [{ field: "code", message: problem }]);
+      payload.code = code;
     }
 
     // One key per create action, so a retry never creates the branch twice.
