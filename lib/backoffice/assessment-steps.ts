@@ -534,21 +534,42 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
   };
 }
 
+/**
+ * The draft after a save: the server's copy of every section, except those in
+ * `keepLocal` (changed again meanwhile, or not saved), which keep what the
+ * officer has on screen.
+ */
+export function mergeDraft(
+  server: AssessmentDraft,
+  local: AssessmentDraft,
+  keepLocal: readonly SectionKey[],
+): AssessmentDraft {
+  const merged: Record<string, unknown> = { ...server };
+  for (const section of keepLocal) merged[section] = local[section];
+  return merged as AssessmentDraft;
+}
+
 export function hasSchoolAgeChildren(members: HouseholdMember[]) {
   return members.some(
     (member) => member.relationship !== "self" && member.age !== null && member.age >= 7 && member.age <= 18,
   );
 }
 
-/**
- * PATCH body for a step. Each section sent replaces the stored one, so whole
- * sections go out; derived data (household summary) is left to the backend.
- * `version` is the one last loaded: a stale one is refused (409 VERSION_CONFLICT).
- */
+/** PATCH body for a step: its sections, as `sectionsBody` sends them. */
 export function stepBody(step: StepId, draft: AssessmentDraft, version?: number | null) {
   const definition = STEPS.find((item) => item.id === step);
+  return sectionsBody(definition?.sections ?? [], draft, version);
+}
+
+/**
+ * PATCH body for some sections. Each section sent replaces the stored one, so
+ * whole sections go out; derived data (household summary) is left to the
+ * backend. `version` is the one last loaded: a stale one is refused (409
+ * VERSION_CONFLICT).
+ */
+export function sectionsBody(sections: readonly SectionKey[], draft: AssessmentDraft, version?: number | null) {
   const body: Partial<Record<SectionKey, unknown>> & { version?: number } = {};
-  for (const section of definition?.sections ?? []) {
+  for (const section of sections) {
     if (section === "household") {
       body.household = {
         members: draft.household.members,

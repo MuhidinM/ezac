@@ -12,9 +12,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SIGNED_OUT_KEY, leaveAfterSignOutElsewhere, signOut } from "@/lib/auth/client-session";
+import { idleMinutes, keepAliveDue } from "@/lib/auth/idle";
 
-/** Sign out after this long without input; staff PCs at branches are shared. */
-const IDLE_MS = 15 * 60 * 1000;
+/**
+ * Sign out after this long without input; staff PCs at branches are shared.
+ * NEXT_PUBLIC_IDLE_MINUTES (read at build time) sets it, 15 by default.
+ */
+const IDLE_MINUTES = idleMinutes(process.env.NEXT_PUBLIC_IDLE_MINUTES);
+const IDLE_MS = IDLE_MINUTES * 60 * 1000;
 /** How long the warning stays up before the sign-out happens. */
 const WARNING_MS = 60 * 1000;
 /** Activity in any tab keeps every tab alive; shared through localStorage. */
@@ -76,6 +81,15 @@ function sharedActivity(): number {
   }
 }
 
+/**
+ * Renews the server session (the BFF refreshes the tokens when they are close
+ * to expiring), so the backend's idle limit restarts while someone works on
+ * one page without making requests. Failures are left to the next real request.
+ */
+function keepSessionAlive() {
+  void fetch("/bff/auth/session", { cache: "no-store" }).catch(() => undefined);
+}
+
 function shareActivity(at: number) {
   try {
     window.localStorage.setItem(STORAGE_KEY, String(at));
@@ -85,14 +99,16 @@ function shareActivity(at: number) {
 }
 
 /**
- * Signs the staff member out after 15 minutes without pointer, keyboard or
- * touch input in any EZAC tab, with a one-minute warning first. Coming back
+ * Signs the staff member out after IDLE_MINUTES without pointer, keyboard or
+ * touch input in any EZAC tab, with a one-minute warning first. While there is
+ * input, it renews the server session at most every 5 minutes. Coming back
  * to a hidden tab is not counted as activity: the timer is checked then, so a
  * tab left in the background for an hour signs out as soon as it is shown.
  */
 export function IdleSignOut() {
   const lastActivity = useRef(0);
   const lastShared = useRef(0);
+  const lastRenewed = useRef(0);
   const warningOpen = useRef(false);
   const leavingRef = useRef(false);
   const stayButton = useRef<HTMLButtonElement>(null);
@@ -120,17 +136,27 @@ export function IdleSignOut() {
     const now = Date.now();
     lastShared.current = 0;
     markActive(now);
+    lastRenewed.current = now;
+    keepSessionAlive();
     warningOpen.current = false;
     setSecondsLeft(null);
   }, [markActive]);
 
   useEffect(() => {
     markActive();
+    // Loading the page just used the session.
+    lastRenewed.current = Date.now();
 
     function onActivity() {
       // While the warning is up, only "Stay signed in" counts, so a mouse
       // brushed by someone walking past doesn't cancel it.
-      if (!warningOpen.current) markActive();
+      if (warningOpen.current) return;
+      const now = Date.now();
+      markActive(now);
+      if (keepAliveDue(now, lastRenewed.current)) {
+        lastRenewed.current = now;
+        keepSessionAlive();
+      }
     }
 
     function check() {
@@ -213,7 +239,7 @@ export function IdleSignOut() {
           <DialogDescription>
             {isLeaving
               ? "This takes a moment."
-              : "There has been no activity for 15 minutes. To keep working, choose Stay signed in."}
+              : `There has been no activity for ${IDLE_MINUTES} minutes. To keep working, choose Stay signed in.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
