@@ -7,6 +7,7 @@ import type {
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
+import type { Locale } from "@/lib/i18n/config";
 
 export type ApiEnvelope<T> = {
   success: boolean;
@@ -125,6 +126,12 @@ export type SessionInfo = {
   email?: string | null;
   phone?: string | null;
   displayName?: string | null;
+  /**
+   * The profile's language (en, am, om, so, ar, ti; RR 25.6), "en" when none
+   * is set. Absent when the session came from the token alone (/me down) or
+   * the auth service predates the field.
+   */
+  preferredLanguage?: Locale;
 };
 
 export type MeProfile = {
@@ -134,11 +141,15 @@ export type MeProfile = {
   phone: string | null;
   roles: string[];
   donorSummary?: unknown;
+  /** en, am, om, so, ar or ti; null or "" when not set (RR 25.6). */
+  preferredLanguage?: string | null;
 };
 
 export type UpdateMeBody = {
   phone?: string;
   displayName?: string;
+  /** A language code, or "" to clear it. */
+  preferredLanguage?: Locale | "";
 };
 
 export type ChangePasswordBody = {

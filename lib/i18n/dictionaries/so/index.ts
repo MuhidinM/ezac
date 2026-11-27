@@ -5,6 +5,7 @@ import calculator from "./calculator";
 import common from "./common";
 import giving from "./giving";
 import home from "./home";
+import portal from "./portal";
 import transparency from "./transparency";
 
 /**
@@ -13,6 +14,6 @@ import transparency from "./transparency";
  * approved translations arrive. Import a filled sheet with
  * scripts/i18n.mjs import (README, "Translations").
  */
-const so: Dictionary = { common, home, calculator, about, giving, transparency, account };
+const so: Dictionary = { common, home, calculator, about, giving, transparency, account, portal };
 
 export default so;

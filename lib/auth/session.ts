@@ -25,6 +25,8 @@ import {
   isTokenExpired,
 } from "@/lib/auth/jwt";
 import { readTokens } from "@/lib/auth/tokens";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { PORTAL_LOCALE_COOKIE, PORTAL_LOCALE_COOKIE_OPTIONS, portalLocaleFrom } from "@/lib/i18n/portal-locale";
 
 const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -321,7 +323,28 @@ export function sessionFromMeProfile(profile: MeProfile): SessionInfo {
     email: profile.email,
     phone: profile.phone,
     displayName: profile.displayName,
+    // Only when the auth service sends the field (RR 25.6); null or "" is English.
+    ...(profile.preferredLanguage !== undefined ? { preferredLanguage: portalLocaleFrom(profile.preferredLanguage) } : {}),
   };
+}
+
+/**
+ * Keeps the portal-language cookie in step with the profile (root layout
+ * reads it): set to a language, removed for English. No-op when the profile
+ * didn't say (an auth service without the field).
+ */
+export async function syncPortalLocaleCookie(preferredLanguage: string | null | undefined): Promise<void> {
+  if (preferredLanguage === undefined) return;
+  const locale = portalLocaleFrom(preferredLanguage);
+  const cookieStore = await cookies();
+  const current = cookieStore.get(PORTAL_LOCALE_COOKIE)?.value;
+  if (locale === DEFAULT_LOCALE) {
+    if (current !== undefined) cookieStore.delete(PORTAL_LOCALE_COOKIE);
+    return;
+  }
+  if (current === locale) return;
+  const forwarded = (await headers()).get("x-forwarded-proto");
+  cookieStore.set(PORTAL_LOCALE_COOKIE, locale, { ...PORTAL_LOCALE_COOKIE_OPTIONS, secure: secureCookies(forwarded) });
 }
 
 /**
