@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { ApiError } from "@/lib/api/errors";
 import {
   CODE_ALPHABET,
   CODE_EXAMPLE,
   checkCharacter,
   checkCharacterWarning,
+  codeLookupMessage,
   formatCode,
   isNewFormat,
   isOldFormat,
@@ -183,5 +185,23 @@ describe("maskCodeInput", () => {
   it("keeps a masked code readable by parseCode", () => {
     expect(parseCode(maskCodeInput("ezw wlk 4k7mu"))).toMatchObject({ kind: "new", checkValid: true });
     expect(parseCode(maskCodeInput("ezwk7mp3qxa"))).toMatchObject({ kind: "old" });
+  });
+});
+
+describe("codeLookupMessage", () => {
+  it("names the code when no household has it or its check character is wrong", () => {
+    expect(codeLookupMessage(new ApiError("Not found", 404, [], null, "NOT_FOUND"), "ezwwlk4k7mu")).toBe(
+      "No household has the code EZW-WLK-4K7MU.",
+    );
+    expect(codeLookupMessage(new ApiError("Bad", 400, [], null, "BIN_CHECK_FAILED"), "ezw-wlk-4k7mc")).toMatch(
+      /^EZW-WLK-4K7MC isn't a valid code/,
+    );
+  });
+
+  it("passes any other error through", () => {
+    expect(codeLookupMessage(new ApiError("Access denied", 403, [], null, "OUTSIDE_SCOPE"), "EZW-WLK-4K7MU")).toBe(
+      "Access denied",
+    );
+    expect(codeLookupMessage(new TypeError("x"), "EZW-WLK-4K7MU")).toBe("Couldn't look up the household code.");
   });
 });

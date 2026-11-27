@@ -12,6 +12,7 @@ import { AssessmentManagement, BranchReview } from "@/components/assessment/revi
 import { ScoreHistory, ScorePanel, SignOffTimeline } from "@/components/assessment/score-panel";
 import { WhitelistPanel } from "@/components/whitelist/whitelist-panel";
 import { AssessmentStatusBadge, PoolStatusBadge } from "@/components/backoffice/status-badges";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { useBreadcrumbLabel } from "@/components/dashboard/dashboard-header";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
@@ -118,7 +119,12 @@ function AssessmentDetail() {
           <>
             {assessment.assessmentNumber ? `Assessment ${assessment.assessmentNumber} · ` : ""}
             Household assessment of {formatDate(assessment.assessmentInfo?.assessmentDate)}
-            {assessment.applicant?.bin ? ` · BIN ${assessment.applicant.bin}` : ""}
+            {assessment.applicant?.bin ? (
+              <>
+                {" · "}
+                <HouseholdCode code={assessment.applicant.bin} label="BIN" />
+              </>
+            ) : null}
             {session?.isBranch || !beneficiaryId ? null : (
               <>
                 {" · "}

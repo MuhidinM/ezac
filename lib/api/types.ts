@@ -58,6 +58,8 @@ export type BeneficiaryListItem = {
   /** false = the officer still has to enter the bank details. */
   hasBankAccount?: boolean | null;
   whitelistEffect?: WhitelistEffect | null;
+  /** The household code (RR §25.4): EZW-{BRANCH}-{XXXXC}, or EZW-XXXX-XXXX for older households. */
+  bin?: string | null;
 };
 
 export type BeneficiaryDetail = {
@@ -99,7 +101,7 @@ export type BeneficiaryDetail = {
   kebele?: string | null;
   branchId?: string | null;
   branchName?: string | null;
-  /** Beneficiary identification number: the registration code used. */
+  /** The household code (BIN, RR §25.4); see lib/beneficiary/code.ts. */
   bin?: string | null;
   registrationCode?: string | null;
   lifecycleStatus?: LifecycleStatus | null;
@@ -227,6 +229,8 @@ export type RegistrationCodeItem = {
 export type BranchListItem = {
   id: string;
   name: string;
+  /** 2-4 letters, unique; the middle of the branch's household codes (RR §25.4). */
+  code?: string | null;
   region: string | null;
   zone: string | null;
   woreda: string | null;
@@ -253,6 +257,8 @@ export type CreateBranchBody = {
   branchPhone: string;
   branchEmail?: string;
   branchFullName: string;
+  /** Branch code, 2-4 letters (RR §25.4). */
+  code?: string;
 };
 
 export type BranchCreateResponse = Branch & {

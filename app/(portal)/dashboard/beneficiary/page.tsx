@@ -14,6 +14,7 @@ import {
   ScoreMeter,
   WhitelistBadge,
 } from "@/components/backoffice/status-badges";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { VerificationStatusBadge } from "@/components/beneficiary/verification-status-badge";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
 import { FormField } from "@/components/dashboard/form-field";
@@ -34,13 +35,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { BranchListItem, PaginatedItems } from "@/lib/api/types";
+import { apiClient } from "@/lib/api/client";
+import type { BeneficiaryDetail, BranchListItem, PaginatedItems } from "@/lib/api/types";
 import type { HouseholdListItem } from "@/lib/beneficiary/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
 import { scoreRangeProblem } from "@/lib/backoffice/list-filters";
 import { ASNAF } from "@/lib/backoffice/options";
 import { useScoreMax } from "@/lib/backoffice/score-max";
+import { codeLookupMessage, looksLikeCode, normalizeCode } from "@/lib/beneficiary/code";
 import { formatBeneficiaryCategory, formatDateTime } from "@/lib/beneficiary/format";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/regions";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -140,6 +143,8 @@ function Beneficiaries() {
   const activeAdvanced = ADVANCED_KEYS.filter((key) => filters[key]).length;
   const [showAdvanced, setShowAdvanced] = useState(activeAdvanced > 0);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  const [findingCode, setFindingCode] = useState(false);
 
   useEffect(() => {
     if (consumeRegistrationSuccessFlag()) {
@@ -169,8 +174,25 @@ function Beneficiaries() {
     setFilters({ minScore: draftScore.min.trim(), maxScore: draftScore.max.trim() });
   }
 
-  function onSearch(event: FormEvent<HTMLFormElement>) {
+  async function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setCodeProblem(null);
+    // A household code, in any form, opens that household.
+    const term = draftSearch.trim();
+    if (looksLikeCode(term)) {
+      setFindingCode(true);
+      try {
+        const found = await apiClient<BeneficiaryDetail>(
+          `/bff/backoffice/beneficiaries/by-bin/${encodeURIComponent(normalizeCode(term))}`,
+        );
+        router.push(`/dashboard/beneficiary/${found.id}`);
+      } catch (lookupError) {
+        setCodeProblem(codeLookupMessage(lookupError, term));
+      } finally {
+        setFindingCode(false);
+      }
+      return;
+    }
     // Phones are stored as +251…, so a local 09… number finds nothing as typed.
     const valid = !scoreRangeProblem(draftScore.min, draftScore.max, scoreMax);
     setFilters({
@@ -212,8 +234,11 @@ function Beneficiaries() {
               label="Search beneficiaries"
               wrapperClassName="min-w-60 flex-[2]"
               value={draftSearch}
-              onChange={(event) => setDraftSearch(event.target.value)}
-              placeholder="Search name, phone or bank account number"
+              onChange={(event) => {
+                setDraftSearch(event.target.value);
+                setCodeProblem(null);
+              }}
+              placeholder="Search name, phone, bank account or household code"
             />
             <div className="min-w-44 flex-1">
               <NativeSelect
@@ -243,7 +268,7 @@ function Beneficiaries() {
                 <option value="LOW">Low need</option>
               </NativeSelect>
             </div>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" loading={findingCode} loadingText="Finding…">
               Search
             </Button>
             <Button
@@ -267,6 +292,7 @@ function Beneficiaries() {
                 variant="ghost"
                 onClick={() => {
                   setDraftSearch("");
+                  setCodeProblem(null);
                   setDraftScore({ min: "", max: "" });
                   reset();
                 }}
@@ -276,6 +302,8 @@ function Beneficiaries() {
               </Button>
             ) : null}
           </div>
+
+          {codeProblem ? <InlineAlert tone="warning">{codeProblem}</InlineAlert> : null}
 
           {showAdvanced ? (
             <div id="beneficiary-filters" className="grid gap-3 rounded-lg bg-black/[0.02] p-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -478,6 +506,11 @@ function Beneficiaries() {
                         </span>
                       ) : null}
                     </div>
+                    {item.bin ? (
+                      <div>
+                        <HouseholdCode code={item.bin} />
+                      </div>
+                    ) : null}
                     <p className="text-xs text-black/60 tabular-nums">
                       {item.phone ?? "—"}
                       <span className="capitalize"> · {item.beneficiaryType}</span>

@@ -10,6 +10,8 @@
  * character gets 400 BIN_CHECK_FAILED; checkCharacterWarning() says so first.
  */
 
+import { ApiError, errorMessage } from "@/lib/api/errors";
+
 /** The 29 characters of new codes; 0, 1, B, I, L, O and S are left out as easy to misread. */
 export const CODE_ALPHABET = "23456789ACDEFGHJKMNPQRTUVWXYZ";
 
@@ -160,4 +162,19 @@ export function maskCodeInput(raw: string): string {
     secondDash = true;
   }
   return secondDash ? `${PREFIX}-${middle}-${last.slice(0, 5)}` : `${PREFIX}-${middle}`;
+}
+
+/**
+ * What to tell someone whose code lookup (GET beneficiaries/by-bin/{code})
+ * failed: no such household, a wrong check character, or the error itself.
+ */
+export function codeLookupMessage(error: unknown, input: string): string {
+  const code = formatCode(input);
+  if (error instanceof ApiError) {
+    if (error.status === 404) return `No household has the code ${code}.`;
+    if (error.code === "BIN_CHECK_FAILED") {
+      return `${code} isn't a valid code: its last character doesn't match the rest. Check it for a typo.`;
+    }
+  }
+  return errorMessage(error, "Couldn't look up the household code.");
 }

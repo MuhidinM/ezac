@@ -13,10 +13,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { apiClient } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/errors";
+import { ApiError, errorMessage } from "@/lib/api/errors";
 import { idempotencyHeader, newIdempotencyKey } from "@/lib/api/idempotency";
 import { leaveNotice } from "@/lib/backoffice/notice";
 import { ASNAF, MARITAL_STATUS, PRIMARY_LANGUAGE, SEX } from "@/lib/backoffice/options";
+import {
+  CODE_EXAMPLE,
+  checkCharacterWarning,
+  codeLookupMessage,
+  formatCode,
+  looksLikeCode,
+  maskCodeInput,
+} from "@/lib/beneficiary/code";
 import { REGISTRATION_STEPS } from "@/lib/registration/constants";
 import { passwordNotShownNotice, registeredNotice } from "@/lib/registration/notices";
 import { ageMismatch, formErrors } from "@/lib/registration/form-errors";
@@ -138,6 +146,8 @@ export function ManualIdentityForm() {
 
   // The branch had no free codes when it was picked: only a printed code works.
   const needsPrintedCode = branch?.codesAvailable === 0;
+  // Only a warning: the server has the last word (400 BIN_CHECK_FAILED).
+  const codeWarning = checkCharacterWarning(form.registrationCode);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -161,6 +171,12 @@ export function ManualIdentityForm() {
     if (needsPrintedCode && !form.registrationCode.trim()) {
       showFieldErrors({
         registrationCode: "This branch has no codes left. Enter the printed code from the household's card.",
+      });
+      return;
+    }
+    if (form.registrationCode.trim() && !looksLikeCode(form.registrationCode)) {
+      showFieldErrors({
+        registrationCode: `Enter the code as printed on the card, e.g. ${CODE_EXAMPLE} or EZW-XXXX-XXXX.`,
       });
       return;
     }
@@ -193,7 +209,7 @@ export function ManualIdentityForm() {
       category: form.category,
       // Staff registration takes the branch's next free code unless a printed
       // code is given.
-      registrationCode: form.registrationCode.trim().toUpperCase() || undefined,
+      registrationCode: form.registrationCode.trim() ? formatCode(form.registrationCode) : undefined,
       branchId: branch.branchId,
       consent: registrationConsent(),
     };
@@ -231,6 +247,11 @@ export function ManualIdentityForm() {
         const field = (FIELD_KEYS as string[]).includes(taken.field) ? taken.field : "phone";
         setExisting({ field, beneficiaryId: taken.beneficiaryId });
         showFieldErrors({ [field]: errorMessage(submitError, "Another household already uses this.") });
+        setIsSubmitting(false);
+        return;
+      }
+      if (submitError instanceof ApiError && submitError.code === "BIN_CHECK_FAILED") {
+        showFieldErrors({ registrationCode: codeLookupMessage(submitError, form.registrationCode) });
         setIsSubmitting(false);
         return;
       }
@@ -300,17 +321,26 @@ export function ManualIdentityForm() {
               htmlFor="reg-code"
               required={needsPrintedCode}
               hint={
-                needsPrintedCode
+                codeWarning ? (
+                  <span className="text-amber-700">{codeWarning}</span>
+                ) : (
+                  (needsPrintedCode
                   ? "Required: this branch has no free codes left. The code becomes the BIN."
-                  : "Optional. Leave empty and the branch's next free code is assigned; it becomes the BIN."
+                  : "Optional. Leave empty and the branch's next free code is assigned; it becomes the BIN.") +
+                  " Older EZW-XXXX-XXXX codes still work."
+                )
               }
               error={err("registrationCode")}
             >
               <Input
                 id="reg-code"
                 value={form.registrationCode}
-                onChange={(e) => set("registrationCode", e.target.value)}
-                placeholder="EZW-XXXX-XXXX"
+                onChange={(e) => set("registrationCode", maskCodeInput(e.target.value))}
+                placeholder={CODE_EXAMPLE}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={14}
                 className="font-mono uppercase"
               />
             </FormField>

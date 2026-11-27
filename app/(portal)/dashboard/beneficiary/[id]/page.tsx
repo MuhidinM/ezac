@@ -25,6 +25,7 @@ import { ErrorAlert } from "@/components/dashboard/error-alert";
 import { FormField } from "@/components/dashboard/form-field";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { DetailList, Panel } from "@/components/dashboard/panel";
 import { DetailSkeleton } from "@/components/dashboard/skeletons";
 import { Badge } from "@/components/ui/badge";
@@ -185,6 +186,11 @@ export default function BeneficiaryDetailPage() {
             ) : null}
             {beneficiary.fullName ?? "Unnamed beneficiary"}
           </span>
+        }
+        description={
+          beneficiary.bin ?? beneficiary.registrationCode ? (
+            <HouseholdCode code={beneficiary.bin ?? beneficiary.registrationCode} label="BIN" size="lg" />
+          ) : undefined
         }
         meta={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -430,7 +436,7 @@ export default function BeneficiaryDetailPage() {
             <DetailList
               columns={2}
               items={[
-                { label: "BIN", value: beneficiary.bin ?? beneficiary.registrationCode },
+                { label: "BIN", value: <HouseholdCode code={beneficiary.bin ?? beneficiary.registrationCode} /> },
                 { label: "Branch", value: beneficiary.branchName },
                 { label: "Registered", value: formatDateTime(beneficiary.createdAt) },
                 { label: "Updated", value: formatDateTime(beneficiary.updatedAt) },

@@ -16,7 +16,8 @@ import { createProxy } from "@/lib/api/proxy";
  * | admin/whitelist         | admin  | Whitelist page (admin); add/decide in the whitelist panel (isAdmin)        |
  * | whitelist-entries       | portal | evidence links in the whitelist panel (HQ and branch, on assessments)      |
  * | assessments             | portal | Assessments list/detail (hq, branch), wizard (officer), queue cards        |
- * | beneficiaries           | portal | Beneficiaries (hq); whitelist status/request on an assessment (branch)     |
+ * | beneficiaries           | portal | Beneficiaries (hq); whitelist status/request on an assessment (branch);    |
+ * |                         |        | beneficiaries/by-bin/{code}: code search on Beneficiaries (hq)             |
  * | staff                   | staff  | Register beneficiary: staff/me, staff/beneficiaries (hq)                   |
  * | analytics               | staff  | Overview (hq; branch users are sent to their branch page)                  |
  * | branch/analytics        | portal | My branch (branch)                                                         |
