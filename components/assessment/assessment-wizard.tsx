@@ -564,7 +564,6 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
     errors,
     assessment,
     totals: validation?.totals ?? assessment.totals,
-    summary: assessment.household?.summary ?? validation?.householdSummary,
   };
   const name = assessment.applicant?.fullName ?? "Beneficiary";
   const applicant = applicantDetails(assessment, beneficiary);

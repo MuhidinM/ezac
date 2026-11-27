@@ -217,7 +217,7 @@ export function ChipGroup({
 
 /**
  * Yes / No segmented control. With `autoLabel`, a third "Auto" choice maps to
- * null so the backend derives the value (e.g. from household members).
+ * null so the backend derives the value (e.g. from the household counts).
  */
 export function YesNoField({
   value,

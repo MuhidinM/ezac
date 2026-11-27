@@ -23,6 +23,7 @@ export const ASNAF = options({
 
 export const SEX = options({ male: "Male", female: "Female" });
 
+/** Only for showing the member list of assessments made before the counts form. */
 export const RELATIONSHIP = options({
   self: "Applicant (self)",
   spouse: "Spouse",

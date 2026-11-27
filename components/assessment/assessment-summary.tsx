@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { HouseholdSummaryGrid } from "@/components/assessment/household-summary";
+import { HouseholdCountsList, LegacyMembersTable, legacyMembers } from "@/components/assessment/household-summary";
 import { DetailList } from "@/components/dashboard/panel";
 import { Badge } from "@/components/ui/badge";
 import type { Assessment } from "@/lib/api/backoffice-types";
@@ -16,10 +16,8 @@ import {
   FLOOR_TYPE,
   MEALS_PER_DAY,
   NON_ATTENDANCE_REASONS,
-  RELATIONSHIP,
   ROOF_TYPE,
   SCHOOL_ATTENDANCE,
-  SEX,
   TENURE,
   TOILET_TYPE,
   VERIFIED_DOCUMENTS,
@@ -71,6 +69,7 @@ function Block({ letter, title, children }: { letter: string; title: string; chi
 export function AssessmentSummary({ assessment }: { assessment: Assessment }) {
   const d = draftFromAssessment(assessment);
   const totals = assessment.totals ?? {};
+  const members = legacyMembers(assessment.household);
 
   return (
     <div>
@@ -98,48 +97,8 @@ export function AssessmentSummary({ assessment }: { assessment: Assessment }) {
 
       <Block letter="D" title="Household">
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-lg border border-black/[0.06]">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-black/[0.015] text-left text-xs text-black/60">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Relationship</th>
-                  <th className="px-3 py-2 font-medium">Sex</th>
-                  <th className="px-3 py-2 font-medium">Age</th>
-                  <th className="px-3 py-2 font-medium">Occupation</th>
-                  <th className="px-3 py-2 text-right font-medium">Income</th>
-                  <th className="px-3 py-2 font-medium">Notes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.household.members.map((member, index) => (
-                  <tr key={index} className="border-t border-black/[0.04]">
-                    <td className="px-3 py-2 font-medium text-navy">{member.name || "—"}</td>
-                    <td className="px-3 py-2">{labelFor(RELATIONSHIP, member.relationship)}</td>
-                    <td className="px-3 py-2">{labelFor(SEX, member.sex)}</td>
-                    <td className="px-3 py-2 tabular-nums">{member.age ?? "—"}</td>
-                    <td className="px-3 py-2">{member.occupation || "—"}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatEtb(member.monthlyIncome)}</td>
-                    <td className="px-3 py-2 text-xs text-black/60">
-                      {[
-                        member.hasDisability && "Disability",
-                        member.chronicallyIll && "Chronically ill",
-                        member.pregnantOrLactating && "Pregnant/lactating",
-                        member.attendsSchool && "In school",
-                      ]
-                        .filter(Boolean)
-                        .join(", ") || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <HouseholdSummaryGrid summary={assessment.household?.summary} />
-          <DetailList
-            columns={2}
-            items={[{ label: "Female-headed household", value: yesNo(d.household.femaleHeadedHousehold) ?? "Auto" }]}
-          />
+          <HouseholdCountsList household={d.household} />
+          {members ? <LegacyMembersTable members={members} /> : null}
         </div>
       </Block>
 

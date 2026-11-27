@@ -5,11 +5,11 @@ import type {
   AssessmentStatus,
   AssessmentValidation,
   DuplicateStatus,
-  HouseholdMember,
   LifecycleStatus,
   PoolStatus,
   SectionKey,
 } from "@/lib/api/backoffice-types";
+import { HOUSEHOLD_COUNT_LABELS, countsFromRecord } from "@/lib/backoffice/household-counts";
 import { CONSENT_NOTICE_VERSION } from "@/lib/registration/constants";
 
 // ---- The detail record as beneficiary-service returns it since 10/11 November ----
@@ -76,7 +76,7 @@ export const STEPS: StepDefinition[] = [
     id: 2,
     title: "Household",
     letters: "D",
-    description: "Everyone who lives and eats in the household.",
+    description: "How many people live and eat in the household, by age and situation.",
     sections: ["household"],
   },
   {
@@ -143,7 +143,9 @@ const FIELD_LABELS: Record<string, string> = {
   "assessmentInfo.assessmentDate": "Assessment date",
   "asnaf.categories": "Asnaf categories",
   "asnaf.otherText": "Other Asnaf category",
-  "household.members": "Household members",
+  ...Object.fromEntries(Object.entries(HOUSEHOLD_COUNT_LABELS).map(([key, label]) => [`household.${key}`, label])),
+  "household.ageBands": "Age groups",
+  "household.members": "Members (previous form)",
   "household.femaleHeadedHousehold": "Female-headed household",
   "income.otherText": "Describe other income",
   "expenditure.otherText": "Describe other spending",
@@ -213,31 +215,17 @@ const FIELD_LABELS: Record<string, string> = {
   documents: "Documents",
 };
 
-const MEMBER_LABELS: Record<string, string> = {
-  name: "name",
-  relationship: "relationship",
-  sex: "sex",
-  age: "age",
-  occupation: "occupation",
-  monthlyIncome: "monthly income",
-  attendsSchool: "attends school",
-};
-
 /** "roofOtherText" → "Roof other text": a last resort for paths we have no name for. */
 function humanize(key: string) {
   const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_.]/g, " ").toLowerCase().trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A plain label for an error path like `debt.purposes` or `household.members[2].age`. */
+/** A plain label for an error path like `debt.purposes` or `household.childrenCount`. */
 export function fieldLabel(field: string): string {
-  const member = /^household\.members\[(\d+)\](?:\.(\w+))?/.exec(field);
-  if (member) {
-    const number = Number(member[1]) + 1;
-    const part = member[2] ? (MEMBER_LABELS[member[2]] ?? humanize(member[2]).toLowerCase()) : null;
-    return part ? `Household member ${number}: ${part}` : `Household member ${number}`;
-  }
   if (FIELD_LABELS[field]) return FIELD_LABELS[field];
+  // A record from the member list: the members are read-only now.
+  if (field.startsWith("household.members")) return FIELD_LABELS["household.members"];
   const [section, ...rest] = field.split(".");
   if (section === "income" && rest.length) return `Income: ${humanize(rest.join(".")).toLowerCase()}`;
   if (section === "expenditure" && rest.length) return `Spending: ${humanize(rest.join(".")).toLowerCase()}`;
@@ -383,21 +371,6 @@ export type AssessmentDraft = Omit<AssessmentSections, "verification"> & {
   };
 };
 
-export function emptyMember(): HouseholdMember {
-  return {
-    name: "",
-    sex: null,
-    age: null,
-    relationship: null,
-    occupation: null,
-    monthlyIncome: null,
-    hasDisability: false,
-    chronicallyIll: false,
-    pregnantOrLactating: false,
-    attendsSchool: null,
-  };
-}
-
 /**
  * Section M. The detail endpoint returns a top-level `vulnerabilities` array
  * while PATCH takes `vulnerability.vulnerabilities`; read either, so a
@@ -428,10 +401,7 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
       otherText: assessment.asnaf?.otherText ?? null,
     },
     household: {
-      members: (assessment.household?.members ?? []).map((member) => ({
-        ...emptyMember(),
-        ...member,
-      })),
+      ...countsFromRecord(assessment.household),
       femaleHeadedHousehold: assessment.household?.femaleHeadedHousehold ?? null,
     },
     income: {
@@ -549,10 +519,9 @@ export function mergeDraft(
   return merged as AssessmentDraft;
 }
 
-export function hasSchoolAgeChildren(members: HouseholdMember[]) {
-  return members.some(
-    (member) => member.relationship !== "self" && member.age !== null && member.age >= 7 && member.age <= 18,
-  );
+/** Whether the Education section applies: the household has children aged 7–18. */
+export function hasSchoolAgeChildren(household: Pick<AssessmentDraft["household"], "schoolAgeChildrenCount">) {
+  return (household.schoolAgeChildrenCount ?? 0) > 0;
 }
 
 /** PATCH body for a step: its sections, as `sectionsBody` sends them. */
@@ -570,12 +539,7 @@ export function stepBody(step: StepId, draft: AssessmentDraft, version?: number 
 export function sectionsBody(sections: readonly SectionKey[], draft: AssessmentDraft, version?: number | null) {
   const body: Partial<Record<SectionKey, unknown>> & { version?: number } = {};
   for (const section of sections) {
-    if (section === "household") {
-      body.household = {
-        members: draft.household.members,
-        femaleHeadedHousehold: draft.household.femaleHeadedHousehold,
-      };
-    } else if (section === "education" && !hasSchoolAgeChildren(draft.household.members)) {
+    if (section === "education" && !hasSchoolAgeChildren(draft.household)) {
       // The backend sets not_applicable when there are no children aged 7–18.
       continue;
     } else if (section === "verification") {

@@ -171,6 +171,7 @@ export type OfficerRecommendation = "approve" | "conditional_approval" | "defer"
 
 export type BranchDecision = "APPROVED" | "REJECTED" | "DEFERRED";
 
+/** A household member of an assessment recorded before the counts form (`source: "MEMBERS"`). */
 export type HouseholdMember = {
   name: string | null;
   sex: "male" | "female" | null;
@@ -187,14 +188,40 @@ export type HouseholdMember = {
 /** Backend-derived counts; keys are shown generically. */
 export type HouseholdSummary = Record<string, number | boolean | null>;
 
+/**
+ * Section D as counts (RR 25.2). Bands as scored: children 0–17, working age
+ * 18–59, older persons 60+; school age 7–18.
+ */
+export type HouseholdCounts = {
+  totalMembers: number | null;
+  childrenCount: number | null;
+  workingAgeCount: number | null;
+  olderPersonsCount: number | null;
+  schoolAgeChildrenCount: number | null;
+  childrenUnder5Count: number | null;
+  schoolAgeInSchoolCount: number | null;
+  earnersCount: number | null;
+  disabledCount: number | null;
+  chronicallyIllCount: number | null;
+  pregnantLactatingCount: number | null;
+  membersMonthlyIncome: number | null;
+};
+
+/** COUNTS: entered as counts; MEMBERS: a member list from before the counts form (or an older app). */
+export type HouseholdSource = "COUNTS" | "MEMBERS";
+
+/** Section D as the detail endpoint returns it. */
+export type HouseholdRecord = Partial<AssessmentSections["household"]> & {
+  summary?: HouseholdSummary | null;
+  source?: HouseholdSource | null;
+  /** MEMBERS records only; read-only. */
+  members?: HouseholdMember[] | null;
+};
+
 export type AssessmentSections = {
   assessmentInfo: { assessmentDate: string | null };
   asnaf: { categories: string[]; otherText: string | null };
-  household: {
-    members: HouseholdMember[];
-    femaleHeadedHousehold: boolean | null;
-    summary?: HouseholdSummary | null;
-  };
+  household: HouseholdCounts & { femaleHeadedHousehold: boolean | null };
   income: {
     salary: number | null;
     selfEmployment: number | null;
@@ -357,7 +384,8 @@ export type AssessmentSignOffs = {
   cancelReason?: string | null;
 };
 
-export type Assessment = Partial<AssessmentSections> & {
+export type Assessment = Omit<Partial<AssessmentSections>, "household"> & {
+  household?: HouseholdRecord | null;
   id: string;
   assessmentNumber?: string | null;
   /**
