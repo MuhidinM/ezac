@@ -1,7 +1,7 @@
 import { CopyCheck, Sprout, Star, Zap } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { EE_READINESS, labelFor } from "@/lib/backoffice/options";
+import { EE_READINESS, labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { FALLBACK_SCORE_MAX } from "@/lib/backoffice/score-max";
 import type {
   AssessmentStatus,
@@ -9,6 +9,7 @@ import type {
   EeReadiness,
   LifecycleStatus,
   PoolStatus,
+  PoolTrack,
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
@@ -177,6 +178,22 @@ export function EeReadinessDetail({ readiness, reasons }: { readiness: EeReadine
         </ul>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The 30/70 track of a pooled household or a payout (RR 25.3). Rows from
+ * before the track existed count as Direct assistance, as the backend
+ * backfilled them; pass `showDefault={false}` to hide it then.
+ */
+export function TrackBadge({ track, showDefault = true }: { track?: PoolTrack | null; showDefault?: boolean }) {
+  if (!track && !showDefault) return null;
+  const value = track ?? "DIRECT_ASSISTANCE";
+  return (
+    <Badge tone={value === "ECONOMIC_EMPOWERMENT" ? "info" : "neutral"}>
+      {value === "ECONOMIC_EMPOWERMENT" ? <Sprout /> : null}
+      {labelFor(POOL_TRACK, value)}
+    </Badge>
   );
 }
 

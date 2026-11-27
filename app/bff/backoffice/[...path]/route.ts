@@ -12,7 +12,8 @@ import { createProxy } from "@/lib/api/proxy";
  * | admin/staff-assignments | admin  | Field officers > detail (admin)                                            |
  * | admin/scoring-configs   | admin  | Scoring (admin)                                                            |
  * | admin/branches          | admin  | Branches list, edit, reset password, revoke codes (admin)                  |
- * | admin/pool              | admin  | Disbursement pool (admin); pool queue card on Overview (isAdmin)           |
+ * | admin/pool              | admin  | Disbursement pool (admin); pool queue card on Overview (isAdmin);          |
+ * |                         |        | PATCH admin/pool/{id}/track and admin/pool/whitelist/{id}/track (RR 25.3)  |
  * | admin/whitelist         | admin  | Whitelist page (admin); add/decide in the whitelist panel (isAdmin)        |
  * | whitelist-entries       | portal | evidence links in the whitelist panel (HQ and branch, on assessments)      |
  * | assessments             | portal | Assessments list/detail (hq, branch), wizard (officer), queue cards        |
