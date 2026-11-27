@@ -3,7 +3,7 @@
 import { type FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownUp, Download, RefreshCw, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, Download, FileSpreadsheet, RefreshCw, SlidersHorizontal, X } from "lucide-react";
 
 import { downloadName, exportError, saveBlob, truncationNote } from "@/components/assessment/csv-export";
 import {
@@ -259,6 +259,13 @@ function AssessmentsView() {
         description={copy.description}
         actions={
           <>
+            {/* Officers upload offline assessments there; ADMIN and BRANCH see the import history. */}
+            <Button asChild variant="outline">
+              <Link href="/dashboard/assessments/import">
+                <FileSpreadsheet />
+                {officer ? "Import from Excel" : "Excel imports"}
+              </Link>
+            </Button>
             {canExport ? (
               <Button
                 variant="outline"
