@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,16 @@ import {
 type BulkImportUploadProps = {
   onFileSelect: (file: File | null) => void;
   disabled?: boolean;
+  /** The file picker's filter; defaults to CSV and Excel. */
+  accept?: string;
+  /** Why a file is refused, or null; defaults to CSV/Excel up to 5 MB. */
+  validate?: (file: File) => string | null;
+  /** Button text. */
+  label?: ReactNode;
+  /** Line under the button. */
+  hint?: ReactNode;
+  /** Show the file as chosen (a parent that clears it after use passes null). */
+  file?: File | null;
 };
 
 function hasAllowedExtension(filename: string): boolean {
@@ -44,10 +54,16 @@ function validateBulkImportFile(file: File): string | null {
 export function BulkImportUpload({
   onFileSelect,
   disabled = false,
+  accept = BULK_IMPORT_ACCEPT,
+  validate = validateBulkImportFile,
+  label = "Import from CSV or Excel",
+  hint = "Bulk import support coming soon. Select a file to prepare for import.",
+  file,
 }: BulkImportUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shownFile = file === undefined ? selectedFile : file;
 
   function handleFileChange(nextFile: File | null) {
     if (!nextFile) {
@@ -57,7 +73,7 @@ export function BulkImportUpload({
       return;
     }
 
-    const validationError = validateBulkImportFile(nextFile);
+    const validationError = validate(nextFile);
     if (validationError) {
       setSelectedFile(null);
       setError(validationError);
@@ -76,7 +92,7 @@ export function BulkImportUpload({
         <input
           ref={inputRef}
           type="file"
-          accept={BULK_IMPORT_ACCEPT}
+          accept={accept}
           className="hidden"
           disabled={disabled}
           onChange={(event) => {
@@ -91,16 +107,14 @@ export function BulkImportUpload({
           onClick={() => inputRef.current?.click()}
         >
           <FileSpreadsheet className="h-4 w-4" />
-          Import from CSV or Excel
+          {label}
         </Button>
-        {selectedFile ? (
-          <span className="text-sm text-black/70">{selectedFile.name}</span>
+        {shownFile ? (
+          <span className="text-sm text-black/70">{shownFile.name}</span>
         ) : null}
       </div>
-      <p className="mt-2 text-xs text-black/60">
-        Bulk import support coming soon. Select a file to prepare for import.
-      </p>
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
+      {hint ? <p className="mt-2 text-xs text-black/60">{hint}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

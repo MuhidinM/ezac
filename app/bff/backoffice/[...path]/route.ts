@@ -23,6 +23,8 @@ import { createProxy } from "@/lib/api/proxy";
  * | admin/bank-change-requests | admin | Payout account changes waiting for a second ADMIN (admin)               |
  * | admin/audit-log         | admin  | Household and sign-in audit logs (admin)                                   |
  * | payout-banks            | staff  | Bank pickers on household edit and registration                           |
+ * | assessments/import      | staff  | none: the Excel import uses /bff/assessment-imports (longer timeout);     |
+ * | assessments/imports     | portal | these keep the same rules for any call through here                       |
  */
 export const { GET, POST, PATCH, PUT, DELETE } = createProxy({
   label: "backoffice",
@@ -43,5 +45,7 @@ export const { GET, POST, PATCH, PUT, DELETE } = createProxy({
     "admin/bank-change-requests": "admin",
     "admin/audit-log": "admin",
     "payout-banks": "staff",
+    "assessments/import": "staff",
+    "assessments/imports": "portal",
   },
 });

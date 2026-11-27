@@ -258,6 +258,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
 
 /** Labels that depend on the folder above, keyed `<parent>/<segment>`. */
 export const SECTION_SEGMENT_LABELS: Record<string, string> = {
+  "assessments/import": "Excel import",
   "zakat/payments": "Zakat payments",
   "zakat/audit-log": "Content audit log",
   "zakat/prices": "Prices & nisab",
