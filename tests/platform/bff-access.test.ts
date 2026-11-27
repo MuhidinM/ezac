@@ -80,6 +80,48 @@ describe("authorizeCaller", () => {
   });
 });
 
+describe("authorizeCaller keeps donors out of staff routes", () => {
+  const TRUST = process.env.TRUST_ROLELESS_ACCOUNTS;
+  afterEach(() => {
+    if (TRUST === undefined) delete process.env.TRUST_ROLELESS_ACCOUNTS;
+    else process.env.TRUST_ROLELESS_ACCOUNTS = TRUST;
+  });
+
+  it.each(["signed-in", "portal", "staff", "admin"] as const)("refuses a donor token on a %s route", async (access) => {
+    signedInWith(accessToken(["DONOR", "default-roles-zakat-waqf", "offline_access"]));
+    meAnswers(jsonResponse({ success: true, data: { sub: "u", roles: ["DONOR"] } }));
+    const auth = await authorizeCaller(access);
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) expect(auth.response.status).toBe(403);
+  });
+
+  it("refuses a household token on a signed-in route", async () => {
+    signedInWith(accessToken(["BENEFICIARY"]));
+    const auth = await authorizeCaller("signed-in");
+    expect(!auth.ok && auth.response.status).toBe(403);
+  });
+
+  it("never treats a donor as role-less staff, even with TRUST_ROLELESS_ACCOUNTS", async () => {
+    process.env.TRUST_ROLELESS_ACCOUNTS = "true";
+    signedInWith(accessToken(["DONOR"]));
+    meAnswers(jsonResponse({ success: true, data: { sub: "u", roles: ["DONOR"] } }));
+    const auth = await authorizeCaller("staff");
+    expect(!auth.ok && auth.response.status).toBe(403);
+  });
+
+  it("refuses a token whose DONOR role is only on /me", async () => {
+    signedInWith(accessToken([]));
+    meAnswers(jsonResponse({ success: true, data: { sub: "u", roles: ["DONOR"] } }));
+    const auth = await authorizeCaller("portal");
+    expect(!auth.ok && auth.response.status).toBe(403);
+  });
+
+  it("still lets staff through", async () => {
+    signedInWith(accessToken(["FIELD_OFFICER"]));
+    expect((await authorizeCaller("staff")).ok).toBe(true);
+  });
+});
+
 describe("authorizeCaller with verify (registration routes)", () => {
   it("refuses a hand-made ADMIN token: the gateway doesn't accept it, so the session ends", async () => {
     signedInWith(accessToken(["ADMIN"], { iss: "made-up" }));

@@ -167,6 +167,31 @@ export const passwordChangeLimiter = createAttemptLimiter(
   { limit: 30, windowMs: FIFTEEN_MINUTES },
 );
 
+/**
+ * Donor sign-in on the public site: the same numbers as staff sign-in, in
+ * its own counter so donors guessing can't lock staff out of a shared office IP.
+ */
+export const donorLoginLimiter = createAttemptLimiter(
+  { limit: 5, windowMs: FIFTEEN_MINUTES },
+  { limit: 30, windowMs: FIFTEEN_MINUTES },
+);
+
+/**
+ * Wrong SMS codes on donor sign-up and password reset, per IP and sign-up
+ * (or reset) id. The auth service locks a code after 5 wrong entries; this
+ * stops one visitor spraying many sign-ups from here.
+ */
+export const donorCodeLimiter = createAttemptLimiter(
+  { limit: 10, windowMs: FIFTEEN_MINUTES },
+  { limit: 30, windowMs: FIFTEEN_MINUTES },
+);
+
+/** Wrong passwords when a donor deletes the account. */
+export const donorPasswordLimiter = createAttemptLimiter(
+  { limit: 5, windowMs: FIFTEEN_MINUTES },
+  { limit: 30, windowMs: FIFTEEN_MINUTES },
+);
+
 /** "Too many sign-in attempts. Wait 12 minutes and try again." */
 export function tooManyAttemptsMessage(retryAfterSeconds: number, what = "sign-in attempts"): string {
   if (retryAfterSeconds <= 5) return `Another attempt is still being checked. Wait a moment and try again.`;
@@ -211,3 +236,10 @@ export function createRequestLimiter({ perKey, total, windowMs = 60_000 }: { per
     },
   };
 }
+
+/**
+ * Requests that send an SMS (donor sign-up start and resend, password reset
+ * start and resend): 6 per IP in 15 minutes, 300 for the whole site. Every
+ * SMS costs money, and the auth service only limits per phone number.
+ */
+export const donorSmsLimiter = createRequestLimiter({ perKey: 6, total: 300, windowMs: FIFTEEN_MINUTES });

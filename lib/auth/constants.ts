@@ -5,8 +5,26 @@ export const REFRESH_TOKEN_COOKIE = "ezac_refresh_token";
 /** Set at login when the account must change its password; the dashboard is closed until it is. */
 export const PASSWORD_CHANGE_COOKIE = "ezac_password_change";
 
+/**
+ * Donor session cookies, separate from the staff ones and scoped to the donor
+ * BFF: the browser only sends them to /bff/donor/*, so no staff page or staff
+ * BFF route ever receives a donor token (see lib/auth/donor-session.ts).
+ */
+export const DONOR_ACCESS_TOKEN_COOKIE = "ezac_donor_access";
+export const DONOR_REFRESH_TOKEN_COOKIE = "ezac_donor_refresh";
+export const DONOR_COOKIE_PATH = "/bff/donor";
+
 export const STAFF_ROLES = ["ADMIN", "FIELD_OFFICER"] as const;
 export const APP_ROLES = ["ADMIN", "FIELD_OFFICER", "BRANCH"] as const;
+
+/**
+ * A public-site donor. Deliberately not in STAFF_ROLES or APP_ROLES: a donor
+ * account must never open the staff portal. The backend grants DONOR only to
+ * donors; staff and households never carry it.
+ */
+export const DONOR_ROLE = "DONOR";
+/** The household (beneficiary) app's role. */
+export const HOUSEHOLD_ROLE = "BENEFICIARY";
 
 function normalizedRoleSet(roles: string[]): Set<string> {
   return new Set(roles.map((role) => role.trim().toUpperCase()).filter(Boolean));
@@ -23,6 +41,28 @@ export function isAdminRole(roles: string[]): boolean {
 
 export function isBranchRole(roles: string[]): boolean {
   return normalizedRoleSet(roles).has("BRANCH");
+}
+
+export function hasDonorRole(roles: string[]): boolean {
+  return normalizedRoleSet(roles).has(DONOR_ROLE);
+}
+
+/**
+ * The backend's "donor account": DONOR and no staff or household role. Only
+ * such an account may use the donor pages and the donor BFF.
+ */
+export function isDonorOnly(roles: string[]): boolean {
+  const set = normalizedRoleSet(roles);
+  return set.has(DONOR_ROLE) && !set.has(HOUSEHOLD_ROLE) && !APP_ROLES.some((role) => set.has(role));
+}
+
+/**
+ * An app user (donor or household) without an EZAC staff role. Such an
+ * account gets nothing in the staff portal, not even with TRUST_ROLELESS_ACCOUNTS.
+ */
+export function isAppUserOnly(roles: string[]): boolean {
+  const set = normalizedRoleSet(roles);
+  return (set.has(DONOR_ROLE) || set.has(HOUSEHOLD_ROLE)) && !APP_ROLES.some((role) => set.has(role));
 }
 
 export function filterAppRoles(roles: string[]): AppRole[] {
