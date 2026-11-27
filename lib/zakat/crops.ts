@@ -13,7 +13,8 @@ import type { Locale } from "@/lib/i18n/config";
 
 export type CropGroup = "cereals" | "pulses" | "oilseeds" | "cash" | "roots" | "vegetables" | "fruits" | "spices" | "other";
 
-export type Crop = { key: string; group: CropGroup; name: Record<Locale, string> };
+/** English always; another language where a name is known (Somali and Tigrinya have none yet). */
+export type Crop = { key: string; group: CropGroup; name: { en: string } & Partial<Record<Locale, string>> };
 
 export const CROP_GROUPS: readonly CropGroup[] = [
   "cereals",
@@ -120,9 +121,15 @@ export const CROPS: readonly Crop[] = [
 
 const BY_KEY = new Map(CROPS.map((crop) => [crop.key, crop]));
 
-/** The crop's name in the visitor's language, or "" for an unknown key. */
+/** The crop's name in a language, falling back to English. */
+export function localCropName(crop: Crop, locale: Locale): string {
+  return crop.name[locale] || crop.name.en;
+}
+
+/** The crop's name in the visitor's language (else English), or "" for an unknown key. */
 export function cropName(key: string, locale: Locale) {
-  return BY_KEY.get(key)?.name[locale] ?? "";
+  const crop = BY_KEY.get(key);
+  return crop ? localCropName(crop, locale) : "";
 }
 
 /** The crops most Ethiopian farmers grow, listed first so they are found without scrolling. */

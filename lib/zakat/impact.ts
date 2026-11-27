@@ -147,7 +147,8 @@ async function getPublic<T>(path: string, emptyOn503 = false, service: PublicSer
 /**
  * zakat-engine has Amharic text for causes, stories and regions (falling back
  * to English per item, which then says `lang: "en"`). Other languages read
- * the English text.
+ * the English text: the API guide only documents `lang=am`, and RR 25.6 adds
+ * no other content language, so om, so, ar and ti are not sent.
  */
 function withLang(path: string, locale: Locale): string {
   if (locale !== "am") return path;
