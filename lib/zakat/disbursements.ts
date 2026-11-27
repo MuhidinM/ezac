@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/badge";
+import type { PoolTrack } from "@/lib/api/backoffice-types";
 import { formatEtb } from "@/lib/backoffice/format";
 import type { PayloadField } from "@/lib/zakat/redact";
 
@@ -187,6 +188,8 @@ export type Disbursement = {
   /** Another household has the same account. */
   sharedAccount?: boolean | null;
   fund?: Fund | null;
+  /** Copied from the pool row when the payout is prepared (RR 25.3). */
+  track?: PoolTrack | null;
   debitAccount?: string | null;
   debitAccountName?: string | null;
   amountEtb: number;

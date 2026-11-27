@@ -480,6 +480,9 @@ export type AssessmentListItem = {
   submittedAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
+  /** Set at submit (RR 25.3) when the list sends it. */
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
 };
 
 export type ValidationIssue = { field: string; message: string };
@@ -622,6 +625,9 @@ export type BranchHome = {
 
 // ---- Disbursement pool ------------------------------------------------------
 
+/** The 30/70 track of a pooled household and its payouts (RR 25.3). */
+export type PoolTrack = "ECONOMIC_EMPOWERMENT" | "DIRECT_ASSISTANCE";
+
 export type PoolEntry = {
   /** ASSESSMENT: a branch-approved assessment; WHITELIST: a FAST_TRACK household without one. */
   source: "ASSESSMENT" | "WHITELIST";
@@ -647,6 +653,18 @@ export type PoolEntry = {
   approvedBy?: string | null;
   approvedAt?: string | null;
   bankAccount?: BankAccount | null;
+  /** The household code (RR 25.4). */
+  bin?: string | null;
+  /** The 30/70 track (RR 25.3); rows pooled before it are Direct assistance. */
+  track?: PoolTrack | null;
+  trackChangedBy?: string | null;
+  trackChangedByName?: string | null;
+  trackChangedAt?: string | null;
+  /** Sent back with a track change; a stale one is refused (409 VERSION_CONFLICT). */
+  version?: number | null;
+  eeInterested?: boolean | null;
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
 };
 
 // ---- Whitelist ----------------------------------------------------------------

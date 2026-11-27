@@ -14,6 +14,7 @@ import { SplitBar } from "@/components/charts/split-bar";
 import { StatTile, formatCompact } from "@/components/charts/stat-tile";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Panel } from "@/components/dashboard/panel";
+import { TrackSplitPanel } from "@/components/disbursements/track-split-panel";
 import { AreaComparison } from "@/components/overview/area-comparison";
 import { MoneySection } from "@/components/overview/money-section";
 import { Badge } from "@/components/ui/badge";
@@ -395,6 +396,15 @@ export function OverviewDashboard({ range, region, isAdmin }: { range: RangeKey;
       </div>
 
       {isAdmin ? <MoneySection payments={payments.data} payouts={payouts.data} /> : null}
+
+      {isAdmin ? (
+        <TrackSplitPanel
+          dates={current}
+          title="The 30/70 split"
+          description="Paid payouts in the chosen period by track: Economic empowerment against its target"
+          showTable
+        />
+      ) : null}
 
       {isAdmin ? <AreaComparison scope={scope} /> : null}
     </div>

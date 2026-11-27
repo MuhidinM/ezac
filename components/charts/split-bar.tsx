@@ -1,6 +1,7 @@
 import { CATEGORICAL } from "@/components/charts/palette";
 import { formatCount } from "@/lib/backoffice/format";
 import { cn } from "@/lib/utils";
+import { rowShares, type SplitStatus, splitStatus, type TrackSplitRow } from "@/lib/zakat/track";
 
 export type SplitPart = {
   key: string;
@@ -68,6 +69,89 @@ export function SplitBar({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+const SPLIT_STATUS_TEXT: Record<SplitStatus, { label: string; className: string }> = {
+  "on-target": { label: "On target", className: "text-emerald-700" },
+  under: { label: "Below target", className: "text-amber-700" },
+  over: { label: "Above target", className: "text-amber-700" },
+};
+
+function ShareLine({ label, actual, target, detail }: { label: string; actual: number | null; target: number; detail?: string }) {
+  const status = splitStatus(actual, target);
+  const clamp = (value: number) => Math.min(100, Math.max(0, value));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <span className="text-black/70">{label}</span>
+        <span className="tabular-nums">
+          {actual === null ? (
+            <span className="text-black/60">No paid payouts</span>
+          ) : (
+            <>
+              <span className="font-semibold text-navy">{actual}% EE</span>
+              {status ? (
+                <span className={cn("ml-2 text-xs font-medium", SPLIT_STATUS_TEXT[status].className)}>{SPLIT_STATUS_TEXT[status].label}</span>
+              ) : null}
+            </>
+          )}
+        </span>
+      </div>
+      <div
+        role="img"
+        aria-label={`${label}: ${actual === null ? "no paid payouts" : `${actual}% economic empowerment`}, target ${target}%`}
+        className="relative h-2.5 w-full rounded-full bg-black/[0.06]"
+      >
+        {actual !== null && actual > 0 ? (
+          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${clamp(actual)}%`, backgroundColor: CATEGORICAL[0] }} />
+        ) : null}
+        <span
+          aria-hidden="true"
+          title={`Target ${target}%`}
+          className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-navy"
+          style={{ left: `calc(${clamp(target)}% - 1px)` }}
+        />
+      </div>
+      {detail ? <p className="text-xs text-black/60 tabular-nums">{detail}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * The 30/70 split: the Economic empowerment share of paid payouts by amount
+ * and by count, each against the target (the dark tick). More than 5 points
+ * off reads "Below/Above target", as the backend warns.
+ */
+export function TrackSplitMeter({
+  total,
+  target,
+  formatAmount = (value) => formatCount(value),
+}: {
+  total: TrackSplitRow | null | undefined;
+  target: number;
+  formatAmount?: (value: number) => string;
+}) {
+  const shares = rowShares(total);
+  const detail = (ee: number, direct: number, format: (value: number) => string) => `EE ${format(ee)} · Direct ${format(direct)}`;
+  return (
+    <div className="space-y-4">
+      <ShareLine
+        label="By amount paid"
+        actual={shares.byAmount}
+        target={target}
+        detail={total ? detail(total.ee?.amountEtb ?? 0, total.direct?.amountEtb ?? 0, formatAmount) : undefined}
+      />
+      <ShareLine
+        label="By payouts"
+        actual={shares.byCount}
+        target={target}
+        detail={total ? detail(total.ee?.count ?? 0, total.direct?.count ?? 0, (value) => formatCount(value)) : undefined}
+      />
+      <p className="text-xs text-black/60">
+        Target: {target}% Economic empowerment, {100 - target}% Direct assistance.
+      </p>
     </div>
   );
 }

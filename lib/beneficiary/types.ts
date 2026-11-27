@@ -1,4 +1,4 @@
-import type { RiskCategory } from "@/lib/api/backoffice-types";
+import type { EeReadiness, EeReadinessReason, RiskCategory } from "@/lib/api/backoffice-types";
 import type { BeneficiaryDetail, BeneficiaryListItem } from "@/lib/api/types";
 
 /** Consent to data processing, recorded by the officer at registration or assessment. */
@@ -42,6 +42,9 @@ export type HouseholdDetail = BeneficiaryDetail & {
 
 export type HouseholdListItem = BeneficiaryListItem & {
   scoringConfigVersion?: number | null;
+  /** The latest assessment's EE readiness (RR 25.3), when the list sends it. */
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
 };
 
 /** `GET /payout-banks`: the banks a household can be paid into. */

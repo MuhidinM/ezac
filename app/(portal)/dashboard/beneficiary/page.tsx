@@ -3,11 +3,14 @@
 import { type FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Landmark, RefreshCw, SlidersHorizontal, UserPlus, X } from "lucide-react";
+import { Download, Landmark, RefreshCw, SlidersHorizontal, Sprout, UserPlus, X } from "lucide-react";
 
+import { downloadName, exportError, saveBlob, truncationNote } from "@/components/assessment/csv-export";
+import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
 import {
   AssessmentStatusBadge,
   DuplicateBadge,
+  EeReadinessBadge,
   LifecycleBadge,
   PoolStatusBadge,
   RiskBadge,
@@ -40,7 +43,15 @@ import type { BeneficiaryDetail, BranchListItem, PaginatedItems } from "@/lib/ap
 import type { HouseholdListItem } from "@/lib/beneficiary/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
-import { scoreRangeProblem } from "@/lib/backoffice/list-filters";
+import { eeReadinessOf } from "@/lib/backoffice/assessment-steps";
+import {
+  applyEeFilters,
+  EE_CANDIDATES,
+  EE_FILTER_ALLOWED,
+  EE_FILTER_DEFAULTS,
+  EE_FILTER_KEYS,
+  scoreRangeProblem,
+} from "@/lib/backoffice/list-filters";
 import { ASNAF } from "@/lib/backoffice/options";
 import { useScoreMax } from "@/lib/backoffice/score-max";
 import { codeLookupMessage, looksLikeCode, normalizeCode } from "@/lib/beneficiary/code";
@@ -67,6 +78,7 @@ const DEFAULTS = {
   branchId: "",
   region: "",
   whitelistEffect: "",
+  ...EE_FILTER_DEFAULTS,
   page: 1,
 };
 
@@ -80,7 +92,8 @@ const ALLOWED = {
   verificationStatus: ["", "pending", "verified", "rejected"],
   beneficiaryType: ["", "individual", "institution"],
   whitelistEffect: ["", "any", "FAST_TRACK", "PRIORITY", "none"],
-} as const;
+  ...EE_FILTER_ALLOWED,
+};
 
 const ADVANCED_KEYS = [
   "assessmentStatus",
@@ -93,14 +106,18 @@ const ADVANCED_KEYS = [
   "branchId",
   "region",
   "whitelistEffect",
+  ...EE_FILTER_KEYS,
 ] as const satisfies readonly (keyof Filters)[];
 
-function toQuery(filters: Filters) {
-  const params = new URLSearchParams({ page: String(filters.page), limit: String(PAGE_SIZE) });
+const EE_KEYS = new Set<string>(EE_FILTER_KEYS);
+
+/** The filters as query parameters, shared by the list and the CSV export (which takes no paging). */
+function filterParams(filters: Filters) {
+  const params = new URLSearchParams();
   // A reversed score range can't match anything: leave it out until it's fixed.
   const scoreOk = !scoreRangeProblem(filters.minScore, filters.maxScore);
   for (const [key, value] of Object.entries(filters)) {
-    if (!value || key === "page" || key === "assessed" || key === "whitelistEffect") continue;
+    if (!value || key === "page" || key === "assessed" || key === "whitelistEffect" || EE_KEYS.has(key)) continue;
     if ((key === "minScore" || key === "maxScore") && !scoreOk) continue;
     params.set(key, String(value));
   }
@@ -108,6 +125,13 @@ function toQuery(filters: Filters) {
   if (filters.whitelistEffect === "any") params.set("whitelisted", "true");
   else if (filters.whitelistEffect === "none") params.set("whitelisted", "false");
   else if (filters.whitelistEffect) params.set("whitelistEffect", filters.whitelistEffect);
+  return applyEeFilters(params, filters);
+}
+
+function toQuery(filters: Filters) {
+  const params = filterParams(filters);
+  params.set("page", String(filters.page));
+  params.set("limit", String(PAGE_SIZE));
   return params.toString();
 }
 
@@ -165,6 +189,36 @@ function Beneficiaries() {
   const scoreMax = useScoreMax(showAdvanced);
   const scoreProblem = scoreRangeProblem(draftScore.min, draftScore.max, scoreMax);
 
+  // ADMIN exports every branch, BRANCH its own (RR: beneficiaries/export).
+  const canExport = isAdmin || (session?.isBranch ?? false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState<unknown>(null);
+  const [exportNote, setExportNote] = useState<{ query: string; text: string } | null>(null);
+  const filterQuery = filterParams(filters).toString();
+
+  /**
+   * The whole filtered list as CSV (at most 10,000 rows), through the BFF.
+   * `extra` adds filters first (Export EE candidates), so the list shows what was exported.
+   */
+  async function exportCsv(extra: Partial<Filters> = {}) {
+    const query = filterParams({ ...filters, ...extra }).toString();
+    if (Object.keys(extra).length) setFilters(extra);
+    setIsExporting(true);
+    setExportProblem(null);
+    setExportNote(null);
+    try {
+      const response = await fetch(`/bff/backoffice/beneficiaries/export${query ? `?${query}` : ""}`, { cache: "no-store" });
+      if (!response.ok) throw await exportError(response, "Couldn't export the list. Try again.");
+      saveBlob(await response.blob(), downloadName(response.headers.get("Content-Disposition"), "beneficiaries.csv"));
+      const note = truncationNote(response.headers, "households");
+      setExportNote(note ? { query, text: note } : null);
+    } catch (problem) {
+      setExportProblem(problem);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters({ [key]: value } as Partial<Filters>);
   }
@@ -211,6 +265,29 @@ function Beneficiaries() {
         description="Registered applicants with their lifecycle stage, latest means-test score and need level."
         actions={
           <>
+            {canExport ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => void exportCsv()}
+                  loading={isExporting}
+                  loadingText="Exporting…"
+                  disabled={!data || data.pagination.totalItems === 0}
+                >
+                  <Download />
+                  Export CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void exportCsv(EE_CANDIDATES)}
+                  disabled={isExporting}
+                  title="Shows and exports the households interested in economic empowerment, with the other filters"
+                >
+                  <Sprout />
+                  Export EE candidates
+                </Button>
+              </>
+            ) : null}
             <Button variant="outline" onClick={reload} disabled={isLoading}>
               <RefreshCw />
               Refresh
@@ -226,6 +303,8 @@ function Beneficiaries() {
       />
 
       {successMessage ? <InlineAlert tone="success">{successMessage}</InlineAlert> : null}
+      <ErrorAlert error={exportProblem} onRetry={() => void exportCsv()} title="Couldn't export the list" />
+      {exportNote && exportNote.query === filterQuery ? <InlineAlert tone="warning">{exportNote.text}</InlineAlert> : null}
 
       <Panel flush>
         <form role="search" onSubmit={onSearch} className="space-y-3 border-b border-black/[0.06] px-5 py-3">
@@ -452,6 +531,7 @@ function Beneficiaries() {
                   </NativeSelect>
                 </FormField>
               ) : null}
+              <EeFilterFields idPrefix="f" value={filters} onChange={(changes) => setFilters(changes)} />
             </div>
           ) : null}
         </form>
@@ -533,7 +613,10 @@ function Beneficiaries() {
                     <RiskBadge risk={item.riskCategory} />
                   </TableCell>
                   <TableCell>
-                    <AssessmentStatusBadge status={item.assessmentStatus} />
+                    <div className="flex flex-col items-start gap-1">
+                      <AssessmentStatusBadge status={item.assessmentStatus} />
+                      <EeReadinessBadge readiness={item.eeReadiness} reasons={eeReadinessOf(item)?.reasons} />
+                    </div>
                     {item.lastAssessedAt ? (
                       <p className="mt-1 text-xs text-black/60">
                         {formatDateTime(item.lastAssessedAt)}

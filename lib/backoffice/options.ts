@@ -220,6 +220,12 @@ export const EE_READINESS = options({
   NOT_INTERESTED: "Not interested",
 });
 
+/** A pooled household's and its payouts' track (RR 25.3); pooling defaults to Direct assistance. */
+export const POOL_TRACK = options({
+  DIRECT_ASSISTANCE: "Direct assistance",
+  ECONOMIC_EMPOWERMENT: "Economic empowerment",
+});
+
 export const OFFICER_RECOMMENDATION = options({
   approve: "Approve",
   conditional_approval: "Conditional approval",
