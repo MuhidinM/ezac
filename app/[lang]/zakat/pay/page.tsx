@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   Building2Icon,
   DownloadIcon,
+  HistoryIcon,
   QrCodeIcon,
   ReceiptIcon,
   ShieldCheckIcon,
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/zakat/pay"
 
 export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/pay">) {
   const locale = localeFromParam((await params).lang);
-  const { giving } = await getDictionary(locale);
+  const { giving, account } = await getDictionary(locale);
   const t = giving.pay;
   const primary = { label: t.cta.primary, href: localizedPath(locale, "/zakat/calculator"), title: t.cta.primaryTitle };
   const secondary = {
@@ -74,6 +76,29 @@ export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/
               {t.app.download}
               <span className="sr-only">{t.app.downloadNote}</span>
             </a>
+          </div>
+          {/* Optional: a donor account keeps the history. Paying as a guest in the app is unchanged. */}
+          <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-3 rounded-2xl border border-black/5 bg-brand/[0.04] p-6 text-center sm:flex-row sm:text-start">
+            <HistoryIcon className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
+            <div className="flex-1">
+              <h2 className="text-base font-semibold text-navy">{account.payLink.title}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-ink">{account.payLink.body}</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap justify-center gap-2">
+              <Link
+                href={localizedPath(locale, "/account/sign-in")}
+                title={account.payLink.signInTitle}
+                className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                {account.payLink.signIn}
+              </Link>
+              <Link
+                href={localizedPath(locale, "/account/sign-up")}
+                className="inline-flex items-center rounded-full border border-brand/30 bg-white px-5 py-2.5 text-sm font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                {account.payLink.signUp}
+              </Link>
+            </div>
           </div>
         </Section>
         <CtaBand title={t.cta.title} body={t.cta.body} primary={primary} secondary={secondary} />

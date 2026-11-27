@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { readAllocation } from "@/lib/account/allocation";
 import { donorErrorKey } from "@/lib/account/errors";
+import { passwordAcceptable, passwordChecks } from "@/lib/account/password";
 import {
   currentHijriYear,
   filtersFromSearch,
@@ -102,6 +103,16 @@ describe("donorErrorKey", () => {
     expect(donorErrorKey(undefined, 429)).toBe("tooManyAttempts");
     expect(donorErrorKey(undefined, 503)).toBe("serviceDown");
     expect(donorErrorKey(undefined, 418)).toBe("generic");
+  });
+});
+
+describe("password rules", () => {
+  it("follows the auth service: 10+ characters with upper, lower, digit and symbol", () => {
+    expect(passwordAcceptable("Example#Pass1")).toBe(true);
+    expect(passwordChecks("example#pass1")).toMatchObject({ upper: false, lower: true, digit: true, symbol: true });
+    expect(passwordAcceptable("Short#1a")).toBe(false);
+    expect(passwordAcceptable("NoSymbolPass1")).toBe(false);
+    expect(passwordAcceptable(`Aa1#${"x".repeat(200)}`)).toBe(false);
   });
 });
 

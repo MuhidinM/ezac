@@ -1,5 +1,6 @@
 import type { Dictionary } from "../en";
 import about from "./about";
+import account from "./account";
 import calculator from "./calculator";
 import common from "./common";
 import giving from "./giving";
@@ -12,6 +13,6 @@ import transparency from "./transparency";
  * These are machine-assisted drafts: native review notes are in
  * docs/translation-review/am-*.md (git-ignored).
  */
-const am: Dictionary = { common, home, calculator, about, giving, transparency };
+const am: Dictionary = { common, home, calculator, about, giving, transparency, account };
 
 export default am;
