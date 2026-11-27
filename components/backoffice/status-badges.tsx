@@ -1,10 +1,12 @@
-import { CopyCheck, Star, Zap } from "lucide-react";
+import { CopyCheck, Sprout, Star, Zap } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { EE_READINESS, labelFor } from "@/lib/backoffice/options";
 import { FALLBACK_SCORE_MAX } from "@/lib/backoffice/score-max";
 import type {
   AssessmentStatus,
   DuplicateStatus,
+  EeReadiness,
   LifecycleStatus,
   PoolStatus,
   RiskCategory,
@@ -138,6 +140,44 @@ export function PoolStatusBadge({ status }: { status?: PoolStatus | null }) {
   if (!status) return null;
   const meta = POOL_STATUS[status] ?? { label: status, tone: "neutral" as const };
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
+}
+
+const EE_READINESS_TONE: Record<EeReadiness, BadgeTone> = {
+  READY: "success",
+  NEEDS_TRAINING: "warning",
+  NOT_SUITABLE: "neutral",
+  NOT_INTERESTED: "neutral",
+};
+
+/**
+ * Economic empowerment readiness, set by the backend at submit; it never
+ * changes the need score. The reasons show as a tooltip; `EeReadinessDetail`
+ * lists them.
+ */
+export function EeReadinessBadge({ readiness, reasons }: { readiness?: EeReadiness | null; reasons?: string[] }) {
+  if (!readiness) return null;
+  return (
+    <Badge tone={EE_READINESS_TONE[readiness] ?? "neutral"} title={reasons?.length ? reasons.join("; ") : undefined}>
+      <Sprout />
+      EE: {labelFor(EE_READINESS, readiness)}
+    </Badge>
+  );
+}
+
+/** The readiness badge with its reasons underneath. */
+export function EeReadinessDetail({ readiness, reasons }: { readiness: EeReadiness; reasons: string[] }) {
+  return (
+    <div className="space-y-1.5">
+      <EeReadinessBadge readiness={readiness} />
+      {reasons.length > 0 ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-black/60">
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
 }
 
 /** Whitelist marks a known need; it never changes the score. */

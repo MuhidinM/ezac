@@ -48,7 +48,7 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
 
   const totalIncome = sum(INCOME_FIELDS.map((field) => income[field.key]));
   const totalExpenditure = sum(EXPENDITURE_FIELDS.map((field) => expenditure[field.key]));
-  const membersIncome = sum(draft.household.members.map((member) => member.monthlyIncome));
+  const membersIncome = draft.household.membersMonthlyIncome;
 
   return (
     <div className="space-y-6">
@@ -81,11 +81,13 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
             />
           ) : null}
         </div>
-        <p className="mt-4 text-xs text-black/60">
-          Household members&apos; incomes add up to{" "}
-          <span className="font-medium text-navy tabular-nums">{formatEtb(membersIncome)}</span>.
-          A gap of more than 20% raises a warning at submission.
-        </p>
+        {membersIncome !== null ? (
+          <p className="mt-4 text-xs text-black/60">
+            The household step gives the members&apos; total monthly income as{" "}
+            <span className="font-medium text-navy tabular-nums">{formatEtb(membersIncome)}</span>. A gap of more
+            than 20% raises a warning at submission.
+          </p>
+        ) : null}
       </FieldSection>
 
       <FieldSection

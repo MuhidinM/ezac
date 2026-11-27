@@ -1,7 +1,6 @@
 "use client";
 
 import { ChipGroup, FieldSection, SelectField, YesNoField } from "@/components/assessment/fields";
-import { summaryCount } from "@/components/assessment/household-summary";
 import type { StepProps } from "@/components/assessment/step-props";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { hasSchoolAgeChildren } from "@/lib/backoffice/assessment-steps";
@@ -11,16 +10,17 @@ import {
   SCHOOL_ATTENDANCE,
 } from "@/lib/backoffice/options";
 
-export function StepWellbeing({ draft, patch, errors, summary }: StepProps) {
+export function StepWellbeing({ draft, patch, errors }: StepProps) {
   const food = draft.foodSecurity;
   const health = draft.health;
   const education = draft.education;
-  const showEducation = hasSchoolAgeChildren(draft.household.members);
+  const showEducation = hasSchoolAgeChildren(draft.household);
   const needsReasons =
     education.childrenSchoolAttendance === "some" || education.childrenSchoolAttendance === "none";
 
-  const illFromMembers = summaryCount(summary, "chronicallyIllCount") > 0;
-  const disabilityFromMembers = summaryCount(summary, "disabledCount") > 0;
+  // "Auto" follows the counts on the household step.
+  const illFromCounts = (draft.household.chronicallyIllCount ?? 0) > 0;
+  const disabilityFromCounts = (draft.household.disabledCount ?? 0) > 0;
 
   return (
     <div className="space-y-6">
@@ -67,8 +67,8 @@ export function StepWellbeing({ draft, patch, errors, summary }: StepProps) {
           <YesNoField
             id="chronic"
             label="Chronic illness in the household"
-            autoLabel={`Auto (${illFromMembers ? "Yes" : "No"})`}
-            hint="Auto follows the household members marked chronically ill."
+            autoLabel={`Auto (${illFromCounts ? "Yes" : "No"})`}
+            hint="Auto follows the members with a chronic illness on the household step."
             value={health.chronicIllness}
             onChange={(value) => patch("health", { chronicIllness: value })}
             error={errors["health.chronicIllness"]}
@@ -76,8 +76,8 @@ export function StepWellbeing({ draft, patch, errors, summary }: StepProps) {
           <YesNoField
             id="disability"
             label="Disability in the household"
-            autoLabel={`Auto (${disabilityFromMembers ? "Yes" : "No"})`}
-            hint="Auto follows the household members marked with a disability."
+            autoLabel={`Auto (${disabilityFromCounts ? "Yes" : "No"})`}
+            hint="Auto follows the members with a disability on the household step."
             value={health.disability}
             onChange={(value) => patch("health", { disability: value })}
             error={errors["health.disability"]}

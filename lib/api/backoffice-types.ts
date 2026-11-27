@@ -171,6 +171,7 @@ export type OfficerRecommendation = "approve" | "conditional_approval" | "defer"
 
 export type BranchDecision = "APPROVED" | "REJECTED" | "DEFERRED";
 
+/** A household member of an assessment recorded before the counts form (`source: "MEMBERS"`). */
 export type HouseholdMember = {
   name: string | null;
   sex: "male" | "female" | null;
@@ -187,14 +188,65 @@ export type HouseholdMember = {
 /** Backend-derived counts; keys are shown generically. */
 export type HouseholdSummary = Record<string, number | boolean | null>;
 
+/**
+ * Section D as counts (RR 25.2). Bands as scored: children 0–17, working age
+ * 18–59, older persons 60+; school age 7–18.
+ */
+export type HouseholdCounts = {
+  totalMembers: number | null;
+  childrenCount: number | null;
+  workingAgeCount: number | null;
+  olderPersonsCount: number | null;
+  schoolAgeChildrenCount: number | null;
+  childrenUnder5Count: number | null;
+  schoolAgeInSchoolCount: number | null;
+  earnersCount: number | null;
+  disabledCount: number | null;
+  chronicallyIllCount: number | null;
+  pregnantLactatingCount: number | null;
+  membersMonthlyIncome: number | null;
+};
+
+/** COUNTS: entered as counts; MEMBERS: a member list from before the counts form (or an older app). */
+export type HouseholdSource = "COUNTS" | "MEMBERS";
+
+/** Section D as the detail endpoint returns it. */
+export type HouseholdRecord = Partial<AssessmentSections["household"]> & {
+  summary?: HouseholdSummary | null;
+  source?: HouseholdSource | null;
+  /** MEMBERS records only; read-only. */
+  members?: HouseholdMember[] | null;
+};
+
+/** Section Q, Economic empowerment (RR 25.3). Q1 (`interested`) = No leaves the rest empty. */
+export type EconomicEmpowerment = {
+  interested: boolean | null;
+  activityType: string | null;
+  activityTypeOther: string | null;
+  hasCurrentBusiness: boolean | null;
+  hasExperience: boolean | null;
+  skills: string | null;
+  hasBusinessIdea: boolean | null;
+  businessIdea: string | null;
+  hasWorkspace: boolean | null;
+  willingToTrain: boolean | null;
+  capitalRequiredEtb: number | null;
+  willingToManage: boolean | null;
+  preferredMode: string | null;
+  supportNeeded: string[];
+  supportNeededOther: string | null;
+};
+
+/** Set at submit from the scoring config's ee_readiness rules; never changes the need score. */
+export type EeReadiness = "READY" | "NEEDS_TRAINING" | "NOT_SUITABLE" | "NOT_INTERESTED";
+
+/** The reasons as sent: plain text, or `{ code, message }`. */
+export type EeReadinessReason = string | { code?: string | null; message?: string | null };
+
 export type AssessmentSections = {
   assessmentInfo: { assessmentDate: string | null };
   asnaf: { categories: string[]; otherText: string | null };
-  household: {
-    members: HouseholdMember[];
-    femaleHeadedHousehold: boolean | null;
-    summary?: HouseholdSummary | null;
-  };
+  household: HouseholdCounts & { femaleHeadedHousehold: boolean | null };
   income: {
     salary: number | null;
     selfEmployment: number | null;
@@ -274,6 +326,7 @@ export type AssessmentSections = {
     photosTaken: boolean | null;
     photoConsent: boolean | null;
   };
+  economicEmpowerment: EconomicEmpowerment;
 };
 
 export type SectionKey = keyof AssessmentSections;
@@ -357,7 +410,8 @@ export type AssessmentSignOffs = {
   cancelReason?: string | null;
 };
 
-export type Assessment = Partial<AssessmentSections> & {
+export type Assessment = Omit<Partial<AssessmentSections>, "household"> & {
+  household?: HouseholdRecord | null;
   id: string;
   assessmentNumber?: string | null;
   /**
@@ -400,6 +454,9 @@ export type Assessment = Partial<AssessmentSections> & {
   pool?: AssessmentPool | null;
   documents?: AssessmentDocument[] | null;
   score?: AssessmentScore | null;
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
+  eeReadinessConfigVersion?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

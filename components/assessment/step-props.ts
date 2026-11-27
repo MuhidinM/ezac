@@ -1,4 +1,4 @@
-import type { AssessmentTotals, HouseholdSummary } from "@/lib/api/backoffice-types";
+import type { AssessmentTotals } from "@/lib/api/backoffice-types";
 import type { AssessmentDetail, AssessmentDraft } from "@/lib/backoffice/assessment-steps";
 
 export type StepProps = {
@@ -12,5 +12,4 @@ export type StepProps = {
   errors: Record<string, string>;
   assessment: AssessmentDetail;
   totals?: AssessmentTotals | null;
-  summary?: HouseholdSummary | null;
 };
