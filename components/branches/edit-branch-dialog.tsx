@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { apiClient } from "@/lib/api/client";
 import { ApiError, errorMessage, fieldErrorMap, isVersionConflict } from "@/lib/api/errors";
 import type { Branch } from "@/lib/api/types";
+import { branchCodeProblem, maskBranchCode } from "@/lib/branches/branch-code";
 import { branchContact } from "@/lib/branches/contact";
 import { withVersion } from "@/lib/branches/version";
 
@@ -38,6 +39,7 @@ export function EditBranchDialog({
 }) {
   const initial = {
     name: branch.name ?? "",
+    code: branch.code ?? "",
     zone: branch.zone ?? "",
     woreda: branch.woreda ?? "",
     officerFullName: branchContact(branch).fullName ?? "",
@@ -77,6 +79,14 @@ export function EditBranchDialog({
     if (Object.keys(changed).length === 0) {
       onOpenChange(false);
       return;
+    }
+    if ("code" in changed) {
+      const codeProblem = branchCodeProblem(changed.code);
+      if (codeProblem) {
+        setFieldErrors({ code: codeProblem });
+        return;
+      }
+      changed.code = changed.code.toUpperCase();
     }
     setIsSaving(true);
     setError(null);
@@ -123,8 +133,30 @@ export function EditBranchDialog({
             />
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Branch name" htmlFor="eb-name" required error={fieldErrors.name} className="sm:col-span-2">
+            <FormField label="Branch name" htmlFor="eb-name" required error={fieldErrors.name}>
               <Input id="eb-name" value={form.name} onChange={(e) => set("name", e.target.value)} required />
+            </FormField>
+            <FormField
+              label="Branch code"
+              htmlFor="eb-code"
+              required
+              hint={
+                initial.code
+                  ? "2-4 letters, unique. Only codes generated from now on use a new one; issued codes keep working."
+                  : "2-4 letters, unique. Needed before this branch can generate household codes."
+              }
+              error={fieldErrors.code}
+            >
+              <Input
+                id="eb-code"
+                value={form.code}
+                onChange={(e) => set("code", maskBranchCode(e.target.value))}
+                placeholder="ADA"
+                autoComplete="off"
+                maxLength={4}
+                className="font-mono uppercase"
+                required
+              />
             </FormField>
             <FormField label="Zone" htmlFor="eb-zone" required error={fieldErrors.zone}>
               <Input id="eb-zone" value={form.zone} onChange={(e) => set("zone", e.target.value)} required />

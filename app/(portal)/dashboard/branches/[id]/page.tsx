@@ -105,7 +105,16 @@ function BranchDetail() {
       <PageHeader
         back={{ href: "/dashboard/branches", label: "Branches" }}
         title={branch.name}
-        meta={<Badge tone={branch.active ? "success" : "neutral"}>{branch.active ? "Active" : "Inactive"}</Badge>}
+        meta={
+          <span className="flex items-center gap-1.5">
+            {branch.code ? (
+              <Badge tone="navy" className="font-mono" title="Branch code">
+                {branch.code}
+              </Badge>
+            ) : null}
+            <Badge tone={branch.active ? "success" : "neutral"}>{branch.active ? "Active" : "Inactive"}</Badge>
+          </span>
+        }
         description={[branch.woreda, branch.zone, branch.region].filter(Boolean).join(", ")}
         actions={
           <>
@@ -142,12 +151,29 @@ function BranchDetail() {
         onReload={reload}
       />
 
+      {branch.code ? null : (
+        <InlineAlert
+          tone="warning"
+          title="Add a branch code"
+          action={
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil />
+              Edit branch
+            </Button>
+          }
+        >
+          New household codes start with the branch&apos;s code (2-4 letters), so this branch can&apos;t generate codes
+          until it has one.
+        </InlineAlert>
+      )}
+
       <CodeStatTiles stats={branch.codeStats} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Location">
           <DetailList
             items={[
+              { label: "Branch code", value: branch.code ? <span className="font-mono">{branch.code}</span> : null },
               { label: "Region", value: branch.region },
               { label: "Zone", value: branch.zone },
               { label: "Woreda", value: branch.woreda },
@@ -173,6 +199,7 @@ function BranchDetail() {
         revokeBasePath={`/bff/backoffice/admin/branches/${encodeURIComponent(branch.id)}/codes`}
         availableCount={branch.codeStats?.available ?? null}
         onGenerated={reload}
+        onAddBranchCode={() => setEditOpen(true)}
       />
     </section>
   );
