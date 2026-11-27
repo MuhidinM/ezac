@@ -1,7 +1,8 @@
 import { Pencil, TriangleAlert } from "lucide-react";
 
+import { EeReadinessBadge } from "@/components/backoffice/status-badges";
 import { Button } from "@/components/ui/button";
-import type { Assessment, AssessmentApplicant } from "@/lib/api/backoffice-types";
+import type { Assessment, AssessmentApplicant, EeReadiness } from "@/lib/api/backoffice-types";
 import type { BeneficiaryDetail } from "@/lib/api/types";
 import { MARITAL_STATUS, PRIMARY_LANGUAGE, SEX, labelFor } from "@/lib/backoffice/options";
 import { formatDate } from "@/lib/backoffice/format";
@@ -34,10 +35,13 @@ export function ApplicantCard({
   applicant,
   onEdit,
   missingCount = 0,
+  readiness,
 }: {
   applicant?: AssessmentApplicant | null;
   onEdit?: () => void;
   missingCount?: number;
+  /** Economic empowerment readiness, once the backend has set it (at submit). */
+  readiness?: { readiness: EeReadiness; reasons: string[] } | null;
 }) {
   const a = applicant ?? {};
   const sex = a.gender || a.sex;
@@ -76,6 +80,7 @@ export function ApplicantCard({
           </div>
         </div>
         <div className="flex items-center gap-3">
+          {readiness ? <EeReadinessBadge readiness={readiness.readiness} reasons={readiness.reasons} /> : null}
           {missingCount > 0 ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
               <TriangleAlert className="size-3.5" />

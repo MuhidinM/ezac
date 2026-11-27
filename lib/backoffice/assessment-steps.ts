@@ -1,6 +1,8 @@
 import type {
   Assessment,
   AssessmentSections,
+  EconomicEmpowerment,
+  EeReadiness,
   AssessmentSignOffs,
   AssessmentStatus,
   AssessmentValidation,
@@ -52,7 +54,14 @@ export type AssessmentDetail = Assessment & {
   verification?: (Partial<AssessmentSections["verification"]> & { consent?: AssessmentConsentRecord | null }) | null;
 };
 
-export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+/** The last step, review & submit; every step before it collects answers. */
+export const REVIEW_STEP = 9 satisfies StepId;
+/** The step with documents (section P), where `documents` errors belong. */
+export const VERIFICATION_STEP = 7 satisfies StepId;
+/** How many steps collect answers. */
+export const DATA_STEP_COUNT = REVIEW_STEP - 1;
 
 export type StepDefinition = {
   id: StepId;
@@ -63,7 +72,7 @@ export type StepDefinition = {
   sections: SectionKey[];
 };
 
-/** The seven data steps from the API guide (§6.2) plus review & submit. */
+/** The data steps from the API guide (§6.2), Economic empowerment (RR 25.3), then review & submit. */
 export const STEPS: StepDefinition[] = [
   {
     id: 1,
@@ -116,6 +125,13 @@ export const STEPS: StepDefinition[] = [
   },
   {
     id: 8,
+    title: "Economic empowerment",
+    letters: "Q",
+    description: "Whether the household could start or grow an income-generating activity, and what it would need.",
+    sections: ["economicEmpowerment"],
+  },
+  {
+    id: REVIEW_STEP,
     title: "Review & submit",
     letters: "",
     description: "Check completeness, review the score and submit.",
@@ -133,9 +149,9 @@ export function isEditable(status: AssessmentStatus) {
 export function stepForField(field: string): StepId | 0 {
   const section = field.split(/[.[]/)[0];
   if (section === "beneficiary") return 0;
-  if (section === "documents") return 7;
+  if (section === "documents") return VERIFICATION_STEP;
   const step = STEPS.find((item) => item.sections.includes(section as SectionKey));
-  return step?.id ?? 8;
+  return step?.id ?? REVIEW_STEP;
 }
 
 /** Plain names for the answers the backend checks, keyed by error path. */
@@ -196,6 +212,21 @@ const FIELD_LABELS: Record<string, string> = {
   "verification.gpsLng": "Longitude",
   "verification.photosTaken": "Photos taken",
   "verification.photoConsent": "Household consented to photos",
+  "economicEmpowerment.interested": "Interested in economic empowerment",
+  "economicEmpowerment.activityType": "Type of economic activity",
+  "economicEmpowerment.activityTypeOther": "Other activity",
+  "economicEmpowerment.hasCurrentBusiness": "Has a business or income-generating activity",
+  "economicEmpowerment.hasExperience": "Previous business or work experience",
+  "economicEmpowerment.skills": "Skills or professional abilities",
+  "economicEmpowerment.hasBusinessIdea": "Has a business idea",
+  "economicEmpowerment.businessIdea": "Business idea",
+  "economicEmpowerment.hasWorkspace": "Access to a business location",
+  "economicEmpowerment.willingToTrain": "Willing to take training",
+  "economicEmpowerment.capitalRequiredEtb": "Initial capital required",
+  "economicEmpowerment.willingToManage": "Willing and able to manage the activity",
+  "economicEmpowerment.preferredMode": "Individual or group",
+  "economicEmpowerment.supportNeeded": "Support needed",
+  "economicEmpowerment.supportNeededOther": "Other support",
   "beneficiary.fullName": "Full name",
   "beneficiary.phone": "Phone",
   "beneficiary.dateOfBirth": "Date of birth",
@@ -240,18 +271,31 @@ export function issueText(message: string): string {
 
 type SectionsComplete = AssessmentValidation["sectionsComplete"];
 
-/** A data step is complete when none of its sections is incomplete and at least one is known complete. */
-export function isStepComplete(definition: StepDefinition, complete: SectionsComplete) {
+/**
+ * A data step is complete when none of its sections is incomplete and at least
+ * one is known complete. Sections in `notRequired` count as complete.
+ */
+export function isStepComplete(
+  definition: StepDefinition,
+  complete: SectionsComplete,
+  notRequired: readonly SectionKey[] = [],
+) {
+  const done = (section: SectionKey) => (notRequired.includes(section) ? true : complete[section]);
   return (
-    definition.sections.every((section) => complete[section] !== false) &&
-    definition.sections.some((section) => complete[section] === true)
+    definition.sections.every((section) => done(section) !== false) &&
+    definition.sections.some((section) => done(section) === true)
   );
 }
 
 /** Where a draft resumes: the first data step still incomplete, else review & submit. */
-export function firstIncompleteStep(complete: SectionsComplete): StepId {
-  const step = STEPS.find((item) => item.id !== 8 && !isStepComplete(item, complete));
-  return step?.id ?? 8;
+export function firstIncompleteStep(complete: SectionsComplete, notRequired: readonly SectionKey[] = []): StepId {
+  const step = STEPS.find((item) => item.id !== REVIEW_STEP && !isStepComplete(item, complete, notRequired));
+  return step?.id ?? REVIEW_STEP;
+}
+
+/** Sections this draft doesn't need: Economic empowerment without working-age members (RR 25.3). */
+export function notRequiredSections(household: Pick<AssessmentDraft["household"], "workingAgeCount">): SectionKey[] {
+  return household.workingAgeCount === 0 ? ["economicEmpowerment"] : [];
 }
 
 // ---- Reading the detail response ----------------------------------------------
@@ -389,6 +433,55 @@ export function consentFromAssessment(assessment: AssessmentDetail): AssessmentC
   return { dataProcessingConsent: consent.dataProcessingConsent, noticeVersion: consent.noticeVersion || CONSENT_NOTICE_VERSION };
 }
 
+export function emptyEconomicEmpowerment(): EconomicEmpowerment {
+  return {
+    interested: null,
+    activityType: null,
+    activityTypeOther: null,
+    hasCurrentBusiness: null,
+    hasExperience: null,
+    skills: null,
+    hasBusinessIdea: null,
+    businessIdea: null,
+    hasWorkspace: null,
+    willingToTrain: null,
+    capitalRequiredEtb: null,
+    willingToManage: null,
+    preferredMode: null,
+    supportNeeded: [],
+    supportNeededOther: null,
+  };
+}
+
+/**
+ * The answers after a change, without those whose question is now hidden:
+ * Q1 = No clears Q2–Q12, and each follow-up text goes with its trigger.
+ */
+export function economicEmpowermentAfter(
+  current: EconomicEmpowerment,
+  change: Partial<EconomicEmpowerment>,
+): EconomicEmpowerment {
+  const next = { ...current, ...change };
+  if (next.interested === false) return { ...emptyEconomicEmpowerment(), interested: false };
+  if (next.activityType !== "OTHER") next.activityTypeOther = null;
+  if (next.hasBusinessIdea !== true) next.businessIdea = null;
+  if (!next.supportNeeded.includes("OTHER")) next.supportNeededOther = null;
+  return next;
+}
+
+/** The readiness the backend set at submit, with its reasons as text; null when not set. */
+export function eeReadinessOf(
+  assessment: Pick<Assessment, "eeReadiness" | "eeReadinessReasons">,
+): { readiness: EeReadiness; reasons: string[] } | null {
+  if (!assessment.eeReadiness) return null;
+  const raw = assessment.eeReadinessReasons;
+  const reasons = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+    .map((reason) => (typeof reason === "string" ? reason : (reason?.message ?? reason?.code ?? "")))
+    .map((reason) => reason.trim())
+    .filter(Boolean);
+  return { readiness: assessment.eeReadiness, reasons };
+}
+
 /** Fill every section so step forms never deal with undefined. */
 export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDraft {
   // The stored consent carries server fields (who, when); the draft keeps only what PATCH takes.
@@ -486,6 +579,11 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
       visibleAssets: null,
       general: null,
       ...assessment.observation,
+    },
+    economicEmpowerment: {
+      ...emptyEconomicEmpowerment(),
+      ...assessment.economicEmpowerment,
+      supportNeeded: assessment.economicEmpowerment?.supportNeeded ?? [],
     },
     verification: {
       documentsVerified: [],

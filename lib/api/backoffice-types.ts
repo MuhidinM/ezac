@@ -218,6 +218,31 @@ export type HouseholdRecord = Partial<AssessmentSections["household"]> & {
   members?: HouseholdMember[] | null;
 };
 
+/** Section Q, Economic empowerment (RR 25.3). Q1 (`interested`) = No leaves the rest empty. */
+export type EconomicEmpowerment = {
+  interested: boolean | null;
+  activityType: string | null;
+  activityTypeOther: string | null;
+  hasCurrentBusiness: boolean | null;
+  hasExperience: boolean | null;
+  skills: string | null;
+  hasBusinessIdea: boolean | null;
+  businessIdea: string | null;
+  hasWorkspace: boolean | null;
+  willingToTrain: boolean | null;
+  capitalRequiredEtb: number | null;
+  willingToManage: boolean | null;
+  preferredMode: string | null;
+  supportNeeded: string[];
+  supportNeededOther: string | null;
+};
+
+/** Set at submit from the scoring config's ee_readiness rules; never changes the need score. */
+export type EeReadiness = "READY" | "NEEDS_TRAINING" | "NOT_SUITABLE" | "NOT_INTERESTED";
+
+/** The reasons as sent: plain text, or `{ code, message }`. */
+export type EeReadinessReason = string | { code?: string | null; message?: string | null };
+
 export type AssessmentSections = {
   assessmentInfo: { assessmentDate: string | null };
   asnaf: { categories: string[]; otherText: string | null };
@@ -301,6 +326,7 @@ export type AssessmentSections = {
     photosTaken: boolean | null;
     photoConsent: boolean | null;
   };
+  economicEmpowerment: EconomicEmpowerment;
 };
 
 export type SectionKey = keyof AssessmentSections;
@@ -428,6 +454,9 @@ export type Assessment = Omit<Partial<AssessmentSections>, "household"> & {
   pool?: AssessmentPool | null;
   documents?: AssessmentDocument[] | null;
   score?: AssessmentScore | null;
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
+  eeReadinessConfigVersion?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

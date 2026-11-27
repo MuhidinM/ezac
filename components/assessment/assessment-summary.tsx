@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { HouseholdCountsList, LegacyMembersTable, legacyMembers } from "@/components/assessment/household-summary";
 import { DetailList } from "@/components/dashboard/panel";
 import { Badge } from "@/components/ui/badge";
-import type { Assessment } from "@/lib/api/backoffice-types";
-import { draftFromAssessment } from "@/lib/backoffice/assessment-steps";
+import { EeReadinessDetail } from "@/components/backoffice/status-badges";
+import type { Assessment, EconomicEmpowerment } from "@/lib/api/backoffice-types";
+import { draftFromAssessment, eeReadinessOf } from "@/lib/backoffice/assessment-steps";
 import { formatDate, formatEtb } from "@/lib/backoffice/format";
 import { roundCoordinate, sharedMapLink } from "@/lib/backoffice/gps";
 import {
@@ -12,6 +13,9 @@ import {
   ASSETS,
   COOKING_FUEL,
   DEBT_PURPOSES,
+  EE_ACTIVITY_TYPE,
+  EE_PREFERRED_MODE,
+  EE_SUPPORT_NEEDED,
   ELECTRICITY_SOURCE,
   FLOOR_TYPE,
   MEALS_PER_DAY,
@@ -48,7 +52,7 @@ function list(options: Option[], values: string[] | null | undefined) {
 
 function withOther(options: Option[], value: string | null, other: string | null) {
   if (!value) return null;
-  return value === "other" && other ? `Other: ${other}` : labelFor(options, value);
+  return value.toLowerCase() === "other" && other ? `Other: ${other}` : labelFor(options, value);
 }
 
 function Block({ letter, title, children }: { letter: string; title: string; children: ReactNode }) {
@@ -241,6 +245,51 @@ export function AssessmentSummary({ assessment }: { assessment: Assessment }) {
           ]}
         />
       </Block>
+
+      <Block letter="Q" title="Economic empowerment">
+        <EmpowermentAnswers assessment={assessment} ee={d.economicEmpowerment} />
+      </Block>
+    </div>
+  );
+}
+
+/** Section Q, with the readiness the backend set at submit. */
+function EmpowermentAnswers({ assessment, ee }: { assessment: Assessment; ee: EconomicEmpowerment }) {
+  const readiness = eeReadinessOf(assessment);
+  const answers =
+    ee.interested === true
+      ? [
+          { label: "Activity", value: withOther(EE_ACTIVITY_TYPE, ee.activityType, ee.activityTypeOther) },
+          { label: "Has a business now", value: yesNo(ee.hasCurrentBusiness) },
+          { label: "Business or work experience", value: yesNo(ee.hasExperience) },
+          { label: "Skills", value: ee.skills },
+          {
+            label: "Business idea",
+            value: ee.hasBusinessIdea ? ee.businessIdea || "Yes" : yesNo(ee.hasBusinessIdea),
+          },
+          { label: "Has a workspace", value: yesNo(ee.hasWorkspace) },
+          { label: "Willing to train", value: yesNo(ee.willingToTrain) },
+          { label: "Capital required", value: ee.capitalRequiredEtb === null ? null : formatEtb(ee.capitalRequiredEtb) },
+          { label: "Willing and able to manage", value: yesNo(ee.willingToManage) },
+          { label: "Individual or group", value: ee.preferredMode ? labelFor(EE_PREFERRED_MODE, ee.preferredMode) : null },
+          { label: "Support needed", value: list(EE_SUPPORT_NEEDED, ee.supportNeeded) },
+          ...(ee.supportNeededOther ? [{ label: "Other support", value: ee.supportNeededOther }] : []),
+        ]
+      : [];
+
+  return (
+    <div className="space-y-4">
+      {readiness ? <EeReadinessDetail readiness={readiness.readiness} reasons={readiness.reasons} /> : null}
+      <DetailList
+        columns={4}
+        items={[
+          {
+            label: "Interested",
+            value: ee.interested === null ? "Not answered" : ee.interested ? "Yes" : "No",
+          },
+          ...answers,
+        ]}
+      />
     </div>
   );
 }

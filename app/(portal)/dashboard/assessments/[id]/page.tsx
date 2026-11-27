@@ -11,7 +11,7 @@ import { DocumentsList } from "@/components/assessment/documents-panel";
 import { AssessmentManagement, BranchReview } from "@/components/assessment/review-actions";
 import { ScoreHistory, ScorePanel, SignOffTimeline } from "@/components/assessment/score-panel";
 import { WhitelistPanel } from "@/components/whitelist/whitelist-panel";
-import { AssessmentStatusBadge, PoolStatusBadge } from "@/components/backoffice/status-badges";
+import { AssessmentStatusBadge, EeReadinessBadge, PoolStatusBadge } from "@/components/backoffice/status-badges";
 import { useBreadcrumbLabel } from "@/components/dashboard/dashboard-header";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
@@ -28,6 +28,7 @@ import { useSession } from "@/lib/auth/use-session";
 import {
   assessmentBeneficiaryId,
   assessmentCrumb,
+  eeReadinessOf,
   isEditable,
   reviewInfo,
   type AssessmentDetail,
@@ -77,6 +78,7 @@ function AssessmentDetail() {
   const name = assessment.applicant?.fullName ?? "Beneficiary";
   const beneficiaryId = assessmentBeneficiaryId(assessment);
   const review = reviewInfo(assessment);
+  const readiness = eeReadinessOf(assessment);
   const canEdit = isFieldOfficer(session) && isEditable(assessment.status);
   const canReview = (session?.isBranch ?? false) && assessment.status === "SUBMITTED";
   // A returned assessment can be cancelled too, instead of corrected.
@@ -112,6 +114,7 @@ function AssessmentDetail() {
           <span className="flex items-center gap-1.5">
             <AssessmentStatusBadge status={assessment.status} />
             <PoolStatusBadge status={assessment.pool?.status} />
+            <EeReadinessBadge readiness={readiness?.readiness} reasons={readiness?.reasons} />
           </span>
         }
         description={

@@ -12,6 +12,7 @@ import { StepFinance } from "@/components/assessment/steps/step-finance";
 import { StepHousehold } from "@/components/assessment/steps/step-household";
 import { StepHousing } from "@/components/assessment/steps/step-housing";
 import { StepInfo } from "@/components/assessment/steps/step-info";
+import { StepEmpowerment } from "@/components/assessment/steps/step-empowerment";
 import { StepSubmit, clearSubmitInputs } from "@/components/assessment/steps/step-submit";
 import { StepVerification } from "@/components/assessment/steps/step-verification";
 import { StepVulnerability } from "@/components/assessment/steps/step-vulnerability";
@@ -70,12 +71,15 @@ import {
   STEPS,
   assessmentBeneficiaryId,
   draftFromAssessment,
+  eeReadinessOf,
   fieldLabel,
+  REVIEW_STEP,
   firstIncompleteStep,
   isEditable,
   isStepComplete,
   issueText,
   mergeDraft,
+  notRequiredSections,
   reviewInfo,
   sectionsBody,
   stepForField,
@@ -153,7 +157,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
   const [documents, setDocuments] = useState<AssessmentDocument[]>(initial.documents ?? []);
   // A returned assessment opens on review; a draft moves to its first
   // incomplete step once the first validation lands.
-  const [step, setStep] = useState<StepId>(initial.status === "RETURNED" ? 8 : 1);
+  const [step, setStep] = useState<StepId>(initial.status === "RETURNED" ? REVIEW_STEP : 1);
   const userPickedStep = useRef(initial.status === "RETURNED");
   // Set once the session is ending, so the unsaved-changes prompt doesn't hold up the sign-out.
   const signingOut = useRef(false);
@@ -201,8 +205,8 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         // Resume a draft where the work stops, unless the officer already moved.
         if (!userPickedStep.current) {
           userPickedStep.current = true;
-          const resume = firstIncompleteStep(result.sectionsComplete ?? {});
-          if (resume === 8) setShowValidation(true);
+          const resume = firstIncompleteStep(result.sectionsComplete ?? {}, notRequiredSections(draftRef.current.household));
+          if (resume === REVIEW_STEP) setShowValidation(true);
           setStep(resume);
         }
       })
@@ -428,7 +432,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
     // Stay while this step has answers the server refused: their messages are on its fields.
     const here = STEPS.find((item) => item.id === step)?.sections ?? [];
     if (outcome === "partial" && here.some((section) => section in refusedRef.current)) return;
-    if (next === 8) {
+    if (next === REVIEW_STEP) {
       setShowValidation(true);
       void validate();
     }
@@ -539,22 +543,24 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
 
   const errors = { ...validationErrors, ...saveFieldErrors };
 
+  const workingAgeCount = draft.household.workingAgeCount;
   const stepStates = useMemo(() => {
     const complete = validation?.sectionsComplete ?? {};
+    const notRequired = notRequiredSections({ workingAgeCount });
     const issueSteps = new Set(
       showValidation ? (validation?.errors ?? []).map((issue) => stepForField(issue.field)) : [],
     );
     const states = {} as Record<StepId, StepState>;
     for (const definition of STEPS) {
-      if (definition.id === 8) {
-        states[8] = validation?.valid ? "complete" : "todo";
+      if (definition.id === REVIEW_STEP) {
+        states[REVIEW_STEP] = validation?.valid ? "complete" : "todo";
         continue;
       }
-      const done = isStepComplete(definition, complete);
+      const done = isStepComplete(definition, complete, notRequired);
       states[definition.id] = issueSteps.has(definition.id) ? "issues" : done ? "complete" : "todo";
     }
     return states;
-  }, [validation, showValidation]);
+  }, [validation, showValidation, workingAgeCount]);
 
   const basicMissing = (validation?.errors ?? []).filter((issue) => stepForField(issue.field) === 0);
   const definition = STEPS.find((item) => item.id === step)!;
@@ -595,7 +601,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
               savedAt={savedAt}
               onRetry={conflict ? undefined : () => void retrySave()}
             />
-            {step !== 8 ? (
+            {step !== REVIEW_STEP ? (
               <Button variant="outline" onClick={() => void retrySave()} disabled={!isDirty || isSaving}>
                 <Save />
                 Save now
@@ -637,6 +643,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         applicant={applicant}
         onEdit={beneficiaryId ? () => setBasicOpen(true) : undefined}
         missingCount={showValidation ? basicMissing.length : 0}
+        readiness={eeReadinessOf(assessment)}
       />
 
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -647,7 +654,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         <div className="min-w-0 space-y-5">
           <div>
             <p className="text-xs font-medium text-brand">
-              Step {step} of 8{definition.letters ? ` · Section ${definition.letters}` : ""}
+              Step {step} of {REVIEW_STEP}{definition.letters ? ` · Section ${definition.letters}` : ""}
             </p>
             <h2
               ref={stepHeading}
@@ -659,7 +666,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
             </h2>
             <p className="text-sm text-black/60">{definition.description}</p>
             <span id="assessment-step-position" className="sr-only">
-              Step {step} of 8
+              Step {step} of {REVIEW_STEP}
             </span>
           </div>
 
@@ -740,7 +747,8 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
               }}
             />
           ) : null}
-          {!resuming && step === 8 ? (
+          {!resuming && step === 8 ? <StepEmpowerment {...stepProps} /> : null}
+          {!resuming && step === REVIEW_STEP ? (
             <StepSubmit
               assessment={assessment}
               validation={validation}
@@ -758,7 +766,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
             />
           ) : null}
 
-          {step !== 8 ? (
+          {step !== REVIEW_STEP ? (
             <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] pt-5">
               <Button
                 variant="outline"
@@ -769,15 +777,15 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
                 Back
               </Button>
               <Button onClick={() => void goTo((step + 1) as StepId)} disabled={isMoving}>
-                {isMoving ? "Saving…" : step === 7 ? "Review & submit" : "Save & continue"}
+                {isMoving ? "Saving…" : step === REVIEW_STEP - 1 ? "Review & submit" : "Save & continue"}
                 <ArrowRight />
               </Button>
             </div>
           ) : (
             <div className="border-t border-black/[0.06] pt-5">
-              <Button variant="outline" onClick={() => void goTo(7)}>
+              <Button variant="outline" onClick={() => void goTo((REVIEW_STEP - 1) as StepId)}>
                 <ArrowLeft />
-                Back to verification
+                Back to {STEPS[REVIEW_STEP - 2].title.toLowerCase()}
               </Button>
             </div>
           )}

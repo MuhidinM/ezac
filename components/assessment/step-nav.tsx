@@ -1,6 +1,6 @@
 import { Check, CircleAlert } from "lucide-react";
 
-import { STEPS, type StepId } from "@/lib/backoffice/assessment-steps";
+import { DATA_STEP_COUNT, REVIEW_STEP, STEPS, type StepId } from "@/lib/backoffice/assessment-steps";
 import { cn } from "@/lib/utils";
 
 export type StepState = "complete" | "issues" | "todo";
@@ -16,19 +16,19 @@ export function StepNav({
   onSelect: (step: StepId) => void;
   disabled?: boolean;
 }) {
-  const doneCount = STEPS.filter((step) => step.id !== 8 && states[step.id] === "complete").length;
+  const doneCount = STEPS.filter((step) => step.id !== REVIEW_STEP && states[step.id] === "complete").length;
 
   return (
     <nav aria-label="Assessment steps" className="space-y-3">
       <div className="px-1">
         <div className="flex items-center justify-between text-xs text-black/60">
           <span>Progress</span>
-          <span className="tabular-nums">{doneCount} / 7 steps</span>
+          <span className="tabular-nums">{doneCount} / {DATA_STEP_COUNT} steps</span>
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07]">
           <div
             className="h-full rounded-full bg-brand transition-all"
-            style={{ width: `${(doneCount / 7) * 100}%` }}
+            style={{ width: `${(doneCount / DATA_STEP_COUNT) * 100}%` }}
           />
         </div>
       </div>

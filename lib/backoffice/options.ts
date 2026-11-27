@@ -183,6 +183,43 @@ export const DOCUMENT_TYPES = [
   }),
 ];
 
+/**
+ * Section Q (Economic empowerment). RR 25.3 names the fields but not their
+ * values; these upper-case codes are ours until the backend lists its own.
+ */
+export const EE_ACTIVITY_TYPE = options({
+  SMALL_SCALE_TRADING: "Small-scale trading",
+  AGRICULTURE: "Agriculture",
+  LIVESTOCK_POULTRY: "Livestock and poultry",
+  FOOD_PROCESSING: "Food processing",
+  TAILORING_HANDICRAFTS: "Tailoring and handicrafts",
+  RETAIL_BUSINESS: "Retail business",
+  REPAIR_SERVICES: "Repair services",
+  DIGITAL_SERVICES: "Digital services",
+  OTHER: "Other",
+});
+
+export const EE_PREFERRED_MODE = options({
+  INDIVIDUAL: "Individual",
+  GROUP: "Group",
+});
+
+export const EE_SUPPORT_NEEDED = options({
+  CAPITAL: "Capital",
+  EQUIPMENT: "Equipment",
+  TRAINING: "Training",
+  WORKING_SPACE: "Working space",
+  OTHER: "Other",
+});
+
+/** `eeReadiness`, set by the backend at submit (beneficiary-service V30). */
+export const EE_READINESS = options({
+  READY: "Ready",
+  NEEDS_TRAINING: "Needs training",
+  NOT_SUITABLE: "Not suitable",
+  NOT_INTERESTED: "Not interested",
+});
+
 export const OFFICER_RECOMMENDATION = options({
   approve: "Approve",
   conditional_approval: "Conditional approval",
