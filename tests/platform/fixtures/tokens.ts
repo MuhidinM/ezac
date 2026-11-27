@@ -28,22 +28,27 @@ export function accessToken(roles: string[], extra: Record<string, unknown> = {}
 
 export type FakeCookieStore = {
   values: Map<string, string>;
+  /** The options each cookie was last set with. */
+  options: Map<string, Record<string, unknown>>;
   get(name: string): { name: string; value: string } | undefined;
-  set(name: string, value: string, options?: unknown): void;
-  delete(name: string): void;
+  set(name: string, value: string, options?: Record<string, unknown>): void;
+  delete(name: string | { name: string; path?: string }): void;
 };
 
-/** Enough of next/headers' cookie store for lib/auth/session.ts. */
+/** Enough of next/headers' cookie store for lib/auth/session.ts and lib/auth/donor-session.ts. */
 export function fakeCookies(initial: Record<string, string> = {}): FakeCookieStore {
   const values = new Map(Object.entries(initial));
+  const options = new Map<string, Record<string, unknown>>();
   return {
     values,
+    options,
     get: (name) => (values.has(name) ? { name, value: values.get(name) as string } : undefined),
-    set: (name, value) => {
+    set: (name, value, setOptions) => {
       values.set(name, value);
+      options.set(name, setOptions ?? {});
     },
-    delete: (name) => {
-      values.delete(name);
+    delete: (target) => {
+      values.delete(typeof target === "string" ? target : target.name);
     },
   };
 }

@@ -31,9 +31,18 @@ const COOKIELESS_POSTS = new Set(["/bff/csp-report", "/bff/client-error"]);
  * /login would send the user straight back to the dashboard. The worst a
  * forged sign-out can do is sign someone out. CSP reports are sent by the
  * browser itself, which may leave Origin out. (Our own error reports do send
- * it, so other sites can't use them to fill the log.)
+ * it, so other sites can't use them to fill the log.) The donor sign-out
+ * is exempt for the same reason as the staff one.
  */
-const ORIGIN_CHECK_EXEMPT = new Set(["/bff/csp-report", "/bff/auth/logout"]);
+const ORIGIN_CHECK_EXEMPT = new Set(["/bff/csp-report", "/bff/auth/logout", "/bff/donor/auth/sign-out"]);
+
+/**
+ * The donor BFF (public-site donor accounts). It has its own session, in
+ * cookies scoped to this path that no other route receives, and its own
+ * donor-only role check (lib/auth/donor-session.ts). The staff
+ * password-change gate is about the staff session, so it doesn't apply here.
+ */
+const DONOR_BFF_PREFIX = "/bff/donor/";
 
 function bffError(status: number, message: string) {
   return NextResponse.json({ success: false, message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -137,6 +146,7 @@ function warnOriginUnverifiable() {
 function allowedDuringPasswordChange(method: string, pathname: string): boolean {
   if (PASSWORD_CHANGE_ALLOWED.has(`${method} ${pathname}`)) return true;
   if (COOKIELESS_POSTS.has(pathname)) return true;
+  if (pathname.startsWith(DONOR_BFF_PREFIX)) return true;
   return (method === "GET" || method === "HEAD") && PUBLIC_BFF_READS.some((prefix) => pathname.startsWith(prefix));
 }
 

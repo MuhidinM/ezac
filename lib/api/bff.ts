@@ -15,7 +15,7 @@ import {
   upstreamFetch,
   type UpstreamCall,
 } from "@/lib/api/upstream";
-import { filterAppRoles } from "@/lib/auth/constants";
+import { filterAppRoles, isAppUserOnly } from "@/lib/auth/constants";
 import {
   AuthUnavailableError,
   clearAuthCookies,
@@ -205,6 +205,11 @@ export async function authorizeCaller(access: BffAccess, options: AuthorizeOptio
       effective = { ...session, roles: filterAppRoles(names), allRoles: names, ...sessionFlags(names) };
     }
   }
+  // A donor or household token never belongs in the staff cookies (staff
+  // sign-in refuses those accounts, and donor cookies are scoped to
+  // /bff/donor). If one turns up anyway, no staff route serves it, not even
+  // the "signed-in" ones.
+  if (isAppUserOnly(effective.allRoles)) return noAccess();
   if (!allows(effective, access)) return noAccess();
 
   return { ok: true, caller: { accessToken, session: effective } };
