@@ -83,19 +83,48 @@ set in the process environment wins over the files. See `.env.example` for a tem
 ## SEO and languages
 
 - **Languages**: the public site is in English (default, plain URLs like `/about`), Amharic (`/am/...`), Afaan
-  Oromoo (`/om/...`) and Arabic (`/ar/...`, right to left). Pages live in `app/[lang]/`; `proxy.ts` serves plain
-  URLs from `/en` and redirects `/en/...` to the plain URL. Strings are in `lib/i18n/dictionaries/<lang>/`, with
-  English as the source the others are typed against. The staff portal is English only.
+  Oromoo (`/om/...`), Somali (`/so/...`), Arabic (`/ar/...`, right to left) and Tigrinya (`/ti/...`). Pages live in
+  `app/[lang]/`; `proxy.ts` serves plain URLs from `/en` and redirects `/en/...` to the plain URL. Strings are in
+  `lib/i18n/dictionaries/<lang>/`, with English as the source the others are typed against; a missing or empty
+  string shows the English text (`lib/i18n/fallback.ts`). Files marked `TRANSLATION NEEDED` are still English copies
+  (all of Somali and Tigrinya, and the staff portal in every language).
+- **Staff portal languages**: the portal (`/dashboard`) has no URL prefix. Its language is the user's profile
+  setting (`preferredLanguage`, chosen under the user menu's Language), which the BFF copies into the
+  `ezac_portal_locale` cookie so `app/(portal)/layout.tsx` renders `lang`, `dir` and the strings on the server.
+  Client components read the `portal` namespace with `usePortalT()` (`lib/i18n/portal-client.tsx`); option labels
+  are keyed by the code the API stores. Backend error codes are shown in the user's language once their text is
+  translated (`lib/api/error-text.ts`), otherwise the server's message. Sign-in pages stay English.
 - **Page metadata**: each page calls `pageMetadata()` (`lib/seo.ts`) for its title, description, canonical URL,
   `hreflang` alternates, Open Graph and Twitter card. The default social image is `public/og/ezac-og.png`
   (1200x630). JSON-LD helpers are in `lib/structured-data.ts`.
 - **Crawler files**: `app/robots.ts` (`/robots.txt`: everything open except `/dashboard`, `/login` and `/bff`),
-  `app/sitemap.ts` (`/sitemap.xml`: every public page in all four languages with `hreflang` alternates, plus the
+  `app/sitemap.ts` (`/sitemap.xml`: every public page in every language with `hreflang` alternates, plus the
   published causes and impact stories, refreshed every 5 minutes) and `app/llms.txt/route.ts` (`/llms.txt`: a
   plain summary of the site for AI assistants). **When you add a public page, add its path to `PUBLIC_PATHS` in
   `app/sitemap.ts`**, and to `app/llms.txt/route.ts` if it is a main section.
 - **Icons**: `app/favicon.ico`, `app/icon.svg` (a copy of `public/logo.svg`), `app/apple-icon.png` (180x180) and
   `app/manifest.ts` (`/manifest.webmanifest`). Next adds the `<link>` tags.
+
+## Translations
+
+Translators work in a spreadsheet, not in the code:
+
+```bash
+node scripts/i18n.mjs export translations.csv       # every key, its English text, one column per language
+node scripts/i18n.mjs import translations.csv --dry-run
+node scripts/i18n.mjs import translations.csv       # or --locale am,so for some columns only
+pnpm typecheck && pnpm test
+```
+
+The sheet is CSV in UTF-8 (opens in Excel and LibreOffice with Ethiopic and Arabic intact). The first column is
+the key (the string's path, such as `portal.wizard.saveNow`), then `en`, `am`, `om`, `so`, `ar`, `ti`. A cell is
+empty when that language still shows English; leave it empty for anything not yet translated. Keep `{placeholders}`
+as they are, and keep spaces at the start or end of a cell (those strings sit next to a link).
+
+Import refuses a sheet with a missing, added or repeated key (export a fresh one and copy the translations
+across) and warns when the English text changed since the sheet was made. It rewrites
+`lib/i18n/dictionaries/<lang>/<namespace>.ts` for each language column that has text, so review the diff before
+committing. Needs Node 22.18 or later.
 
 ## Health check
 
