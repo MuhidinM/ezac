@@ -146,10 +146,11 @@ const portal = {
       REJECTED: "Rejected",
       CANCELLED: "Cancelled",
     },
+    /** Need level badges. */
     risk: {
-      HIGH: "High",
-      MEDIUM: "Medium",
-      LOW: "Low",
+      HIGH: "High need",
+      MEDIUM: "Medium need",
+      LOW: "Low need",
       none: "Not assessed",
     },
     /** Economic empowerment readiness badge: "EE: Ready". */

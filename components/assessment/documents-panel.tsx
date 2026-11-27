@@ -14,10 +14,10 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { AssessmentDocument } from "@/lib/api/backoffice-types";
 import { apiClient } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/errors";
 import { formatBytes } from "@/lib/backoffice/format";
-import { DOCUMENT_TYPES, labelFor } from "@/lib/backoffice/options";
+import { documentTypes, labelFor } from "@/lib/backoffice/options";
 import { formatDateTime } from "@/lib/beneficiary/format";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 function documentsPath(assessmentId: string) {
   return `/bff/backoffice/assessments/${encodeURIComponent(assessmentId)}/documents`;
@@ -41,9 +41,16 @@ export function DocumentsList({
   onDeleted?: (documentId: string) => void;
 }) {
   const [toDelete, setToDelete] = useState<AssessmentDocument | null>(null);
+  const { t: all, format, options } = usePortalT();
+  const t = all.documents;
+  const types = documentTypes(options);
+  const named = (document: AssessmentDocument) => {
+    const label = labelFor(types, document.documentType);
+    return document.originalFilename ? `${label} (${document.originalFilename})` : label;
+  };
 
   if (documents.length === 0) {
-    return <p className="text-sm text-black/60">No documents uploaded yet.</p>;
+    return <p className="text-sm text-black/60">{t.none}</p>;
   }
 
   return (
@@ -52,7 +59,7 @@ export function DocumentsList({
         {documents.map((document) => {
           const isImage = document.contentType?.startsWith("image/");
           const Icon = isImage ? FileImage : FileText;
-          const label = labelFor(DOCUMENT_TYPES, document.documentType);
+          const label = labelFor(types, document.documentType);
           return (
             <li key={document.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -71,7 +78,7 @@ export function DocumentsList({
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" asChild>
                   <a href={documentUrl(assessmentId, document.id)} target="_blank" rel="noopener noreferrer">
-                    View
+                    {t.view}
                   </a>
                 </Button>
                 {onDeleted ? (
@@ -79,10 +86,10 @@ export function DocumentsList({
                     variant="destructive-ghost"
                     size="sm"
                     onClick={() => setToDelete(document)}
-                    aria-label={`Delete ${label}${document.originalFilename ? ` (${document.originalFilename})` : ""}`}
+                    aria-label={format(t.deleteLabel, { document: named(document) })}
                   >
                     <Trash2 />
-                    Delete
+                    {t.delete}
                   </Button>
                 ) : null}
               </div>
@@ -97,13 +104,9 @@ export function DocumentsList({
           onOpenChange={(open) => {
             if (!open) setToDelete(null);
           }}
-          title="Delete this document?"
-          description={
-            toDelete
-              ? `${labelFor(DOCUMENT_TYPES, toDelete.documentType)}${toDelete.originalFilename ? ` (${toDelete.originalFilename})` : ""} is removed from the assessment. This can't be undone.`
-              : undefined
-          }
-          confirmLabel="Delete document"
+          title={t.deleteTitle}
+          description={toDelete ? format(t.deleteBody, { document: named(toDelete) }) : undefined}
+          confirmLabel={t.deleteConfirm}
           destructive
           onConfirm={async () => {
             if (!toDelete) return;
@@ -133,15 +136,18 @@ export function DocumentUploader({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const limitProblem = documentLimitProblem(documents, documentType, labelFor(DOCUMENT_TYPES, documentType));
+  const { t: all, options, errorText } = usePortalT();
+  const t = all.documents;
+  const types = documentTypes(options);
+  const limitProblem = documentLimitProblem(documents, documentType, labelFor(types, documentType), t);
 
   async function upload() {
     setError(null);
     if (!file) {
-      setError("Choose a file first.");
+      setError(t.chooseFile);
       return;
     }
-    const problem = documentFileProblem(file) ?? limitProblem;
+    const problem = documentFileProblem(file, t) ?? limitProblem;
     if (problem) {
       setError(problem);
       return;
@@ -158,7 +164,7 @@ export function DocumentUploader({
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
     } catch (uploadError) {
-      setError(errorMessage(uploadError, "Upload failed"));
+      setError(errorText(uploadError, t.uploadFailed));
     } finally {
       setIsUploading(false);
     }
@@ -170,11 +176,11 @@ export function DocumentUploader({
       {limitProblem && !error ? <InlineAlert tone="warning">{limitProblem}</InlineAlert> : null}
       <div className="grid gap-3 md:grid-cols-[14rem_1fr_auto] md:items-center">
         <NativeSelect
-          aria-label="Document type"
+          aria-label={t.type}
           value={documentType}
           onChange={(event) => setDocumentType(event.target.value)}
         >
-          {DOCUMENT_TYPES.map((option) => (
+          {types.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -184,16 +190,16 @@ export function DocumentUploader({
           ref={inputRef}
           type="file"
           accept={DOCUMENT_TYPES_ACCEPTED.join(",")}
-          aria-label="File"
+          aria-label={t.file}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          className="block w-full text-sm text-black/60 file:mr-3 file:rounded-md file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-navy/90"
+          className="block w-full text-sm text-black/60 file:me-3 file:rounded-md file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-navy/90"
         />
         <Button type="button" onClick={() => void upload()} disabled={isUploading || !file || !!limitProblem}>
           <Upload />
-          {isUploading ? "Uploading…" : "Upload"}
+          {isUploading ? t.uploading : t.upload}
         </Button>
       </div>
-      <p className="text-xs text-black/60">PDF, JPEG, PNG or WebP, up to 5 MB each. At most 10 of each type and 40 in all.</p>
+      <p className="text-xs text-black/60">{t.rules}</p>
     </div>
   );
 }

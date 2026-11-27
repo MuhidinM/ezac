@@ -5,8 +5,9 @@ import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { Button } from "@/components/ui/button";
 import type { Assessment, AssessmentApplicant, EeReadiness } from "@/lib/api/backoffice-types";
 import type { BeneficiaryDetail } from "@/lib/api/types";
-import { MARITAL_STATUS, PRIMARY_LANGUAGE, SEX, labelFor } from "@/lib/backoffice/options";
+import { labelFor } from "@/lib/backoffice/options";
 import { formatDate } from "@/lib/backoffice/format";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 /**
  * The applicant with every section B field filled where we know it. The
@@ -44,28 +45,30 @@ export function ApplicantCard({
   /** Economic empowerment readiness, once the backend has set it (at submit). */
   readiness?: { readiness: EeReadiness; reasons: string[] } | null;
 }) {
+  const { t: all, format, options } = usePortalT();
+  const t = all.applicant;
   const a = applicant ?? {};
   const sex = a.gender || a.sex;
   const language =
-    a.primaryLanguage === "other" ? a.primaryLanguageOther : a.primaryLanguage ? labelFor(PRIMARY_LANGUAGE, a.primaryLanguage) : null;
-  const age = a.dateOfBirth ? formatDate(a.dateOfBirth) : a.estimatedAge != null ? `≈ ${a.estimatedAge} yrs` : null;
-  const kebele = a.kebele ? (/^\d+$/.test(a.kebele) ? `Kebele ${a.kebele}` : a.kebele) : null;
+    a.primaryLanguage === "other" ? a.primaryLanguageOther : a.primaryLanguage ? labelFor(options.primaryLanguage, a.primaryLanguage) : null;
+  const age = a.dateOfBirth ? formatDate(a.dateOfBirth) : a.estimatedAge != null ? format(t.approxAge, { age: a.estimatedAge }) : null;
+  const kebele = a.kebele ? (/^\d+$/.test(a.kebele) ? format(t.kebele, { number: a.kebele }) : a.kebele) : null;
 
   const items = [
-    { label: "BIN", value: a.bin ? <HouseholdCode code={a.bin} /> : null },
-    { label: "Phone", value: a.phone },
+    { label: t.bin, value: a.bin ? <HouseholdCode code={a.bin} /> : null },
+    { label: t.phone, value: a.phone },
     {
-      label: "Bank account",
+      label: t.bankAccount,
       value: a.bankAccount?.accountNumber
         ? `${a.bankAccount.bankName ?? a.bankAccount.bankCode ?? ""} · ${a.bankAccount.accountNumber}`
         : null,
     },
-    { label: "Sex", value: sex ? labelFor(SEX, sex) : null },
-    { label: "Born", value: age },
-    { label: "Marital status", value: a.maritalStatus ? labelFor(MARITAL_STATUS, a.maritalStatus) : null },
-    { label: "Religion", value: a.religion },
-    { label: "Language", value: language },
-    { label: "Location", value: [kebele, a.woreda, a.zone, a.region].filter(Boolean).join(", ") || null },
+    { label: t.sex, value: sex ? labelFor(options.sex, sex) : null },
+    { label: t.born, value: age },
+    { label: t.maritalStatus, value: a.maritalStatus ? labelFor(options.maritalStatus, a.maritalStatus) : null },
+    { label: t.religion, value: a.religion },
+    { label: t.language, value: language },
+    { label: t.location, value: [kebele, a.woreda, a.zone, a.region].filter(Boolean).join(", ") || null },
   ];
 
   return (
@@ -76,8 +79,8 @@ export function ApplicantCard({
             B
           </span>
           <div>
-            <p className="text-sm font-semibold text-navy">{a.fullName ?? "Applicant"}</p>
-            <p className="text-xs text-black/60">Basic details</p>
+            <p className="text-sm font-semibold text-navy">{a.fullName ?? t.applicant}</p>
+            <p className="text-xs text-black/60">{t.basicDetails}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -85,13 +88,13 @@ export function ApplicantCard({
           {missingCount > 0 ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
               <TriangleAlert className="size-3.5" />
-              {missingCount} missing
+              {format(t.missing, { count: missingCount })}
             </span>
           ) : null}
           {onEdit ? (
             <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
               <Pencil />
-              Edit
+              {t.edit}
             </Button>
           ) : null}
         </div>

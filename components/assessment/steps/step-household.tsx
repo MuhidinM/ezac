@@ -5,10 +5,10 @@ import { LegacyMembersTable, legacyMembers } from "@/components/assessment/house
 import type { StepProps } from "@/components/assessment/step-props";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import type { HouseholdCounts } from "@/lib/api/backoffice-types";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import {
   AGE_BANDS,
   AGE_BANDS_ERROR,
-  HOUSEHOLD_COUNT_LABELS,
   MAX_COUNT,
   householdCountErrors,
   type HouseholdCountKey,
@@ -16,8 +16,11 @@ import {
 
 export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
   const household = draft.household;
+  const { t: all, format } = usePortalT();
+  const t = all.household;
+  const labels = all.householdCounts;
   // What the backend would refuse, shown as the officer types; otherwise the server's own messages.
-  const shown = { ...errors, ...householdCountErrors(household) };
+  const shown = { ...errors, ...householdCountErrors(household, all) };
   const members = legacyMembers(assessment.household);
   const bandSum = AGE_BANDS.reduce<number>((sum, key) => sum + (household[key] ?? 0), 0);
 
@@ -25,7 +28,7 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
     return (
       <NumberField
         id={`household-${key}`}
-        label={HOUSEHOLD_COUNT_LABELS[key]}
+        label={labels[key]}
         min={key === "totalMembers" ? 1 : 0}
         max={MAX_COUNT}
         step={1}
@@ -41,22 +44,21 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
   return (
     <div className="space-y-6">
       {members ? (
-        <InlineAlert tone="info" title="Recorded with the previous form">
-          This assessment listed each member; the list is at the bottom, read-only. Check the counts below: saving
-          this step records the household as counts instead.
+        <InlineAlert tone="info" title={t.previousFormTitle}>
+          {t.previousFormBody}
         </InlineAlert>
       ) : null}
 
       <FieldSection
         letter="D"
-        title="Household summary"
-        description="Count everyone who lives and eats together, the applicant included."
+        title={t.title}
+        description={t.description}
       >
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{count("totalMembers", { required: true })}</div>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-navy">By age</legend>
+            <legend className="text-sm font-medium text-navy">{t.byAge}</legend>
             <div className="grid gap-4 sm:grid-cols-3">
               {count("childrenCount", { required: true })}
               {count("workingAgeCount", { required: true })}
@@ -65,24 +67,23 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
             {shown[AGE_BANDS_ERROR] ? (
               <p className="text-xs text-rose-700">{shown[AGE_BANDS_ERROR]}</p>
             ) : household.totalMembers !== null ? (
-              <p className="text-xs text-black/60">
-                Adds up to <span className="tabular-nums">{bandSum}</span> of{" "}
-                <span className="tabular-nums">{household.totalMembers}</span>.
+              <p className="text-xs text-black/60 tabular-nums">
+                {format(t.addsUp, { sum: bandSum, total: household.totalMembers })}
               </p>
             ) : null}
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-navy">Children</legend>
+            <legend className="text-sm font-medium text-navy">{t.children}</legend>
             <div className="grid gap-4 sm:grid-cols-3">
-              {count("childrenUnder5Count", { hint: "Of the children (0–17)." })}
-              {count("schoolAgeChildrenCount", { required: true, hint: "Aged 7 to 18." })}
-              {count("schoolAgeInSchoolCount", { hint: "Of the school-age children." })}
+              {count("childrenUnder5Count", { hint: t.under5Hint })}
+              {count("schoolAgeChildrenCount", { required: true, hint: t.schoolAgeHint })}
+              {count("schoolAgeInSchoolCount", { hint: t.inSchoolHint })}
             </div>
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-navy">Health and care</legend>
+            <legend className="text-sm font-medium text-navy">{t.healthCare}</legend>
             <div className="grid gap-4 sm:grid-cols-3">
               {count("disabledCount")}
               {count("chronicallyIllCount")}
@@ -91,16 +92,16 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-navy">Income</legend>
+            <legend className="text-sm font-medium text-navy">{t.income}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {count("earnersCount")}
               <MoneyField
                 id="household-membersMonthlyIncome"
-                label={HOUSEHOLD_COUNT_LABELS.membersMonthlyIncome}
+                label={labels.membersMonthlyIncome}
                 value={household.membersMonthlyIncome}
                 onChange={(value) => patch("household", { membersMonthlyIncome: value })}
                 error={shown["household.membersMonthlyIncome"]}
-                hint="Compared with the income step: a gap of more than 20% raises a warning at submission."
+                hint={t.membersIncomeHint}
               />
             </div>
           </fieldset>
@@ -108,7 +109,7 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
           <div className="max-w-sm">
             <YesNoField
               id="female-headed"
-              label="Female-headed household"
+              label={t.femaleHeaded}
               value={household.femaleHeadedHousehold}
               onChange={(value) => patch("household", { femaleHeadedHousehold: value })}
               error={shown["household.femaleHeadedHousehold"]}
@@ -119,7 +120,7 @@ export function StepHousehold({ draft, patch, errors, assessment }: StepProps) {
       </FieldSection>
 
       {members ? (
-        <FieldSection title="Previous member list" description="Read-only.">
+        <FieldSection title={t.previousList} description={t.readOnly}>
           <LegacyMembersTable members={members} />
         </FieldSection>
       ) : null}

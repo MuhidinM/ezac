@@ -9,6 +9,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import type { Option } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import { type YesNoChoice, yesNoChoice, yesNoValue } from "@/lib/backoffice/yes-no";
 import { cn } from "@/lib/utils";
 import { typeScale } from "@/components/backoffice/type-scale";
@@ -59,10 +60,10 @@ export function NumberField({
           disabled={base.disabled}
           aria-invalid={!!base.error || undefined}
           onChange={(event) => onChange(toNumber(event.target.value))}
-          className={cn("bg-white tabular-nums", suffix && "pr-12")}
+          className={cn("bg-white tabular-nums", suffix && "pe-12")}
         />
         {suffix ? (
-          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-black/60">
+          <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-black/60">
             {suffix}
           </span>
         ) : null}
@@ -134,7 +135,7 @@ export function SelectField({
   value,
   onChange,
   options,
-  placeholder = "Select",
+  placeholder,
   ...base
 }: Base & {
   value: string | null;
@@ -142,6 +143,7 @@ export function SelectField({
   options: Option[];
   placeholder?: string;
 }) {
+  const { t } = usePortalT();
   return (
     <FormField label={base.label} htmlFor={base.id} error={base.error} hint={base.hint} required={base.required} className={base.className}>
       <NativeSelect
@@ -151,7 +153,7 @@ export function SelectField({
         aria-invalid={!!base.error || undefined}
         onChange={(event) => onChange(event.target.value || null)}
       >
-        <option value="">{placeholder}</option>
+        <option value="">{placeholder ?? t.form.select}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -229,10 +231,11 @@ export function YesNoField({
   onChange: (value: boolean | null) => void;
   autoLabel?: string;
 }) {
+  const { t } = usePortalT();
   const options: { value: YesNoChoice; label: string }[] = [
     ...(autoLabel ? [{ value: "auto" as const, label: autoLabel }] : []),
-    { value: "yes", label: "Yes" },
-    { value: "no", label: "No" },
+    { value: "yes", label: t.form.yes },
+    { value: "no", label: t.form.no },
   ];
 
   return (

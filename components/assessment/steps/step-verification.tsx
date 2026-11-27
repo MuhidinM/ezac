@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import type { AssessmentDocument } from "@/lib/api/backoffice-types";
 import { roundCoordinate } from "@/lib/backoffice/gps";
 import { formatDateTime } from "@/lib/beneficiary/format";
-import { VERIFIED_DOCUMENTS } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import { CONSENT_NOTICE_VERSION } from "@/lib/registration/constants";
 
 export function StepVerification({
@@ -38,16 +38,17 @@ export function StepVerification({
   const verification = draft.verification;
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const { t: all, format, options } = usePortalT();
+  const t = all.verification;
 
   const recorded = assessment.verification?.consent;
   const recordedNote =
     recorded?.consentedAt && recorded.dataProcessingConsent != null
-      ? `${recorded.dataProcessingConsent ? "Agreed" : "Not agreed"}, recorded ${[
-          recorded.recordedByName ? `by ${recorded.recordedByName}` : null,
-          formatDateTime(recorded.consentedAt),
-        ]
-          .filter(Boolean)
-          .join(" on ")}.`
+      ? format(recorded.recordedByName ? t.recordedBy : t.recorded, {
+          answer: recorded.dataProcessingConsent ? t.agreed : t.notAgreed,
+          name: recorded.recordedByName ?? "",
+          date: formatDateTime(recorded.consentedAt),
+        })
       : undefined;
 
   const photoCount = documents.filter((document) => document.documentType === "photo").length;
@@ -55,7 +56,7 @@ export function StepVerification({
   function captureLocation() {
     setGpsError(null);
     if (!("geolocation" in navigator)) {
-      setGpsError("This browser can't share its location. Enter the coordinates manually.");
+      setGpsError(t.noGeolocation);
       return;
     }
     setIsLocating(true);
@@ -72,9 +73,7 @@ export function StepVerification({
       (positionError) => {
         setIsLocating(false);
         setGpsError(
-          positionError.code === positionError.PERMISSION_DENIED
-            ? "Location permission was denied. Allow it in the browser or enter the coordinates manually."
-            : "Couldn't get the location. Try again or enter the coordinates manually.",
+          positionError.code === positionError.PERMISSION_DENIED ? t.locationDenied : t.locationFailed,
         );
       },
       { enableHighAccuracy: true, timeout: 15_000 },
@@ -83,32 +82,32 @@ export function StepVerification({
 
   return (
     <div className="space-y-6">
-      <FieldSection letter="O" title="Officer observation" description="What you saw during the visit.">
+      <FieldSection letter="O" title={t.observationTitle} description={t.observationDescription}>
         <div className="grid gap-4 md:grid-cols-2">
           <TextAreaField
             id="obs-housing"
-            label="Housing condition"
+            label={t.housingCondition}
             value={observation.housingCondition}
             onChange={(value) => patch("observation", { housingCondition: value })}
             error={errors["observation.housingCondition"]}
           />
           <TextAreaField
             id="obs-cleanliness"
-            label="Cleanliness"
+            label={t.cleanliness}
             value={observation.cleanliness}
             onChange={(value) => patch("observation", { cleanliness: value })}
             error={errors["observation.cleanliness"]}
           />
           <TextAreaField
             id="obs-assets"
-            label="Visible assets"
+            label={t.visibleAssets}
             value={observation.visibleAssets}
             onChange={(value) => patch("observation", { visibleAssets: value })}
             error={errors["observation.visibleAssets"]}
           />
           <TextAreaField
             id="obs-general"
-            label="General remarks"
+            label={t.general}
             value={observation.general}
             onChange={(value) => patch("observation", { general: value })}
             error={errors["observation.general"]}
@@ -116,12 +115,12 @@ export function StepVerification({
         </div>
       </FieldSection>
 
-      <FieldSection letter="P" title="Verification">
+      <FieldSection letter="P" title={t.title}>
         <div className="space-y-6">
           <ChipGroup
             id="docs-verified"
-            label="Documents verified"
-            options={VERIFIED_DOCUMENTS}
+            label={t.documentsVerified}
+            options={options.verifiedDocuments}
             value={verification.documentsVerified}
             onChange={(value) => patch("verification", { documentsVerified: value })}
             error={errors["verification.documentsVerified"]}
@@ -130,8 +129,8 @@ export function StepVerification({
           <div className="grid gap-5 sm:grid-cols-2">
             <YesNoField
               id="home-visit"
-              label="Home visit done"
-              hint="Required unless the emergency procedure is used"
+              label={t.homeVisit}
+              hint={t.homeVisitHint}
               value={verification.homeVisitDone}
               onChange={(value) => patch("verification", { homeVisitDone: value })}
               error={errors["verification.homeVisitDone"]}
@@ -139,7 +138,7 @@ export function StepVerification({
             />
             <YesNoField
               id="community"
-              label="Community verification done"
+              label={t.community}
               value={verification.communityVerificationDone}
               onChange={(value) => patch("verification", { communityVerificationDone: value })}
               error={errors["verification.communityVerificationDone"]}
@@ -147,7 +146,7 @@ export function StepVerification({
             />
             <YesNoField
               id="emergency"
-              label="Emergency procedure"
+              label={t.emergency}
               value={verification.emergencyProcedure}
               onChange={(value) =>
                 patch("verification", {
@@ -161,7 +160,7 @@ export function StepVerification({
           {verification.emergencyProcedure ? (
             <TextAreaField
               id="emergency-reason"
-              label="Emergency reason"
+              label={t.emergencyReason}
               value={verification.emergencyReason}
               onChange={(value) => patch("verification", { emergencyReason: value })}
               error={errors["verification.emergencyReason"]}
@@ -173,7 +172,7 @@ export function StepVerification({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <YesNoField
                 id="gps"
-                label="GPS location recorded"
+                label={t.gps}
                 value={verification.gpsRecorded}
                 onChange={(value) =>
                   patch("verification", {
@@ -186,7 +185,7 @@ export function StepVerification({
               />
               <Button type="button" variant="outline" onClick={captureLocation} disabled={isLocating}>
                 <LocateFixed />
-                {isLocating ? "Locating…" : "Use current location"}
+                {isLocating ? t.locating : t.useLocation}
               </Button>
             </div>
             {gpsError ? <InlineAlert tone="warning">{gpsError}</InlineAlert> : null}
@@ -194,7 +193,7 @@ export function StepVerification({
               <div className="grid gap-4 sm:grid-cols-2">
                 <NumberField
                   id="gps-lat"
-                  label="Latitude"
+                  label={t.latitude}
                   min={-90}
                   max={90}
                   step={0.00001}
@@ -205,7 +204,7 @@ export function StepVerification({
                 />
                 <NumberField
                   id="gps-lng"
-                  label="Longitude"
+                  label={t.longitude}
                   min={-180}
                   max={180}
                   step={0.00001}
@@ -222,7 +221,7 @@ export function StepVerification({
             <div className="grid gap-5 sm:grid-cols-2">
               <YesNoField
                 id="photos"
-                label="Photos taken"
+                label={t.photos}
                 value={verification.photosTaken}
                 onChange={(value) =>
                   patch("verification", {
@@ -236,7 +235,7 @@ export function StepVerification({
               {verification.photosTaken ? (
                 <YesNoField
                   id="photo-consent"
-                  label="Household consented to photos"
+                  label={t.photoConsent}
                   value={verification.photoConsent}
                   onChange={(value) => patch("verification", { photoConsent: value })}
                   error={errors["verification.photoConsent"]}
@@ -245,21 +244,17 @@ export function StepVerification({
               ) : null}
             </div>
             {verification.photosTaken && photoCount === 0 ? (
-              <InlineAlert tone="warning">Upload at least one photo below before submitting.</InlineAlert>
+              <InlineAlert tone="warning">{t.uploadPhoto}</InlineAlert>
             ) : null}
           </div>
         </div>
       </FieldSection>
 
-      <FieldSection title="Consent" description="Optional. The system records who ticked the box and when.">
+      <FieldSection title={t.consentTitle} description={t.consentDescription}>
         <div className="space-y-3">
-          <p className="text-sm text-black/70">
-            Read this to the household: EZAC keeps these details to assess the household for zakat support and to pay
-            it. Only the staff and services that need them can see them. The household can ask the branch to see or
-            correct them.
-          </p>
+          <p className="text-sm text-black/70">{t.consentNotice}</p>
           <FormField
-            label="Household consent"
+            label={t.consentLabel}
             htmlFor="assessment-consent"
             hint={recordedNote}
             error={errors["verification.consent"]}
@@ -277,7 +272,7 @@ export function StepVerification({
                   }
                   className="mt-0.5 size-4 accent-brand"
                 />
-                <span className="text-sm text-navy">The household agreed to EZAC processing their data.</span>
+                <span className="text-sm text-navy">{t.consentCheckbox}</span>
               </label>
             )}
           </FormField>
@@ -285,8 +280,8 @@ export function StepVerification({
       </FieldSection>
 
       <FieldSection
-        title="Documents and photos"
-        description="Supporting documents, home-visit reports and household photos."
+        title={t.documentsTitle}
+        description={t.documentsDescription}
       >
         <div className="space-y-4">
           <DocumentsList assessmentId={assessment.id} documents={documents} onDeleted={onDocumentDeleted} />

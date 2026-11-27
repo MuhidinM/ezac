@@ -2,28 +2,21 @@
 
 import { FieldSection, NumberField, SelectField, TextField } from "@/components/assessment/fields";
 import type { StepProps } from "@/components/assessment/step-props";
-import {
-  COOKING_FUEL,
-  ELECTRICITY_SOURCE,
-  FLOOR_TYPE,
-  ROOF_TYPE,
-  TENURE,
-  TOILET_TYPE,
-  WALL_TYPE,
-  WATER_SOURCE,
-} from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 export function StepHousing({ draft, patch, errors }: StepProps) {
   const housing = draft.housing;
   const err = (key: string) => errors[`housing.${key}`];
+  const { t: all, options } = usePortalT();
+  const t = all.housing;
 
   return (
-    <FieldSection letter="H" title="Housing conditions">
+    <FieldSection letter="H" title={t.title}>
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         <SelectField
           id="tenure"
-          label="Tenure"
-          options={TENURE}
+          label={t.tenure}
+          options={options.tenure}
           value={housing.tenure}
           onChange={(value) => patch("housing", { tenure: value })}
           error={err("tenure")}
@@ -31,7 +24,7 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <NumberField
           id="rooms"
-          label="Number of rooms"
+          label={t.rooms}
           step={1}
           min={0}
           value={housing.rooms}
@@ -41,8 +34,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <SelectField
           id="floor"
-          label="Floor"
-          options={FLOOR_TYPE}
+          label={t.floor}
+          options={options.floorType}
           value={housing.floorType}
           onChange={(value) => patch("housing", { floorType: value })}
           error={err("floorType")}
@@ -51,8 +44,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
 
         <WithOther
           selectId="roof"
-          label="Roof"
-          options={ROOF_TYPE}
+          label={t.roof}
+          options={options.roofType}
           value={housing.roofType}
           otherValue={housing.roofOtherText}
           onChange={(value) =>
@@ -64,8 +57,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <WithOther
           selectId="wall"
-          label="Walls"
-          options={WALL_TYPE}
+          label={t.walls}
+          options={options.wallType}
           value={housing.wallType}
           otherValue={housing.wallOtherText}
           onChange={(value) =>
@@ -77,8 +70,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <WithOther
           selectId="water"
-          label="Water source"
-          options={WATER_SOURCE}
+          label={t.water}
+          options={options.waterSource}
           value={housing.waterSource}
           otherValue={housing.waterOtherText}
           onChange={(value) =>
@@ -91,8 +84,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
 
         <SelectField
           id="toilet"
-          label="Toilet"
-          options={TOILET_TYPE}
+          label={t.toilet}
+          options={options.toiletType}
           value={housing.toiletType}
           onChange={(value) => patch("housing", { toiletType: value })}
           error={err("toiletType")}
@@ -100,8 +93,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <SelectField
           id="electricity"
-          label="Electricity"
-          options={ELECTRICITY_SOURCE}
+          label={t.electricity}
+          options={options.electricitySource}
           value={housing.electricitySource}
           onChange={(value) => patch("housing", { electricitySource: value })}
           error={err("electricitySource")}
@@ -109,8 +102,8 @@ export function StepHousing({ draft, patch, errors }: StepProps) {
         />
         <WithOther
           selectId="fuel"
-          label="Cooking fuel"
-          options={COOKING_FUEL}
+          label={t.cookingFuel}
+          options={options.cookingFuel}
           value={housing.cookingFuel}
           otherValue={housing.cookingFuelOtherText}
           onChange={(value) =>
@@ -149,6 +142,7 @@ function WithOther({
   error?: string;
   otherError?: string;
 }) {
+  const { t } = usePortalT();
   return (
     <div className="space-y-2">
       <SelectField
@@ -163,7 +157,7 @@ function WithOther({
       {value === "other" ? (
         <TextField
           id={`${selectId}-other`}
-          label={<span className="text-black/60">Specify</span>}
+          label={<span className="text-black/60">{t.form.specify}</span>}
           value={otherValue}
           onChange={onOtherChange}
           error={otherError}

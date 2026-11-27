@@ -1,22 +1,25 @@
 import { DetailList } from "@/components/dashboard/panel";
 import type { AssessmentSections, HouseholdMember } from "@/lib/api/backoffice-types";
 import { formatEtb } from "@/lib/backoffice/format";
-import { HOUSEHOLD_COUNT_KEYS, HOUSEHOLD_COUNT_LABELS } from "@/lib/backoffice/household-counts";
-import { RELATIONSHIP, SEX, labelFor } from "@/lib/backoffice/options";
+import { HOUSEHOLD_COUNT_KEYS } from "@/lib/backoffice/household-counts";
+import { labelFor } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 /** Section D's counts, read-only. */
 export function HouseholdCountsList({ household }: { household: AssessmentSections["household"] }) {
   const yesNo = household.femaleHeadedHousehold;
+  const { t } = usePortalT();
+  const labels = t.householdCounts;
   return (
     <DetailList
       columns={4}
       items={[
-        ...HOUSEHOLD_COUNT_KEYS.map((key) => ({ label: HOUSEHOLD_COUNT_LABELS[key], value: household[key] })),
+        ...HOUSEHOLD_COUNT_KEYS.map((key) => ({ label: labels[key], value: household[key] })),
         {
-          label: HOUSEHOLD_COUNT_LABELS.membersMonthlyIncome,
+          label: labels.membersMonthlyIncome,
           value: household.membersMonthlyIncome === null ? null : formatEtb(household.membersMonthlyIncome),
         },
-        { label: "Female-headed household", value: yesNo === null ? null : yesNo ? "Yes" : "No" },
+        { label: t.household.femaleHeaded, value: yesNo === null ? null : yesNo ? t.form.yes : t.form.no },
       ]}
     />
   );
@@ -27,37 +30,39 @@ export function HouseholdCountsList({ household }: { household: AssessmentSectio
  * (`source: "MEMBERS"`). Read-only: the form now asks for counts.
  */
 export function LegacyMembersTable({ members }: { members: HouseholdMember[] }) {
+  const { t: all, options } = usePortalT();
+  const t = all.household.members;
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-black/60">Members (recorded under the previous form)</p>
+      <p className="text-xs font-medium text-black/60">{t.caption}</p>
       <div className="overflow-x-auto rounded-lg border border-black/[0.06]">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-black/[0.015] text-left text-xs text-black/60">
+          <thead className="bg-black/[0.015] text-start text-xs text-black/60">
             <tr>
-              <th className="px-3 py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Relationship</th>
-              <th className="px-3 py-2 font-medium">Sex</th>
-              <th className="px-3 py-2 font-medium">Age</th>
-              <th className="px-3 py-2 font-medium">Occupation</th>
-              <th className="px-3 py-2 text-right font-medium">Income</th>
-              <th className="px-3 py-2 font-medium">Notes</th>
+              <th className="px-3 py-2 text-start font-medium">{t.name}</th>
+              <th className="px-3 py-2 text-start font-medium">{t.relationship}</th>
+              <th className="px-3 py-2 text-start font-medium">{t.sex}</th>
+              <th className="px-3 py-2 text-start font-medium">{t.age}</th>
+              <th className="px-3 py-2 text-start font-medium">{t.occupation}</th>
+              <th className="px-3 py-2 text-end font-medium">{t.income}</th>
+              <th className="px-3 py-2 text-start font-medium">{t.notes}</th>
             </tr>
           </thead>
           <tbody>
             {members.map((member, index) => (
               <tr key={index} className="border-t border-black/[0.04]">
                 <td className="px-3 py-2 font-medium text-navy">{member.name || "—"}</td>
-                <td className="px-3 py-2">{labelFor(RELATIONSHIP, member.relationship)}</td>
-                <td className="px-3 py-2">{labelFor(SEX, member.sex)}</td>
+                <td className="px-3 py-2">{labelFor(options.relationship, member.relationship)}</td>
+                <td className="px-3 py-2">{labelFor(options.sex, member.sex)}</td>
                 <td className="px-3 py-2 tabular-nums">{member.age ?? "—"}</td>
                 <td className="px-3 py-2">{member.occupation || "—"}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEtb(member.monthlyIncome)}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{formatEtb(member.monthlyIncome)}</td>
                 <td className="px-3 py-2 text-xs text-black/60">
                   {[
-                    member.hasDisability && "Disability",
-                    member.chronicallyIll && "Chronically ill",
-                    member.pregnantOrLactating && "Pregnant/lactating",
-                    member.attendsSchool && "In school",
+                    member.hasDisability && t.disability,
+                    member.chronicallyIll && t.chronicallyIll,
+                    member.pregnantOrLactating && t.pregnantLactating,
+                    member.attendsSchool && t.inSchool,
                   ]
                     .filter(Boolean)
                     .join(", ") || "—"}

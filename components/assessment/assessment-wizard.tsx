@@ -49,6 +49,7 @@ import {
   isSessionEnded,
   isVersionConflict,
 } from "@/lib/api/errors";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import type { BeneficiaryDetail, PaginatedItems } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
@@ -68,7 +69,6 @@ import {
 import { formatDate } from "@/lib/backoffice/format";
 import { leaveNotice } from "@/lib/backoffice/notice";
 import {
-  STEPS,
   assessmentBeneficiaryId,
   draftFromAssessment,
   eeReadinessOf,
@@ -83,6 +83,7 @@ import {
   reviewInfo,
   sectionsBody,
   stepForField,
+  stepsIn,
   type AssessmentDetail,
   type AssessmentDraft,
   type StepId,
@@ -113,6 +114,9 @@ function timeOfDay(date: Date) {
 
 export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
   const router = useRouter();
+  const { t: all, locale, format, errorText, fieldErrorText } = usePortalT();
+  const t = all.wizard;
+  const STEPS = useMemo(() => stepsIn(all), [all]);
   const path = apiPath(initial.id);
   const beneficiaryId = assessmentBeneficiaryId(initial);
   // Sex and location for the basic details card; the assessment's applicant lacks them.
@@ -282,7 +286,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         keepalive: options?.keepalive,
         signal: options?.signal,
       });
-      if (!response) throw new Error("The server didn't send the saved assessment back. Try again.");
+      if (!response) throw new Error(t.noAnswer);
       const { notSaved: notSavedRaw, ...updated } = response;
       const refused = notSavedItems(notSavedRaw);
       const refusedSections = new Set(refused.map((item) => item.section));
@@ -302,7 +306,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
       setDraft(draftRef.current);
       if (updated.documents) setDocuments(updated.documents);
       setNotSaved(refused);
-      setSaveFieldErrors(notSavedErrors(refused));
+      setSaveFieldErrors(notSavedErrors(refused.map((item) => ({ ...item, message: fieldErrorText({ ...item, code: item.code ?? undefined }) }))));
       syncPending();
       setSavedAt(new Date());
       void validate();
@@ -314,14 +318,14 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         // Keep the officer here with their answers: they choose to copy them
         // and load the latest version, instead of losing them after a timer.
         conflictRef.current = true;
-        setConflict(isVersionConflict(error) ? VERSION_CONFLICT_MESSAGE : error.message);
+        setConflict(errorText(error, isVersionConflict(error) ? VERSION_CONFLICT_MESSAGE : error.message));
         setConflictCopied(null);
         return "failed";
       }
       // The answers stay on screen and in this browser; "Sign in again" retries.
       if (isSessionEnded(error)) sessionEndedRef.current = true;
       setSaveError(error);
-      if (error instanceof ApiError && error.errors.length > 0) setSaveFieldErrors(fieldErrorMap(error.errors));
+      if (error instanceof ApiError && error.errors.length > 0) setSaveFieldErrors(fieldErrorMap(error.errors, fieldErrorText));
       return "failed";
     } finally {
       setIsSaving(false);
@@ -537,9 +541,9 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
   const validationErrors = useMemo(() => {
     if (!showValidation || !validation) return {};
     return Object.fromEntries(
-      (validation.errors ?? []).map((issue) => [issue.field, issueText(issue.message)]),
+      (validation.errors ?? []).map((issue) => [issue.field, issueText(fieldErrorText(issue), all.validation.required)]),
     );
-  }, [showValidation, validation]);
+  }, [showValidation, validation, fieldErrorText, all]);
 
   const errors = { ...validationErrors, ...saveFieldErrors };
 
@@ -560,7 +564,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
       states[definition.id] = issueSteps.has(definition.id) ? "issues" : done ? "complete" : "todo";
     }
     return states;
-  }, [validation, showValidation, workingAgeCount]);
+  }, [validation, showValidation, workingAgeCount, STEPS]);
 
   const basicMissing = (validation?.errors ?? []).filter((issue) => stepForField(issue.field) === 0);
   const definition = STEPS.find((item) => item.id === step)!;
@@ -571,7 +575,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
     assessment,
     totals: validation?.totals ?? assessment.totals,
   };
-  const name = assessment.applicant?.fullName ?? "Beneficiary";
+  const name = assessment.applicant?.fullName ?? t.beneficiary;
   const applicant = applicantDetails(assessment, beneficiary);
   const review = reviewInfo(assessment);
   // A draft waits for its first validation, which picks the step to resume on.
@@ -583,14 +587,16 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         back={
           beneficiaryId
             ? { href: `/dashboard/beneficiary/${beneficiaryId}`, label: name }
-            : { href: "/dashboard/assessments", label: "Assessments" }
+            : { href: "/dashboard/assessments", label: t.backToList }
         }
-        title="Household assessment"
+        title={t.title}
         meta={<AssessmentStatusBadge status={assessment.status} />}
         description={
           assessment.status === "RETURNED"
-            ? `${review.byHeadOffice ? "Sent back by head office" : "Returned by the supervisor"}. Make the corrections and submit again.`
-            : "Answers save automatically as you work."
+            ? review.byHeadOffice
+              ? t.returnedByHeadOffice
+              : t.returnedBySupervisor
+            : t.autosaves
         }
         actions={
           <div className="flex flex-wrap items-center justify-end gap-3">
@@ -604,7 +610,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
             {step !== REVIEW_STEP ? (
               <Button variant="outline" onClick={() => void retrySave()} disabled={!isDirty || isSaving}>
                 <Save />
-                Save now
+                {t.saveNow}
               </Button>
             ) : null}
           </div>
@@ -614,27 +620,28 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
       {restore ? (
         <InlineAlert
           tone="info"
-          title="Unsaved answers found"
+          title={t.restoreTitle}
           action={
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={discardRestore}>
-                Discard
+                {t.discard}
               </Button>
               <Button type="button" size="sm" onClick={restoreAnswers}>
                 <History />
-                Restore unsaved answers
+                {t.restore}
               </Button>
             </div>
           }
         >
-          This browser kept answers from {formatDate(new Date(restore.savedAt).toISOString())} at{" "}
-          {timeOfDay(new Date(restore.savedAt))} that weren&apos;t saved and are newer than the saved assessment.
-          Restore them to carry on where you stopped.
+          {format(t.restoreBody, {
+            date: formatDate(new Date(restore.savedAt).toISOString()),
+            time: timeOfDay(new Date(restore.savedAt)),
+          })}
         </InlineAlert>
       ) : null}
 
       {assessment.status === "RETURNED" && review.comment ? (
-        <InlineAlert tone="warning" title={review.byHeadOffice ? "Head office's comment" : "Supervisor's comment"}>
+        <InlineAlert tone="warning" title={review.byHeadOffice ? t.headOfficeComment : t.supervisorComment}>
           {review.comment}
         </InlineAlert>
       ) : null}
@@ -654,7 +661,9 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
         <div className="min-w-0 space-y-5">
           <div>
             <p className="text-xs font-medium text-brand">
-              Step {step} of {REVIEW_STEP}{definition.letters ? ` · Section ${definition.letters}` : ""}
+              {definition.letters
+                ? format(t.stepOfSection, { step, total: REVIEW_STEP, letters: definition.letters })
+                : format(t.stepOf, { step, total: REVIEW_STEP })}
             </p>
             <h2
               ref={stepHeading}
@@ -666,46 +675,46 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
             </h2>
             <p className="text-sm text-black/60">{definition.description}</p>
             <span id="assessment-step-position" className="sr-only">
-              Step {step} of {REVIEW_STEP}
+              {format(t.stepOf, { step, total: REVIEW_STEP })}
             </span>
           </div>
 
           {conflict ? (
             <InlineAlert
               tone="warning"
-              title="This step wasn't saved"
+              title={t.conflictTitle}
               action={
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => void copyConflictAnswers()}>
                     {conflictCopied ? <Check /> : <Copy />}
-                    {conflictCopied ? "Copied" : "Copy my answers"}
+                    {conflictCopied ? t.copied : t.copyAnswers}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => void loadLatest()}
                     loading={isReloading}
-                    loadingText="Loading…"
+                    loadingText={t.loadingLatest}
                   >
-                    Load the latest version
+                    {t.loadLatest}
                   </Button>
                 </div>
               }
             >
-              {conflict.replace(/\.?$/, ".")} Your answers on this step are still on screen. Copy them before you load
-              the latest version, which shows what was saved.
-              {conflictCopied === false ? " Copying didn't work: select the answers and copy them by hand." : ""}
+              {conflict.replace(/([A-Za-z0-9])$/, "$1.")} {t.conflictBody}
+              {conflictCopied === false ? ` ${t.copyFailed}` : ""}
             </InlineAlert>
           ) : null}
-          <ErrorAlert error={saveError} onRetry={() => void retrySave()} fallback="Couldn't save your answers." />
+          <ErrorAlert error={saveError} onRetry={() => void retrySave()} fallback={t.saveFailed} />
           {notSaved.length > 0 ? (
-            <InlineAlert tone="warning" title="Some answers weren't saved">
+            <InlineAlert tone="warning" title={t.notSavedTitle}>
               <ul className="space-y-1">
                 {notSaved.map((item) => {
                   const owner = stepForField(item.field);
                   return (
                     <li key={`${item.field}:${item.message}`}>
-                      {fieldLabel(item.field)}: {issueText(item.message)}
+                      {fieldLabel(item.field, all)}:{" "}
+                      {issueText(fieldErrorText({ ...item, code: item.code ?? undefined }), all.validation.required)}
                       {owner !== 0 && owner !== step ? (
                         <>
                           {" "}
@@ -714,7 +723,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
                             className="font-medium text-brand underline-offset-2 hover:underline"
                             onClick={() => void goTo(owner)}
                           >
-                            Go to step {owner}
+                            {format(t.goToStep, { step: owner })}
                           </button>
                         </>
                       ) : null}
@@ -724,9 +733,9 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
               </ul>
             </InlineAlert>
           ) : null}
-          <ErrorAlert error={reloadError} onRetry={() => void loadLatest()} fallback="Couldn't load the latest version." />
+          <ErrorAlert error={reloadError} onRetry={() => void loadLatest()} fallback={t.reloadFailed} />
 
-          {resuming ? <div className="h-64 animate-pulse rounded-xl bg-black/[0.04]" role="status" aria-label="Loading" /> : null}
+          {resuming ? <div className="h-64 animate-pulse rounded-xl bg-black/[0.04]" role="status" aria-label={t.loading} /> : null}
           {!resuming && step === 1 ? <StepInfo {...stepProps} /> : null}
           {!resuming && step === 2 ? <StepHousehold {...stepProps} /> : null}
           {!resuming && step === 3 ? <StepFinance {...stepProps} /> : null}
@@ -757,10 +766,7 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
               onEditBasicDetails={() => setBasicOpen(true)}
               onRetryValidation={validate}
               onSubmitted={(submitted) => {
-                leaveNotice(
-                  `assessment:${submitted.id}`,
-                  "Submitted for branch review. The answers are read-only now; if the branch returns the assessment, you can make corrections.",
-                );
+                leaveNotice(`assessment:${submitted.id}`, t.submitted);
                 router.push(`/dashboard/assessments/${submitted.id}`);
               }}
             />
@@ -773,19 +779,19 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
                 onClick={() => void goTo((step - 1) as StepId)}
                 disabled={step === 1 || isMoving}
               >
-                <ArrowLeft />
-                Back
+                <ArrowLeft className="rtl:rotate-180" />
+                {t.back}
               </Button>
               <Button onClick={() => void goTo((step + 1) as StepId)} disabled={isMoving}>
-                {isMoving ? "Saving…" : step === REVIEW_STEP - 1 ? "Review & submit" : "Save & continue"}
-                <ArrowRight />
+                {isMoving ? t.saving : step === REVIEW_STEP - 1 ? t.reviewSubmit : t.saveContinue}
+                <ArrowRight className="rtl:rotate-180" />
               </Button>
             </div>
           ) : (
             <div className="border-t border-black/[0.06] pt-5">
               <Button variant="outline" onClick={() => void goTo((REVIEW_STEP - 1) as StepId)}>
-                <ArrowLeft />
-                Back to {STEPS[REVIEW_STEP - 2].title.toLowerCase()}
+                <ArrowLeft className="rtl:rotate-180" />
+                {format(t.backTo, { step: STEPS[REVIEW_STEP - 2].title.toLocaleLowerCase(locale) })}
               </Button>
             </div>
           )}
@@ -795,21 +801,19 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
       <Dialog open={leaveTo !== null} onOpenChange={(open) => (open || isLeaving ? null : setLeaveTo(null))}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-navy">Leave without saving?</DialogTitle>
-            <DialogDescription>
-              Your answers on this step aren&apos;t saved yet. Save them first, or leave and lose them.
-            </DialogDescription>
+            <DialogTitle className="text-navy">{t.leaveTitle}</DialogTitle>
+            <DialogDescription>{t.leaveBody}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setLeaveTo(null)} disabled={isLeaving}>
-              Stay
+              {t.stay}
             </Button>
             <Button type="button" variant="destructive-outline" onClick={() => void leave(false)} disabled={isLeaving}>
-              Leave without saving
+              {t.leaveWithoutSaving}
             </Button>
-            <Button type="button" onClick={() => void leave(true)} loading={isLeaving} loadingText="Saving…">
+            <Button type="button" onClick={() => void leave(true)} loading={isLeaving} loadingText={t.saving}>
               <Save />
-              Save and leave
+              {t.saveAndLeave}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -853,24 +857,26 @@ function SaveStatus({
   savedAt: Date | null;
   onRetry?: () => void;
 }) {
+  const { t: all, format } = usePortalT();
+  const t = all.wizard;
   let content: ReactNode = null;
-  if (saving) content = "Saving…";
+  if (saving) content = t.saving;
   else if (failed) {
     content = (
       <span className="font-medium text-rose-700">
-        Not saved
+        {t.notSaved}
         {onRetry ? (
           <>
             {" – "}
             <button type="button" className="underline underline-offset-2 hover:no-underline" onClick={onRetry}>
-              Retry
+              {t.retry}
             </button>
           </>
         ) : null}
       </span>
     );
-  } else if (dirty) content = "Unsaved changes";
-  else if (savedAt) content = `Saved at ${timeOfDay(savedAt)}`;
+  } else if (dirty) content = t.unsavedChanges;
+  else if (savedAt) content = format(t.savedAt, { time: timeOfDay(savedAt) });
   return (
     <p role="status" aria-live="polite" className="text-sm text-black/60">
       {content}
@@ -879,17 +885,18 @@ function SaveStatus({
 }
 
 export function AssessmentLocked({ assessment }: { assessment: Pick<Assessment, "id"> }) {
+  const { t } = usePortalT();
   return (
     <InlineAlert
       tone="info"
-      title="This assessment is no longer editable"
+      title={t.wizard.lockedTitle}
       action={
         <Button variant="outline" size="sm" asChild>
-          <Link href={`/dashboard/assessments/${assessment.id}`}>View assessment</Link>
+          <Link href={`/dashboard/assessments/${assessment.id}`}>{t.wizard.viewAssessment}</Link>
         </Button>
       }
     >
-      Only draft or returned assessments can be edited.
+      {t.wizard.lockedBody}
     </InlineAlert>
   );
 }
