@@ -3,11 +3,13 @@
 import { type FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownUp, Download, FileSpreadsheet, RefreshCw, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, Download, FileSpreadsheet, RefreshCw, SlidersHorizontal, Sprout, X } from "lucide-react";
 
 import { downloadName, exportError, saveBlob, truncationNote } from "@/components/assessment/csv-export";
+import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
 import {
   AssessmentStatusBadge,
+  EeReadinessBadge,
   RiskBadge,
   ScoreMeter,
 } from "@/components/backoffice/status-badges";
@@ -38,9 +40,16 @@ import type { AssessmentListItem, FieldOfficer } from "@/lib/api/backoffice-type
 import type { BranchListItem, PaginatedItems, SessionInfo } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
-import { isEditable } from "@/lib/backoffice/assessment-steps";
+import { eeReadinessOf, isEditable } from "@/lib/backoffice/assessment-steps";
 import { formatDate } from "@/lib/backoffice/format";
-import { dateRangeProblem } from "@/lib/backoffice/list-filters";
+import {
+  applyEeFilters,
+  dateRangeProblem,
+  EE_CANDIDATES,
+  EE_FILTER_ALLOWED,
+  EE_FILTER_DEFAULTS,
+  EE_FILTER_KEYS,
+} from "@/lib/backoffice/list-filters";
 import { formatCode, looksLikeCode } from "@/lib/beneficiary/code";
 import { formatDateTime } from "@/lib/beneficiary/format";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -75,10 +84,11 @@ const ALLOWED = {
   riskCategory: ["", "HIGH", "MEDIUM", "LOW"],
   dateField: ["assessmentDate", "submittedAt"],
   sort: SORTS.map((sort) => sort.value),
+  ...EE_FILTER_ALLOWED,
 };
 
 /** The advanced filters, counted on the Filters button. */
-const ADVANCED_KEYS = ["riskCategory", "branchId", "officerId", "from", "to"] as const;
+const ADVANCED_KEYS = ["riskCategory", "branchId", "officerId", "from", "to", ...EE_FILTER_KEYS] as const;
 
 /** Each role lands on the queue it acts on. */
 function defaultStatus(session: SessionInfo | null) {
@@ -158,6 +168,7 @@ function AssessmentsView() {
       from: "",
       to: "",
       sort: "updatedAt:desc",
+      ...EE_FILTER_DEFAULTS,
       page: 1,
     },
     { allowed: ALLOWED },
@@ -180,22 +191,27 @@ function AssessmentsView() {
   const dateProblem = dateRangeProblem(filters.from, filters.to);
   const [sort, order] = filters.sort.split(":");
   // The filters, shared by the list and the CSV export.
-  const params = new URLSearchParams();
-  if (filters.status) params.set("status", filters.status);
-  if (filters.search) params.set("search", filters.search);
-  if (filters.riskCategory) params.set("riskCategory", filters.riskCategory);
-  if (branchId) params.set("branchId", branchId);
-  if (officerId) params.set("officerId", officerId);
-  if (!dateProblem && (filters.from || filters.to)) {
-    params.set("dateField", filters.dateField);
-    if (filters.from) params.set("from", filters.from);
-    if (filters.to) params.set("to", filters.to);
-  }
-  if (sort !== "updatedAt" || order !== "desc") {
-    params.set("sort", sort);
-    params.set("order", order);
+  function filterParams(current: typeof filters) {
+    const params = new URLSearchParams();
+    if (current.status) params.set("status", current.status);
+    if (current.search) params.set("search", current.search);
+    if (current.riskCategory) params.set("riskCategory", current.riskCategory);
+    if (current.branchId) params.set("branchId", current.branchId);
+    if (current.officerId) params.set("officerId", current.officerId);
+    if (!dateRangeProblem(current.from, current.to) && (current.from || current.to)) {
+      params.set("dateField", current.dateField);
+      if (current.from) params.set("from", current.from);
+      if (current.to) params.set("to", current.to);
+    }
+    applyEeFilters(params, current);
+    if (sort !== "updatedAt" || order !== "desc") {
+      params.set("sort", sort);
+      params.set("order", order);
+    }
+    return params;
   }
 
+  const params = filterParams(filters);
   const filterQuery = params.toString();
   params.set("page", String(filters.page));
   params.set("limit", String(PAGE_SIZE));
@@ -229,22 +245,36 @@ function AssessmentsView() {
   function clearFilters() {
     setDraftSearch("");
     // The tab and sort stay; only the search and filters go.
-    setList({ search: "", riskCategory: "", branchId: "", officerId: "", dateField: "assessmentDate", from: "", to: "" });
+    setList({
+      search: "",
+      riskCategory: "",
+      branchId: "",
+      officerId: "",
+      dateField: "assessmentDate",
+      from: "",
+      to: "",
+      ...EE_FILTER_DEFAULTS,
+    });
   }
 
-  /** The whole filtered list as CSV (at most 10,000 rows), through the BFF. */
-  async function exportCsv() {
+  /**
+   * The whole filtered list as CSV (at most 10,000 rows), through the BFF.
+   * `extra` adds filters first (Export EE candidates), so the list shows what was exported.
+   */
+  async function exportCsv(extra: Partial<typeof filters> = {}) {
+    const query = filterParams({ ...filters, ...extra }).toString();
+    if (Object.keys(extra).length) setList(extra);
     setIsExporting(true);
     setExportProblem(null);
     setExportNote(null);
     try {
-      const response = await fetch(`/bff/backoffice/assessments/export${filterQuery ? `?${filterQuery}` : ""}`, {
+      const response = await fetch(`/bff/backoffice/assessments/export${query ? `?${query}` : ""}`, {
         cache: "no-store",
       });
       if (!response.ok) throw await exportError(response, "Couldn't export the list. Try again.");
       saveBlob(await response.blob(), downloadName(response.headers.get("Content-Disposition"), "assessments.csv"));
       const note = truncationNote(response.headers, "assessments");
-      setExportNote(note ? { query: filterQuery, text: note } : null);
+      setExportNote(note ? { query, text: note } : null);
     } catch (problem) {
       setExportProblem(problem);
     } finally {
@@ -282,6 +312,17 @@ function AssessmentsView() {
               >
                 <Download />
                 Export CSV
+              </Button>
+            ) : null}
+            {canExport ? (
+              <Button
+                variant="outline"
+                onClick={() => void exportCsv(EE_CANDIDATES)}
+                disabled={isExporting}
+                title="Shows and exports the assessments of households interested in economic empowerment, with the other filters"
+              >
+                <Sprout />
+                Export EE candidates
               </Button>
             ) : null}
             <Button variant="outline" onClick={reload} disabled={isLoading}>
@@ -420,6 +461,7 @@ function AssessmentsView() {
                       </FormField>
                     </>
                   ) : null}
+                  <EeFilterFields idPrefix="a" value={filters} onChange={(changes) => setList(changes)} />
                 </div>
               ) : null}
             </form>
@@ -476,7 +518,10 @@ function AssessmentsView() {
                         </p>
                       </TableCell>
                       <TableCell>
-                        <AssessmentStatusBadge status={item.status} />
+                        <div className="flex flex-col items-start gap-1">
+                          <AssessmentStatusBadge status={item.status} />
+                          <EeReadinessBadge readiness={item.eeReadiness} reasons={eeReadinessOf(item)?.reasons} />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <ScoreMeter score={item.totalScore} max={item.maxScore} risk={item.riskCategory} />
