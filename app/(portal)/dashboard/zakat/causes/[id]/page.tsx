@@ -16,6 +16,15 @@ import { DetailSkeleton } from "@/components/dashboard/skeletons";
 import { CauseStatusBadge } from "@/components/zakat/cause-status-badge";
 import { AMHARIC_HINT, AMHARIC_INPUT, AMHARIC_TITLE } from "@/components/zakat/content/amharic";
 import { coverAltTextChange, endDatePassed, endsOnError, todayInAddis } from "@/components/zakat/content/cause-rules";
+import { TRANSLATIONS_HINT, TRANSLATIONS_TITLE, type TranslationField, TranslationFields } from "@/components/zakat/content/translation-fields";
+import {
+  CAUSE_TRANSLATION_FIELDS,
+  firstTranslationErrorLang,
+  translationsPayload,
+  translationsToForm,
+  type TranslationLang,
+  type TranslationsForm,
+} from "@/components/zakat/content/translations";
 import type { CauseAdmin } from "@/components/zakat/content/types";
 import { VersionConflictAlert } from "@/components/zakat/content/version-conflict-alert";
 import { ImageUpload, type MediaRef } from "@/components/zakat/image-upload";
@@ -34,6 +43,15 @@ import { CAUSE_BADGES, CONTENT_CATEGORIES } from "@/lib/zakat/content";
 
 const API = "/bff/zakat-admin/causes";
 
+type CauseTranslationField = (typeof CAUSE_TRANSLATION_FIELDS)[number];
+
+/** The translated inputs, with the English fields' limits. */
+const CAUSE_TRANSLATION_INPUTS: TranslationField<CauseTranslationField>[] = [
+  { key: "title", label: "Title", maxLength: 200 },
+  { key: "description", label: "Short description", maxLength: 1000, rows: 2 },
+  { key: "body", label: "Full story", maxLength: 20000, rows: 8 },
+];
+
 type Form = {
   title: string;
   description: string;
@@ -41,6 +59,7 @@ type Form = {
   titleAm: string;
   descriptionAm: string;
   bodyAm: string;
+  translations: TranslationsForm<CauseTranslationField>;
   category: string;
   badge: string;
   image: MediaRef[];
@@ -60,6 +79,7 @@ const EMPTY: Form = {
   titleAm: "",
   descriptionAm: "",
   bodyAm: "",
+  translations: translationsToForm(undefined, CAUSE_TRANSLATION_FIELDS),
   category: "",
   badge: "",
   image: [],
@@ -81,6 +101,7 @@ function toForm(cause: CauseAdmin): Form {
     titleAm: cause.titleAm ?? "",
     descriptionAm: cause.descriptionAm ?? "",
     bodyAm: cause.bodyAm ?? "",
+    translations: translationsToForm(cause.translations, CAUSE_TRANSLATION_FIELDS),
     category: cause.category,
     badge: cause.badge ?? "",
     // The admin URLs also work for a draft's images.
@@ -114,7 +135,8 @@ function moneyChanges(before: Form, after: Form) {
  * `regionCode` is the chosen impact region's code (null for a name that is not
  * one). An edit sends the loaded `version`.
  */
-function toBody(form: Form, regionCode: string | null, version?: number) {
+function toBody(form: Form, initial: Form, regionCode: string | null, version?: number) {
+  const translations = translationsPayload(form.translations, initial.translations, CAUSE_TRANSLATION_FIELDS);
   const mediaId = (value: string) => (/^\d+$/.test(value) ? Number(value) : value);
   return {
     title: form.title.trim(),
@@ -123,6 +145,8 @@ function toBody(form: Form, regionCode: string | null, version?: number) {
     titleAm: form.titleAm.trim() || null,
     descriptionAm: form.descriptionAm.trim() || null,
     bodyAm: form.bodyAm.trim() || null,
+    // Left out when unchanged, so the stored texts stay.
+    ...(translations ? { translations } : {}),
     category: form.category,
     badge: form.badge || null,
     imageMediaId: form.image[0] ? mediaId(form.image[0].id) : null,
@@ -210,6 +234,12 @@ function CauseForm({
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((prev) => ({ ...prev, [key]: value }));
+  const [translationLang, setTranslationLang] = useState<TranslationLang>("om");
+  const setTranslation = (lang: TranslationLang, field: CauseTranslationField, text: string) =>
+    setForm((prev) => ({
+      ...prev,
+      translations: { ...prev.translations, [lang]: { ...prev.translations[lang], [field]: text } },
+    }));
 
   const published = cause ? cause.status !== "DRAFT" : false;
   const figureChanges = cause ? moneyChanges(initial, form) : [];
@@ -248,7 +278,7 @@ function CauseForm({
       const saved = await apiClient<CauseAdmin>(cause ? `${API}/${encodeURIComponent(cause.id)}` : API, {
         method: cause ? "PUT" : "POST",
         body: JSON.stringify(
-          toBody(form, regionCodeFor(form.region), cause?.version),
+          toBody(form, initial, regionCodeFor(form.region), cause?.version),
         ),
         // A retry after a timeout must not create the cause twice (B8).
         headers: cause ? undefined : idempotencyHeader(createKey.current),
@@ -267,7 +297,12 @@ function CauseForm({
         return;
       }
       setError(errorMessage(saveError, "Couldn't save the cause"));
-      if (saveError instanceof ApiError) setFieldErrors(fieldErrorMap(saveError.errors));
+      if (saveError instanceof ApiError) {
+        const errors = fieldErrorMap(saveError.errors);
+        setFieldErrors(errors);
+        const errorLang = firstTranslationErrorLang(errors);
+        if (errorLang) setTranslationLang(errorLang);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -434,6 +469,18 @@ function CauseForm({
               <Textarea id="bodyAm" {...AMHARIC_INPUT} rows={8} maxLength={20000} value={form.bodyAm} onChange={(e) => set("bodyAm", e.target.value)} />
             </FormField>
           </div>
+        </Panel>
+
+        <Panel title={TRANSLATIONS_TITLE} description={TRANSLATIONS_HINT}>
+          <TranslationFields
+            idPrefix="cause-tr"
+            fields={CAUSE_TRANSLATION_INPUTS}
+            value={form.translations}
+            lang={translationLang}
+            onLangChange={setTranslationLang}
+            onChange={setTranslation}
+            errors={fieldErrors}
+          />
         </Panel>
 
         <Panel title="Funding">

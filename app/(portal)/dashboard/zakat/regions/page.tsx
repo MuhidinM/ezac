@@ -12,6 +12,14 @@ import { Panel } from "@/components/dashboard/panel";
 import { RequireRole } from "@/components/dashboard/require-role";
 import { TableMessageRow, TableSkeletonRows } from "@/components/dashboard/table-states";
 import { AMHARIC_HINT, AMHARIC_INPUT, AMHARIC_TITLE } from "@/components/zakat/content/amharic";
+import { TRANSLATIONS_HINT, TRANSLATIONS_TITLE, type TranslationField, TranslationFields } from "@/components/zakat/content/translation-fields";
+import {
+  firstTranslationErrorLang,
+  REGION_TRANSLATION_FIELDS,
+  translationsPayload,
+  translationsToForm,
+  type TranslationLang,
+} from "@/components/zakat/content/translations";
 import type { RegionAdmin } from "@/components/zakat/content/types";
 import { VersionConflictAlert } from "@/components/zakat/content/version-conflict-alert";
 import { staffRef } from "@/components/zakat/staff-ref";
@@ -41,6 +49,11 @@ import { formatCount, formatEtb } from "@/lib/backoffice/format";
 import { formatDateTime } from "@/lib/beneficiary/format";
 
 const API = "/bff/zakat-admin/impact/regions";
+
+/** The translated name, with the Amharic name's limit. */
+const REGION_TRANSLATION_INPUTS: TranslationField<(typeof REGION_TRANSLATION_FIELDS)[number]>[] = [
+  { key: "name", label: "Name", maxLength: 100 },
+];
 
 export default function ImpactRegionsPage() {
   return (
@@ -188,6 +201,9 @@ function RegionDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const set = (key: keyof typeof form, value: string | boolean) => setForm((prev) => ({ ...prev, [key]: value }));
+  const [initialTranslations] = useState(() => translationsToForm(region.translations, REGION_TRANSLATION_FIELDS));
+  const [translations, setTranslations] = useState(initialTranslations);
+  const [translationLang, setTranslationLang] = useState<TranslationLang>("om");
 
   // The two public figures, before and after. A blank funds figure is "not entered"; blank lives is the live count.
   const nextFunds = form.distributedFundsEtb.trim() ? Number(form.distributedFundsEtb) : null;
@@ -224,6 +240,7 @@ function RegionDialog({
   async function save() {
     setIsSaving(true);
     try {
+      const changedTranslations = translationsPayload(translations, initialTranslations, REGION_TRANSLATION_FIELDS);
       // PUT replaces the region, so every field is sent, with the loaded version.
       const saved = await apiClient<RegionAdmin>(`${API}/${encodeURIComponent(region.code)}`, {
         method: "PUT",
@@ -236,6 +253,8 @@ function RegionDialog({
           livesTouched: nextLives,
           ...(form.sortOrder.trim() ? { sortOrder: Number(form.sortOrder) } : {}),
           active: form.active,
+          // Left out when unchanged, so the stored names stay.
+          ...(changedTranslations ? { translations: changedTranslations } : {}),
           version: region.version,
         }),
       });
@@ -246,7 +265,12 @@ function RegionDialog({
         return;
       }
       setError(errorMessage(saveError, "Couldn't save the region"));
-      if (saveError instanceof ApiError) setFieldErrors(fieldErrorMap(saveError.errors));
+      if (saveError instanceof ApiError) {
+        const errors = fieldErrorMap(saveError.errors);
+        setFieldErrors(errors);
+        const errorLang = firstTranslationErrorLang(errors);
+        if (errorLang) setTranslationLang(errorLang);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -298,6 +322,21 @@ function RegionDialog({
               <FormField label="Name in Amharic" htmlFor="rg-name-am" hint={AMHARIC_HINT} error={fieldErrors.nameAm}>
                 <Input id="rg-name-am" {...AMHARIC_INPUT} maxLength={100} value={form.nameAm} onChange={(e) => set("nameAm", e.target.value)} />
               </FormField>
+            </fieldset>
+            <fieldset className="space-y-2 sm:col-span-2">
+              <legend className="text-sm font-medium text-navy">{TRANSLATIONS_TITLE}</legend>
+              <p className="text-xs text-black/60">{TRANSLATIONS_HINT}</p>
+              <TranslationFields
+                idPrefix="rg-tr"
+                fields={REGION_TRANSLATION_INPUTS}
+                value={translations}
+                lang={translationLang}
+                onLangChange={setTranslationLang}
+                onChange={(lang, field, text) =>
+                  setTranslations((prev) => ({ ...prev, [lang]: { ...prev[lang], [field]: text } }))
+                }
+                errors={fieldErrors}
+              />
             </fieldset>
             <FormField label="Latitude" htmlFor="rg-lat" required error={fieldErrors.latitude}>
               <Input id="rg-lat" type="number" step="any" min={-90} max={90} value={form.latitude} onChange={(e) => set("latitude", e.target.value)} required />

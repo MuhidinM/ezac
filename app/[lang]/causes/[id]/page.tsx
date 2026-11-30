@@ -11,7 +11,7 @@ import { format } from "@/lib/i18n/messages";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/structured-data";
-import { causeProgressPercent, foreignLang, imageSources, mediaSrc } from "@/lib/zakat/content";
+import { causeProgressPercent, foreignText, imageSources, mediaSrc } from "@/lib/zakat/content";
 import { getCause } from "@/lib/zakat/impact";
 
 export const revalidate = 300;
@@ -92,7 +92,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
   // admin; the end date covers the hour in between.
   const closed = cause.status === "closed";
   const ended = closed || hasEnded(cause.endsOn);
-  const textLang = foreignLang(cause.lang, locale);
+  const textAttrs = foreignText(cause.lang, locale);
   const cover = imageSources(cause.imageUrl, cause.imageVariants);
   const coverAlt = cause.imageAltText || format(t.coverAlt, { title: cause.title });
   const gallery = (
@@ -116,7 +116,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
         eyebrow={[category, cause.region].filter(Boolean).join(" · ")}
         title={cause.title}
         intro={cause.description}
-        lang={textLang}
+        {...textAttrs}
       >
         <Section>
           <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -136,7 +136,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
               ) : null}
               {cause.body ? (
                 // Plain text from the admin; line breaks kept, never rendered as HTML.
-                <p lang={textLang} className="text-base leading-relaxed whitespace-pre-line text-black/75">
+                <p {...textAttrs} className="text-base leading-relaxed whitespace-pre-line text-black/75">
                   {cause.body}
                 </p>
               ) : null}
@@ -190,7 +190,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
                 {cause.region ? (
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-ink">{t.region}</dt>
-                    <dd lang={foreignLang("en", locale)} className="text-navy">
+                    <dd {...foreignText("en", locale)} className="text-navy">
                       {cause.region}
                     </dd>
                   </div>
@@ -238,7 +238,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
             image: cover?.src,
             datePublished: cause.publishedAt,
             dateModified: cause.updatedAt,
-            inLanguage: textLang,
+            inLanguage: textAttrs.lang,
           }),
           breadcrumbJsonLd(locale, [
             { name: giving.breadcrumbs.home, path: "/" },

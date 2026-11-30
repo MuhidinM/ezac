@@ -145,14 +145,16 @@ async function getPublic<T>(path: string, emptyOn503 = false, service: PublicSer
 }
 
 /**
- * zakat-engine has Amharic text for causes, stories and regions (falling back
- * to English per item, which then says `lang: "en"`). Other languages read
- * the English text: the API guide only documents `lang=am`, and RR 25.6 adds
- * no other content language, so om, so, ar and ti are not sent.
+ * Causes, stories and regions in the page's language where an admin entered
+ * it: `lang=am|om|so|ar|ti` (backend answer 6.1; older releases answer
+ * English for all but am). Each text falls back to English on its own; the
+ * answer's `lang` says whether the title (a region's name) came back in the
+ * asked language or in English. English pages send no `lang`. The path is
+ * the cache key (cachedPublic), so each language keeps its own copy.
  */
 function withLang(path: string, locale: Locale): string {
-  if (locale !== "am") return path;
-  return `${path}${path.includes("?") ? "&" : "?"}lang=am`;
+  if (locale === "en") return path;
+  return `${path}${path.includes("?") ? "&" : "?"}lang=${locale}`;
 }
 
 export type HomeSummary = {
@@ -191,10 +193,10 @@ export type ImpactSummary = {
 
 export type ImpactRegion = {
   code: string;
-  /** In Amharic on an Amharic read when one is entered (see `lang`), else English. */
+  /** In the asked language when one is entered (see `lang`), else English. */
   name: string;
   nameAm?: string | null;
-  /** "am" or "en": the language of `name`. */
+  /** The language of `name`: the asked one, or "en". */
   lang?: string;
   latitude: number;
   longitude: number;

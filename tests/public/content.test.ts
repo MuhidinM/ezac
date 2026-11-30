@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { causeProgressPercent, foreignLang, imageSources, mediaSrc } from "@/lib/zakat/content";
+import { causeProgressPercent, foreignLang, foreignText, imageSources, mediaSrc } from "@/lib/zakat/content";
 
 const media = (id: number, size?: string) =>
   `http://196.188.249.232/api/zakat/v1/media/${id}${size ? `?size=${size}` : ""}`;
@@ -39,6 +39,26 @@ describe("foreignLang", () => {
     expect(foreignLang(undefined, "ar")).toBe("en");
     expect(foreignLang("am", "am")).toBeUndefined();
     expect(foreignLang(undefined, "en")).toBeUndefined();
+  });
+  it("reads region forms and capitals as the language", () => {
+    expect(foreignLang("OM", "om")).toBeUndefined();
+    expect(foreignLang("am-ET", "om")).toBe("am");
+  });
+});
+
+describe("foreignText", () => {
+  it("marks English that fell back on another language's page", () => {
+    expect(foreignText("en", "om")).toEqual({ lang: "en", dir: "ltr" });
+    expect(foreignText("en", "ti")).toEqual({ lang: "en", dir: "ltr" });
+  });
+  it("turns fallen-back English left to right on an Arabic page", () => {
+    expect(foreignText("en", "ar")).toEqual({ lang: "en", dir: "ltr" });
+    expect(foreignText(undefined, "ar")).toEqual({ lang: "en", dir: "ltr" });
+  });
+  it("adds nothing when the text is in the page's language", () => {
+    expect(foreignText("ar", "ar")).toEqual({});
+    expect(foreignText("so", "so")).toEqual({});
+    expect(foreignText("en", "en")).toEqual({});
   });
 });
 

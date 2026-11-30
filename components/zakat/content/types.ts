@@ -1,4 +1,5 @@
 import type { AdminCause, AdminStory } from "@/lib/zakat/content";
+import type { Translations } from "@/components/zakat/content/translations";
 
 /**
  * What the admin content endpoints return since the 10 and 11 November
@@ -20,6 +21,8 @@ export type CauseAdmin = AdminCause & {
   titleAm: string | null;
   descriptionAm: string | null;
   bodyAm: string | null;
+  /** Texts in om, so, ar and ti (backend answer 6.1); absent before that release. */
+  translations?: Translations<"title" | "description" | "body">;
 };
 
 export type StoryAdmin = AdminStory & {
@@ -31,6 +34,8 @@ export type StoryAdmin = AdminStory & {
   titleAm: string | null;
   summaryAm: string | null;
   bodyAm: string | null;
+  /** Texts in om, so, ar and ti (backend answer 6.1); absent before that release. */
+  translations?: Translations<"title" | "summary" | "body">;
 };
 
 export type ReportStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -57,6 +62,8 @@ export type RegionAdmin = {
   code: string;
   name: string;
   nameAm: string | null;
+  /** The name in om, so, ar and ti (backend answer 6.1); absent before that release. */
+  translations?: Translations<"name">;
   latitude: number;
   longitude: number;
   /** Null: not entered. */
