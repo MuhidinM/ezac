@@ -497,6 +497,32 @@ const portal = {
     mode: "11. Individual or group-based?",
     support: "12. Type of support needed",
     describeSupport: "Describe the other support",
+    tooLong: "Keep this to {max} characters or fewer.",
+    capitalAboveZero: "Enter an amount above 0, or leave it empty.",
+    capitalDecimals: "Use at most 2 decimals.",
+    capitalMax: "Can't be more than {max} ETB.",
+  },
+
+  /** Economic empowerment readiness (RR 25.3): its reasons, as codes from the backend, in words. */
+  eeReadiness: {
+    reasons: {
+      NOT_INTERESTED: "Not interested in a programme",
+    },
+    /** The facts of the scoring config's ee_readiness rules, by key. */
+    facts: {
+      willing_to_manage: "Willing and able to manage",
+      capital_entered: "Capital required entered",
+      experience_or_idea: "Experience or a business idea",
+      has_experience: "Previous experience",
+      has_business_idea: "A business idea",
+      willing_to_train: "Willing to take training",
+      has_workspace: "Has a workspace",
+      has_current_business: "Has a current business",
+    },
+    missing: "Missing: {fact}",
+    expectedTitle: "Expected readiness",
+    expectedDescription:
+      "The economic empowerment readiness this submission would get. It is set at submit and never changes the need score.",
   },
 
   /** Step 9: review and submit, and the score shown there. */
@@ -781,23 +807,23 @@ const portal = {
       community_verification_form: "Community verification form",
     },
     eeActivityType: {
-      SMALL_SCALE_TRADING: "Small-scale trading",
-      AGRICULTURE: "Agriculture",
-      LIVESTOCK_POULTRY: "Livestock and poultry",
-      FOOD_PROCESSING: "Food processing",
-      TAILORING_HANDICRAFTS: "Tailoring and handicrafts",
-      RETAIL_BUSINESS: "Retail business",
-      REPAIR_SERVICES: "Repair services",
-      DIGITAL_SERVICES: "Digital services",
-      OTHER: "Other",
+      small_trading: "Small-scale trading",
+      agriculture: "Agriculture",
+      livestock_poultry: "Livestock and poultry",
+      food_processing: "Food processing",
+      tailoring_handicrafts: "Tailoring and handicrafts",
+      retail: "Retail business",
+      repair_services: "Repair services",
+      digital_services: "Digital services",
+      other: "Other",
     },
-    eePreferredMode: { INDIVIDUAL: "Individual", GROUP: "Group" },
+    eePreferredMode: { individual: "Individual", group: "Group" },
     eeSupportNeeded: {
-      CAPITAL: "Capital",
-      EQUIPMENT: "Equipment",
-      TRAINING: "Training",
-      WORKING_SPACE: "Working space",
-      OTHER: "Other",
+      capital: "Capital",
+      equipment: "Equipment",
+      training: "Training",
+      working_space: "Working space",
+      other: "Other",
     },
     eeReadiness: {
       READY: "Ready",

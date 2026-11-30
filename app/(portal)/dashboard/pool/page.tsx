@@ -8,6 +8,7 @@ import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
 import {
   DuplicateBadge,
   EeReadinessBadge,
+  EeRowAnswersLine,
   PoolStatusBadge,
   RiskBadge,
   ScoreMeter,
@@ -48,7 +49,6 @@ import { apiClient, apiClientWithWarnings } from "@/lib/api/client";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import type { BranchListItem, PaginatedItems } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
-import { eeReadinessOf } from "@/lib/backoffice/assessment-steps";
 import { rangeDates } from "@/lib/backoffice/date-range";
 import { EE_CANDIDATES, EE_FILTER_ALLOWED, type EeFilterState } from "@/lib/backoffice/list-filters";
 import { useScoreMax } from "@/lib/backoffice/score-max";
@@ -609,7 +609,7 @@ function Pool() {
                         <WhitelistBadge effect={entry.whitelistEffect} />
                         <DuplicateBadge status={entry.duplicateStatus} />
                         {entry.source === "WHITELIST" ? <Badge tone="neutral">No assessment yet</Badge> : null}
-                        <EeReadinessBadge readiness={entry.eeReadiness} reasons={eeReadinessOf(entry)?.reasons} />
+                        <EeReadinessBadge readiness={entry.eeReadiness} />
                         {payoutState === "open" ? <Badge tone="info">Payout open</Badge> : null}
                         {payoutState === "unknown" ? (
                           <Badge tone="neutral" title="The payment service didn't answer in time, so we don't know whether a payout is open">
@@ -622,6 +622,7 @@ function Pool() {
                           <HouseholdCode code={entry.bin} />
                         </div>
                       ) : null}
+                      <EeRowAnswersLine row={entry} />
                       <p className="text-xs text-black/60">
                         {entry.assessmentId ? (
                           <Link href={`/dashboard/assessments/${entry.assessmentId}`} className="hover:underline">
@@ -663,7 +664,8 @@ function Pool() {
                         {entry.trackChangedAt ? (
                           <span className="text-xs text-black/60">
                             Changed {formatDateTime(entry.trackChangedAt)}
-                            {entry.trackChangedByName ?? entry.trackChangedBy ? ` by ${entry.trackChangedByName ?? entry.trackChangedBy}` : ""}
+                            {/* trackChangedBy is a Keycloak id; the name comes with the next release (7.8). */}
+                            {entry.trackChangedByName ? ` by ${entry.trackChangedByName}` : ""}
                           </span>
                         ) : null}
                         {entry.poolStatus === "AWAITING_POOL" || entry.poolStatus === "POOLED" ? (

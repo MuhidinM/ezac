@@ -39,6 +39,7 @@ import type {
   AssessmentListItem,
   AssessmentValidation,
   BeneficiaryWhitelist,
+  EconomicEmpowerment,
   SectionKey,
 } from "@/lib/api/backoffice-types";
 import { apiClient } from "@/lib/api/client";
@@ -66,6 +67,7 @@ import {
   type DraftBackup,
   type NotSavedItem,
 } from "@/lib/backoffice/autosave";
+import { normaliseEconomicEmpowerment } from "@/lib/backoffice/economic-empowerment";
 import { formatDate } from "@/lib/backoffice/format";
 import { leaveNotice } from "@/lib/backoffice/notice";
 import {
@@ -382,6 +384,10 @@ export function AssessmentWizard({ initial }: { initial: AssessmentDetail }) {
     for (const [section, value] of Object.entries(restore.sections)) {
       if (!(section in next) || !value || typeof value !== "object") continue;
       next[section] = { ...(next[section] as object), ...(value as object) };
+      // A copy from before 7.1 may hold our old upper-case option values.
+      if (section === "economicEmpowerment") {
+        next[section] = normaliseEconomicEmpowerment(next[section] as EconomicEmpowerment);
+      }
       pending[section as SectionKey] = ++changeCount.current;
     }
     draftRef.current = next as AssessmentDraft;

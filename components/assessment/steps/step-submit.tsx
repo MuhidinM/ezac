@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, RotateCw, Send, TriangleAlert } from "lucide-
 
 import { FieldSection, SelectField, TextAreaField } from "@/components/assessment/fields";
 import { ScoreBreakdown, ScoreHeadline } from "@/components/assessment/score-breakdown";
+import { EeReadinessDetail } from "@/components/backoffice/status-badges";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Button } from "@/components/ui/button";
 import type {
@@ -24,6 +25,7 @@ import {
   stepsIn,
   type StepId,
 } from "@/lib/backoffice/assessment-steps";
+import { eeReasonCodes } from "@/lib/backoffice/economic-empowerment";
 import { labelFor } from "@/lib/backoffice/options";
 import { usePortalT } from "@/lib/i18n/portal-client";
 import { SIGNED_OUT_KEY } from "@/lib/auth/client-session";
@@ -275,6 +277,15 @@ export function StepSubmit({
             <ScoreHeadline score={preview} />
             <ScoreBreakdown score={preview} />
           </div>
+        </FieldSection>
+      ) : null}
+
+      {validation.eeReadinessPreview ? (
+        <FieldSection title={all.eeReadiness.expectedTitle} description={all.eeReadiness.expectedDescription}>
+          <EeReadinessDetail
+            readiness={validation.eeReadinessPreview}
+            reasons={eeReasonCodes(validation.eeReadinessReasons)}
+          />
         </FieldSection>
       ) : null}
 
