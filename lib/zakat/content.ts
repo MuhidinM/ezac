@@ -60,12 +60,28 @@ export function imageSources(
  * The `lang` attribute for admin-entered text shown on a page in `locale`:
  * undefined when the text is in the page's language, else the text's
  * language. Public causes, stories and regions say which language they came
- * back in (`lang`: "am" when Amharic was entered, else "en"); without it the
- * text is English.
+ * back in (`lang`: the page's language when its title was entered in it,
+ * else "en"); without it the text is English. "am-ET" and "AM" read as "am".
  */
 export function foreignLang(textLang: string | null | undefined, locale: string): string | undefined {
-  const lang = textLang || "en";
+  const lang = (textLang || "en").toLowerCase().split("-")[0];
   return lang === locale ? undefined : lang;
+}
+
+/** The writing direction of a language: Arabic right to left, the rest left to right. */
+export function textDir(lang: string): "ltr" | "rtl" {
+  return lang === "ar" ? "rtl" : "ltr";
+}
+
+/**
+ * `lang` and `dir` for admin-entered text on a page in `locale`: nothing when
+ * the text is in the page's language, else its language and direction, so
+ * English that fell back on an Arabic page reads left to right, with the
+ * right screen-reader voice and fonts.
+ */
+export function foreignText(textLang: string | null | undefined, locale: string): { lang?: string; dir?: "ltr" | "rtl" } {
+  const lang = foreignLang(textLang, locale);
+  return lang ? { lang, dir: textDir(lang) } : {};
 }
 
 export function categoryLabel(value: string | null | undefined) {
@@ -131,7 +147,11 @@ export type PublicCause = {
   closedAt?: string | null;
   publishedAt?: string | null;
   updatedAt?: string | null;
-  /** The language of title, description and body: "am" or "en" (English is the fallback). */
+  /**
+   * The language of the title: the asked language when it was entered in it,
+   * else "en". Description and body fall back to English on their own, and
+   * the answer doesn't say when they did.
+   */
   lang?: string;
   body?: string | null;
   images?: string[] | null;
@@ -175,7 +195,11 @@ export type PublicStory = {
   publishedAt: string | null;
   /** A timestamp. */
   updatedAt?: string | null;
-  /** The language of title, summary and body: "am" or "en" (English is the fallback). */
+  /**
+   * The language of the title: the asked language when it was entered in it,
+   * else "en". Summary and body fall back to English on their own, and the
+   * answer doesn't say when they did.
+   */
   lang?: string;
   body?: string;
 };

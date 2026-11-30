@@ -7,6 +7,7 @@ import { SitePage } from "@/components/site/site-page";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
+import { foreignText } from "@/lib/zakat/content";
 import { getCauses } from "@/lib/zakat/impact";
 
 const PATH = "/account";
@@ -29,7 +30,7 @@ async function causeOptions(locale: Locale): Promise<CauseOption[]> {
   const seen = new Set<string>();
   return [...(active?.items ?? []), ...(closed?.items ?? [])]
     .filter((cause) => !seen.has(cause.id) && seen.add(cause.id))
-    .map((cause) => ({ id: cause.id, title: cause.title }));
+    .map((cause) => ({ id: cause.id, title: cause.title, ...foreignText(cause.lang, locale) }));
 }
 
 /**

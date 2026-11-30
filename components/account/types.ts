@@ -40,7 +40,8 @@ export type Consent = {
   currentNoticeVersion: string | null;
 };
 
-export type CauseOption = { id: string; title: string };
+/** A cause in the history filter; `lang` and `dir` when its title fell back to English (foreignText). */
+export type CauseOption = { id: string; title: string; lang?: string; dir?: "ltr" | "rtl" };
 
 /** Amount and date formatters for the page's language (Addis Ababa days). */
 export function formatters(intlLocale: string) {

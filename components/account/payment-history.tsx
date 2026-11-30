@@ -95,7 +95,7 @@ export function PaymentHistory({ t, causes, onSessionEnded }: { t: Strings; caus
             <SelectInput id={id} value={draft.causeId} onChange={(e) => setDraft({ ...draft, causeId: e.target.value })}>
               <option value="">{h.allCauses}</option>
               {causes.map((cause) => (
-                <option key={cause.id} value={cause.id}>
+                <option key={cause.id} value={cause.id} lang={cause.lang} dir={cause.dir}>
                   {cause.title}
                 </option>
               ))}
