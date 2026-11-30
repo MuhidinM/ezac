@@ -34,15 +34,14 @@ import {
   IMPORT_BFF,
   countRows,
   importableCount,
-  importCounts,
-  importDate,
-  importedBy,
   importFileProblem,
-  importId,
   importPageHref,
+  isFailedImport,
+  isProcessing,
   mapImportRows,
   templateUrl,
   uploadUrl,
+  type ImportSummary,
   type RawImportResult,
 } from "@/lib/backoffice/assessment-import";
 import { formatCount } from "@/lib/backoffice/format";
@@ -137,7 +136,7 @@ function OfficerImport() {
     importKey.current = null;
     try {
       const result = await upload(target, true);
-      if (seq === checkSeq.current) setCheck({ file: target, result: result ?? {}, imported: false });
+      if (seq === checkSeq.current) setCheck({ file: target, result, imported: false });
     } catch (error) {
       if (seq === checkSeq.current) setCheckProblem(error);
     } finally {
@@ -166,13 +165,12 @@ function OfficerImport() {
     try {
       const result = await upload(check.file, false, importKey.current);
       importKey.current = null;
-      const id = importId(result);
-      if (id) {
-        router.push(importPageHref(id));
+      if (result.importId) {
+        router.push(importPageHref(result.importId));
         return;
       }
       // No id to open: show the outcome here.
-      setCheck({ file: check.file, result: result ?? {}, imported: true });
+      setCheck({ file: check.file, result, imported: true });
     } catch (error) {
       if (!keepIdempotencyKey(error)) importKey.current = null;
       setImportProblemError(error);
@@ -183,7 +181,8 @@ function OfficerImport() {
 
   const rows = check ? mapImportRows(check.result.rows) : [];
   const counts = countRows(rows);
-  const toImport = importableCount(counts);
+  // The dry run's counts say what the real import would create or update.
+  const toImport = check ? importableCount(check.result.counts) : 0;
   const done = check?.imported ?? false;
 
   return (
@@ -248,7 +247,7 @@ function OfficerImport() {
             done ? (
               "Each valid row is now a draft. Open it to finish and submit the assessment."
             ) : (
-              <ImportCountsLine counts={importCounts({ rows: check.result.rows })} />
+              <ImportCountsLine counts={check.result.counts} dryRun />
             )
           }
           actions={
@@ -256,8 +255,8 @@ function OfficerImport() {
               <Button onClick={() => setConfirmOpen(true)} disabled={toImport === 0 || importing}>
                 <Upload />
                 {toImport === 0
-                  ? "No valid rows to import"
-                  : `Import ${formatCount(toImport)} valid ${toImport === 1 ? "row" : "rows"}`}
+                  ? "No rows to import"
+                  : `Import ${formatCount(toImport)} ${toImport === 1 ? "row" : "rows"}`}
               </Button>
             )
           }
@@ -274,7 +273,7 @@ function OfficerImport() {
           {!done && counts.error > 0 ? (
             <div className="px-5 pt-4">
               <InlineAlert tone="warning">
-                Rows with errors are left out. Fix them in your file and upload it again, or import the valid rows now
+                Rows with errors are left out. Fix them in your file and upload it again, or import the other rows now
                 and upload the fixed rows later; rows already imported unchanged are skipped.
               </InlineAlert>
             </div>
@@ -284,6 +283,7 @@ function OfficerImport() {
             <ImportResultsTable
               key={`${check.file.name}:${check.file.lastModified}:${check.file.size}`}
               rows={rows}
+              dryRun={!done}
               draftHref={(id) => `/dashboard/assessments/${encodeURIComponent(id)}/edit`} />
           </div>
         </Panel>
@@ -295,8 +295,8 @@ function OfficerImport() {
         title={`Import ${formatCount(toImport)} ${toImport === 1 ? "row" : "rows"}?`}
         description={
           counts.error > 0
-            ? `Each valid row becomes a draft assessment. The ${formatCount(counts.error)} ${counts.error === 1 ? "row" : "rows"} with errors will not be imported.`
-            : "Each row becomes a draft assessment you finish and submit in the usual form."
+            ? `Each row becomes or updates a draft assessment. The ${formatCount(counts.error)} ${counts.error === 1 ? "row" : "rows"} with errors will not be imported.`
+            : "Each row becomes or updates a draft assessment you finish and submit in the usual form."
         }
         confirmLabel="Import"
         onConfirm={async () => {
@@ -312,7 +312,7 @@ function OfficerImport() {
 /** Import history: the officer's own, the branch's, or every import for ADMIN (scoped by the server). */
 function ImportHistory({ showOfficer }: { showOfficer: boolean }) {
   const [page, setPage] = useState(1);
-  const { data, error, isLoading, reload } = useResource<PaginatedItems<RawImportResult>>(
+  const { data, error, isLoading, reload } = useResource<PaginatedItems<ImportSummary>>(
     `${IMPORT_BFF}/imports?page=${page}&limit=${PAGE_SIZE}`,
   );
   const items = data?.items ?? [];
@@ -337,7 +337,7 @@ function ImportHistory({ showOfficer }: { showOfficer: boolean }) {
       <Table>
         <TableHeader>
           <TableRow className="bg-black/[0.015]">
-            <TableHead className="pl-5">Date</TableHead>
+            <TableHead className="pl-5">Started</TableHead>
             <TableHead>File</TableHead>
             {showOfficer ? <TableHead>Imported by</TableHead> : null}
             <TableHead>Status</TableHead>
@@ -351,10 +351,15 @@ function ImportHistory({ showOfficer }: { showOfficer: boolean }) {
             <TableMessageRow colSpan={columns}>No imports yet.</TableMessageRow>
           ) : (
             items.map((item, index) => {
-              const id = importId(item);
+              const id = item.importId;
               return (
                 <TableRow key={id ?? index} className="align-top">
-                  <TableCell className="pl-5 text-sm">{formatDateTime(importDate(item))}</TableCell>
+                  <TableCell className="pl-5 text-sm">
+                    {formatDateTime(item.createdAt)}
+                    {item.finishedAt ? (
+                      <p className="text-xs text-black/60">Finished {formatDateTime(item.finishedAt)}</p>
+                    ) : null}
+                  </TableCell>
                   <TableCell className="whitespace-normal">
                     {id ? (
                       <Link href={importPageHref(id)} className="font-medium text-navy hover:underline">
@@ -363,18 +368,24 @@ function ImportHistory({ showOfficer }: { showOfficer: boolean }) {
                     ) : (
                       (item.fileName ?? "—")
                     )}
+                    {item.templateVersion != null ? (
+                      <p className="text-xs text-black/60">Template {item.templateVersion}</p>
+                    ) : null}
                   </TableCell>
                   {showOfficer ? (
                     <TableCell className="text-sm">
-                      {importedBy(item) ?? "—"}
+                      {item.importedByName ?? "—"}
                       {item.branchName ? <p className="text-xs text-black/60">{item.branchName}</p> : null}
                     </TableCell>
                   ) : null}
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     <ImportStatusBadge status={item.status} dryRun={item.dryRun} />
+                    {isFailedImport(item.status) && item.failureReason ? (
+                      <p className="mt-1 text-xs text-rose-700">{item.failureReason}</p>
+                    ) : null}
                   </TableCell>
                   <TableCell className="pr-5 whitespace-normal">
-                    <ImportCountsLine counts={importCounts(item)} />
+                    <ImportCountsLine counts={item.counts} processing={isProcessing(item.status)} />
                   </TableCell>
                 </TableRow>
               );

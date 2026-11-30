@@ -5,6 +5,8 @@ export type BarListItem = {
   key: string;
   label: string;
   value: number;
+  /** A second, smaller line under the label (e.g. "4 households"). */
+  detail?: string;
   /** Override the bar colour (semantic sets such as risk only). */
   color?: string;
 };
@@ -45,7 +47,14 @@ export function BarList({
             className="grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] items-center gap-3"
             title={`${item.label}: ${formatValue(item.value)} (${share}%)`}
           >
-            <span className="truncate text-sm text-black/65">{item.label}</span>
+            {item.detail ? (
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-black/65">{item.label}</span>
+                <span className="block truncate text-xs text-black/50">{item.detail}</span>
+              </span>
+            ) : (
+              <span className="truncate text-sm text-black/65">{item.label}</span>
+            )}
             <span className="flex items-center gap-2">
               <span className="h-2.5 min-w-0 flex-1">
                 <span

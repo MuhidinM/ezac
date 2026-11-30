@@ -19,7 +19,7 @@ import { leaveNotice } from "@/lib/backoffice/notice";
 import { ASNAF, MARITAL_STATUS, PRIMARY_LANGUAGE, SEX } from "@/lib/backoffice/options";
 import {
   CODE_EXAMPLE,
-  checkCharacterWarning,
+  checkCharacterError,
   codeLookupMessage,
   formatCode,
   looksLikeCode,
@@ -146,8 +146,9 @@ export function ManualIdentityForm() {
 
   // The branch had no free codes when it was picked: only a printed code works.
   const needsPrintedCode = branch?.codesAvailable === 0;
-  // Only a warning: the server has the last word (400 BIN_CHECK_FAILED).
-  const codeWarning = checkCharacterWarning(form.registrationCode);
+  // A new-format code whose check character doesn't fit is refused here (the
+  // backend confirmed the rule, answers 4.1). Old codes have no check character.
+  const codeError = checkCharacterError(form.registrationCode);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -178,6 +179,11 @@ export function ManualIdentityForm() {
       showFieldErrors({
         registrationCode: `Enter the code as printed on the card, e.g. ${CODE_EXAMPLE} or EZW-XXXX-XXXX.`,
       });
+      return;
+    }
+    if (codeError) {
+      // Already shown on the field, which clears it as the code is corrected.
+      document.getElementById("reg-code")?.focus();
       return;
     }
     if (photoError) {
@@ -321,16 +327,12 @@ export function ManualIdentityForm() {
               htmlFor="reg-code"
               required={needsPrintedCode}
               hint={
-                codeWarning ? (
-                  <span className="text-amber-700">{codeWarning}</span>
-                ) : (
-                  (needsPrintedCode
+                (needsPrintedCode
                   ? "Required: this branch has no free codes left. The code becomes the BIN."
                   : "Optional. Leave empty and the branch's next free code is assigned; it becomes the BIN.") +
-                  " Older EZW-XXXX-XXXX codes still work."
-                )
+                " Older EZW-XXXX-XXXX codes still work."
               }
-              error={err("registrationCode")}
+              error={err("registrationCode") || codeError}
             >
               <Input
                 id="reg-code"
@@ -481,7 +483,7 @@ export function ManualIdentityForm() {
           <Button type="button" variant="outline" onClick={() => router.push("/dashboard/register")}>
             Change branch
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || codeError !== null}>
             {isSubmitting ? "Registering…" : "Register beneficiary"}
           </Button>
         </div>

@@ -2,6 +2,10 @@
  * A branch's code (RR §25.4): 2-4 letters, unique, the middle part of every
  * new household code of the branch (EZW-{BRANCH}-XXXXC). Without one the
  * branch can't generate codes (409 BRANCH_CODE_MISSING).
+ *
+ * The field is `code` on create, on PATCH and in the branch response; it is
+ * stored in upper case, and a clash comes back as a field error on `code`
+ * (answers 4.2), which the branch forms show on the field.
  */
 
 /** Uppercase letters only, at most four: what the code field keeps as it is typed. */

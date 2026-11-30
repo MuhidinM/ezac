@@ -25,44 +25,57 @@ import {
 } from "@/lib/backoffice/assessment-import";
 import { formatCount } from "@/lib/backoffice/format";
 
-const ROW_KIND: Record<RowKind, { label: string; tone: BadgeTone }> = {
-  valid: { label: "Valid", tone: "success" },
-  warning: { label: "Warning", tone: "warning" },
-  error: { label: "Error", tone: "danger" },
-  skipped: { label: "Skipped", tone: "neutral" },
+/** A row's status; a dry run says what would happen. */
+const ROW_KIND: Record<RowKind, { label: string; dryRunLabel: string; tone: BadgeTone }> = {
+  created: { label: "Created", dryRunLabel: "New draft", tone: "success" },
+  updated: { label: "Updated", dryRunLabel: "Updates draft", tone: "info" },
+  skipped: { label: "Skipped", dryRunLabel: "Skipped", tone: "neutral" },
+  error: { label: "Error", dryRunLabel: "Error", tone: "danger" },
 };
 
-const FILTERS: { value: RowFilter; label: string }[] = [
+const FILTERS: { value: RowFilter; label: string; dryRunLabel?: string }[] = [
   { value: "all", label: "All" },
-  { value: "valid", label: "Valid" },
-  { value: "warning", label: "Warnings" },
-  { value: "error", label: "Errors" },
+  { value: "created", label: "Created", dryRunLabel: "New" },
+  { value: "updated", label: "Updated", dryRunLabel: "Updates" },
   { value: "skipped", label: "Skipped" },
+  { value: "error", label: "Errors" },
+  { value: "warnings", label: "With warnings" },
 ];
 
-/** The import's own status (PROCESSING while the server works on it). */
+/** The import's own status: PROCESSING, COMPLETED or FAILED. */
 export function ImportStatusBadge({ status, dryRun }: { status?: string | null; dryRun?: boolean | null }) {
-  const value = (status ?? "").toUpperCase();
-  if (dryRun || value === "DRY_RUN") return <Badge tone="neutral">Checked only</Badge>;
-  if (["PROCESSING", "PENDING", "QUEUED", "RUNNING"].includes(value)) return <Badge tone="info">Processing</Badge>;
-  if (["FAILED", "ERROR"].includes(value)) return <Badge tone="danger">Failed</Badge>;
-  if (["COMPLETED", "DONE", "IMPORTED", "SUCCESS"].includes(value)) return <Badge tone="success">Done</Badge>;
-  if (value === "PARTIAL") return <Badge tone="warning">Partly done</Badge>;
+  if (dryRun) return <Badge tone="neutral">Checked only</Badge>;
+  if (status === "PROCESSING") return <Badge tone="info">Processing</Badge>;
+  if (status === "FAILED") return <Badge tone="danger">Failed</Badge>;
+  if (status === "COMPLETED") return <Badge tone="success">Completed</Badge>;
   return <Badge tone="neutral">{status ?? "—"}</Badge>;
 }
 
-/** Totals in one line: rows, valid, warnings, errors, skipped and drafts created. */
-export function ImportCountsLine({ counts }: { counts: ImportCounts }) {
-  const parts: { label: string; value: number | null; className?: string }[] = [
-    { label: "rows", value: counts.total },
-    { label: "valid", value: counts.valid, className: "text-emerald-700" },
-    { label: "with warnings", value: counts.warning, className: "text-amber-700" },
-    { label: "with errors", value: counts.error, className: "text-rose-700" },
-    { label: "skipped", value: counts.skipped },
-    { label: "drafts created", value: counts.created, className: "text-navy" },
+/**
+ * Totals in one line. While PROCESSING only the file's row count is final
+ * (the others stay 0 until the end); a dry run says what would happen.
+ */
+export function ImportCountsLine({
+  counts,
+  dryRun = false,
+  processing = false,
+}: {
+  counts: ImportCounts;
+  dryRun?: boolean;
+  processing?: boolean;
+}) {
+  const parts: { label: string; value: number; className?: string }[] = [
+    { label: "rows", value: counts.rows },
+    ...(processing
+      ? []
+      : [
+          { label: dryRun ? "to create" : "created", value: counts.created, className: "text-emerald-700" },
+          { label: dryRun ? "to update" : "updated", value: counts.updated, className: "text-navy" },
+          { label: dryRun ? "to skip" : "skipped", value: counts.skipped },
+          { label: "with errors", value: counts.errors, className: "text-rose-700" },
+        ]),
   ];
-  const shown = parts.filter((part) => part.value !== null);
-  if (shown.length === 0) return <span className="text-black/60">—</span>;
+  const shown = parts.filter((part, index) => index === 0 || part.value > 0);
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm tabular-nums">
       {shown.map((part) => (
@@ -94,9 +107,11 @@ function IssueList({ issues, className }: { issues: RowIssue[]; className: strin
 export function ImportResultsTable({
   rows,
   draftHref,
+  dryRun = false,
 }: {
   rows: ImportRow[];
   draftHref?: (assessmentId: string) => string;
+  dryRun?: boolean;
 }) {
   const [filter, setFilter] = useState<RowFilter>("all");
   const counts = countRows(rows);
@@ -109,7 +124,7 @@ export function ImportResultsTable({
       <TabsList aria-label="Row status">
         {FILTERS.filter((item) => item.value === "all" || counts[item.value] > 0 || item.value === filter).map((item) => (
           <TabsTrigger key={item.value} value={item.value}>
-            {item.label}
+            {dryRun ? (item.dryRunLabel ?? item.label) : item.label}
             <span className="ml-1.5 text-xs text-black/50 tabular-nums">
               {formatCount(item.value === "all" ? counts.total : counts[item.value])}
             </span>
@@ -138,10 +153,11 @@ export function ImportResultsTable({
                   <TableCell className="pl-5 tabular-nums">{row.row ?? "—"}</TableCell>
                   <TableCell>
                     <span className="font-mono text-sm">{row.bin ?? "—"}</span>
-                    {row.name ? <p className="text-xs text-black/60">{row.name}</p> : null}
                   </TableCell>
                   <TableCell>
-                    <Badge tone={ROW_KIND[row.kind].tone}>{ROW_KIND[row.kind].label}</Badge>
+                    <Badge tone={ROW_KIND[row.kind].tone}>
+                      {dryRun ? ROW_KIND[row.kind].dryRunLabel : ROW_KIND[row.kind].label}
+                    </Badge>
                   </TableCell>
                   <TableCell className={`whitespace-normal ${withDrafts ? "" : "pr-5"}`}>
                     {row.errors.length === 0 && row.warnings.length === 0 ? (

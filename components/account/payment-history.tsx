@@ -6,7 +6,7 @@ import { DownloadIcon, FilterIcon } from "lucide-react";
 import { downloadDonorFile, failureText, useDonorResource } from "@/components/account/donor-api";
 import { type CauseOption, type HistoryPage, formatters } from "@/components/account/types";
 import { Card, Field, Notice, PrimaryButton, SecondaryButton, SelectInput, TextInput } from "@/components/account/ui";
-import { type HistoryFilters, type HistoryType, HISTORY_TYPES, historyQuery } from "@/lib/account/query";
+import { GENERAL_CAUSE_ID, type HistoryFilters, type HistoryType, HISTORY_TYPES, historyQuery } from "@/lib/account/query";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
@@ -94,7 +94,8 @@ export function PaymentHistory({ t, causes, onSessionEnded }: { t: Strings; caus
           {(id) => (
             <SelectInput id={id} value={draft.causeId} onChange={(e) => setDraft({ ...draft, causeId: e.target.value })}>
               <option value="">{h.allCauses}</option>
-              {causes.map((cause) => (
+              <option value={GENERAL_CAUSE_ID}>{h.generalFund}</option>
+              {causes.filter((cause) => cause.id !== GENERAL_CAUSE_ID).map((cause) => (
                 <option key={cause.id} value={cause.id} lang={cause.lang} dir={cause.dir}>
                   {cause.title}
                 </option>
@@ -133,6 +134,7 @@ export function PaymentHistory({ t, causes, onSessionEnded }: { t: Strings; caus
 
       <div className="mt-4 space-y-3" aria-live="polite">
         {problem ? <Notice tone="error">{problem}</Notice> : null}
+        {applied.causeId ? <p className="text-xs text-muted-ink">{h.cardNote}</p> : null}
         {downloadError ? <Notice tone="error">{downloadError}</Notice> : null}
         {failure && failure.status !== 401 ? (
           <Notice tone="error">

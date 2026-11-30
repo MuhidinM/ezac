@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api/errors";
 import { gatewayRequest } from "@/lib/api/gateway";
 import { hijriYear } from "@/lib/account/query";
-import { readAllocation } from "@/lib/account/allocation";
+import { type Allocation, readAllocation } from "@/lib/account/allocation";
 import { withDonorAccess } from "@/lib/auth/donor-session";
 
 /**
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const year = hijriYear(raw);
   return withDonorAccess(async (accessToken) => {
     if (raw && year === null) throw new ApiError("Choose a year from the list.", 400, [], null, "INVALID_REQUEST");
-    const data = await gatewayRequest<unknown>(
+    const data = await gatewayRequest<Allocation>(
       `/api/payments/v1/me/allocation${year === null ? "" : `?year=${year}`}`,
       { accessToken, label: "donor/allocation" },
     );

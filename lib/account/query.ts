@@ -14,6 +14,13 @@ export function isPublicId(value: unknown): value is string {
 /** A cause id as zakat-engine issues them (UUIDs, slugs, "general"). */
 const CAUSE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+/**
+ * The cause id of payments made without a cause (answers 5.3). The match is
+ * exact and case-sensitive, so it is sent in lower case. Any cause filter,
+ * this one included, leaves card donations out.
+ */
+export const GENERAL_CAUSE_ID = "general";
+
 /** YYYY-MM-DD that is a real calendar date. */
 export function isIsoDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -84,21 +91,32 @@ export function filtersFromSearch(search: URLSearchParams): HistoryFilters {
   };
 }
 
-/** Hijri years the statement and allocation endpoints accept here. */
+/** The oldest Hijri year the statement and allocation endpoints accept (answers 5.4). */
 const MIN_HIJRI_YEAR = 1400;
+/** A sanity bound for reading years; the real upper limit is the current year. */
 const MAX_HIJRI_YEAR = 1600;
 
-/** A Hijri year from a query value, or null when absent or out of range. */
-export function hijriYear(value: string | null | undefined): number | null {
+function yearIn(value: string | null | undefined, max: number): number | null {
   if (!value || !/^\d{4}$/.test(value)) return null;
   const year = Number(value);
-  return year >= MIN_HIJRI_YEAR && year <= MAX_HIJRI_YEAR ? year : null;
+  return year >= MIN_HIJRI_YEAR && year <= max ? year : null;
+}
+
+/**
+ * A Hijri year from a query value, or null when absent or out of range: 1400
+ * AH up to the current year (answers 5.4). One year of slack covers a server
+ * whose year turned a day before ours; it still has the final say.
+ */
+export function hijriYear(value: string | null | undefined, now: Date = new Date()): number | null {
+  const current = currentHijriYear(now);
+  return yearIn(value, current === null ? MAX_HIJRI_YEAR : current + 1);
 }
 
 /** "1448 AH" -> 1448; null when the label has no year. */
 export function hijriYearFromLabel(label: string | null | undefined): number | null {
   const match = label ? /(\d{4})/.exec(label) : null;
-  return match ? hijriYear(match[1]) : null;
+  // The service's own period: trusted up to the sanity bound.
+  return match ? yearIn(match[1], MAX_HIJRI_YEAR) : null;
 }
 
 /**
@@ -114,7 +132,7 @@ export function currentHijriYear(now: Date = new Date()): number | null {
     })
       .formatToParts(now)
       .find((item) => item.type === "year");
-    return hijriYear(part?.value.replace(/\D/g, ""));
+    return yearIn(part?.value.replace(/\D/g, ""), MAX_HIJRI_YEAR);
   } catch {
     return null;
   }

@@ -145,7 +145,8 @@ const account = {
       cancelled: "Cancelled",
       expired: "Expired",
     },
-    generalFund: "General fund",
+    generalFund: "General Zakat fund",
+    cardNote: "Card donations are not linked to a cause, so a cause filter leaves them out.",
     download: "Download",
     downloadTitle: "Download certificate {id} (PDF)",
     none: "—",
@@ -168,6 +169,11 @@ const account = {
     byFund: "By fund",
     byRegion: "By region",
     byTrack: "By programme",
+    period: "{label}: {from} to {to}",
+    householdsCount: "{count} households",
+    funds: { ZAKAT: "Zakat", WAQF: "Waqf" },
+    tracks: { ECONOMIC_EMPOWERMENT: "Economic empowerment", DIRECT_ASSISTANCE: "Direct assistance" },
+    unknownRegion: "Region not recorded",
     empty: "No payouts recorded for this year yet.",
   },
 
@@ -184,7 +190,9 @@ const account = {
     title: "Add an earlier payment",
     intro: "Paid in the EZAC app without signing in? Add that payment to your account here.",
     help:
-      "You need two things from the app where you paid: the payment number, which starts with zp_, and the payment's private key. The app keeps both on the phone you paid with.",
+      "Find the claim code on the payment receipt in the EZAC app, on the phone you paid with. Paste it into either box and we fill in the payment number (it starts with zp_) and the payment key for you, or type the two separately.",
+    coopAccount:
+      "Paid as a guest from a Coop bank account? Those payments appear in your history by themselves once you have made one payment while signed in, from the same Coop account. You don't need to add them here.",
     paymentId: "Payment number",
     paymentIdPlaceholder: "zp_…",
     paymentToken: "Payment key",
