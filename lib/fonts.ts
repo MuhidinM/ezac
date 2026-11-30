@@ -34,11 +34,12 @@ const geistMono = Geist_Mono({
 });
 
 /*
- * Amharic (Ethiopic script) and Arabic. The Latin fonts above have no glyphs
- * for them, so globals.css lists these as fallbacks in every font stack: the
+ * Amharic and Tigrinya (both Ethiopic script; Noto Sans/Serif Ethiopic cover
+ * the whole Ethiopic block, Tigrinya's extra syllables included) and Arabic.
+ * The Latin fonts above have no glyphs for them, so globals.css lists these as fallbacks in every font stack: the
  * browser switches per character, and only downloads a file when the page
  * actually contains that script (each file has a unicode-range). Afaan Oromoo
- * is written in Latin script and needs nothing extra. Not preloaded: most
+ * and Somali are written in Latin script and need nothing extra. Not preloaded: most
  * pages never need them.
  */
 const notoSansEthiopic = Noto_Sans_Ethiopic({

@@ -8,7 +8,7 @@ import { format } from "@/lib/i18n/messages";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/structured-data";
-import { foreignLang, imageSources, mediaSrc } from "@/lib/zakat/content";
+import { foreignText, imageSources, mediaSrc } from "@/lib/zakat/content";
 import { formatDate, getStory } from "@/lib/zakat/impact";
 
 export const revalidate = 300;
@@ -51,7 +51,7 @@ export default async function ImpactStoryPage({ params }: PageProps<"/[lang]/tra
   if (!story) notFound();
   const image = imageSources(story.imageUrl, story.imageVariants);
   const imageAlt = story.imageAltText || format(transparency.stories.imageAlt, { title: story.title });
-  const textLang = foreignLang(story.lang, locale);
+  const textAttrs = foreignText(story.lang, locale);
   const categories: Record<string, string> = transparency.categories;
   const published = formatDate(story.publishedAt, locale, "long");
   const path = storyPath(story.id);
@@ -61,7 +61,7 @@ export default async function ImpactStoryPage({ params }: PageProps<"/[lang]/tra
       eyebrow={[categories[story.category] ?? story.category, story.region].filter(Boolean).join(" · ")}
       title={story.title}
       intro={story.summary}
-      lang={textLang}
+      {...textAttrs}
     >
       <Section>
         <article className="mx-auto max-w-3xl space-y-8">
@@ -79,7 +79,7 @@ export default async function ImpactStoryPage({ params }: PageProps<"/[lang]/tra
             />
           ) : null}
           {/* Plain text from the admin; line breaks kept, never rendered as HTML. */}
-          <p lang={textLang} className="text-base leading-relaxed whitespace-pre-line text-[#3d3d3d] sm:text-lg">
+          <p {...textAttrs} className="text-base leading-relaxed whitespace-pre-line text-[#3d3d3d] sm:text-lg">
             {story.body}
           </p>
           {published ? (
@@ -105,7 +105,7 @@ export default async function ImpactStoryPage({ params }: PageProps<"/[lang]/tra
             image: image?.src,
             datePublished: story.publishedAt,
             dateModified: story.updatedAt,
-            inLanguage: textLang,
+            inLanguage: textAttrs.lang,
           }),
           breadcrumbJsonLd(locale, [
             { name: transparency.breadcrumbs.home, path: "/" },

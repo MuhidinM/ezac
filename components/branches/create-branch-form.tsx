@@ -19,6 +19,7 @@ import { apiClient } from "@/lib/api/client";
 import { ApiError, errorMessage, fieldErrorMap } from "@/lib/api/errors";
 import { idempotencyHeader, newIdempotencyKey } from "@/lib/api/idempotency";
 import type { BranchCreateResponse, CreateBranchBody } from "@/lib/api/types";
+import { branchCodeProblem, maskBranchCode, suggestBranchCode } from "@/lib/branches/branch-code";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/regions";
 import { isValidEthiopianPhone, normalizePhoneToE164 } from "@/lib/registration/phone";
 
@@ -30,6 +31,7 @@ type Props = {
 
 const EMPTY = {
   name: "",
+  code: "",
   region: "",
   zone: "",
   woreda: "",
@@ -64,6 +66,11 @@ export function CreateBranchDialog({ open, onOpenChange, onCreated }: Props) {
     setError(null);
     setFieldErrors({});
 
+    const codeProblem = branchCodeProblem(form.code);
+    if (codeProblem) {
+      setFieldErrors({ code: codeProblem });
+      return;
+    }
     // The phone becomes the officer's login, so refuse anything that isn't a mobile number.
     if (!isValidEthiopianPhone(form.branchPhone.trim())) {
       setFieldErrors({ branchPhone: "Enter an Ethiopian mobile number, e.g. +251911223344." });
@@ -73,6 +80,7 @@ export function CreateBranchDialog({ open, onOpenChange, onCreated }: Props) {
 
     const body: CreateBranchBody = {
       name: form.name.trim(),
+      code: form.code.trim().toUpperCase(),
       region: form.region.trim(),
       zone: form.zone.trim(),
       woreda: form.woreda.trim(),
@@ -113,8 +121,35 @@ export function CreateBranchDialog({ open, onOpenChange, onCreated }: Props) {
           {error ? <InlineAlert>{error}</InlineAlert> : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Branch name" htmlFor="b-name" required error={fieldErrors.name} className="sm:col-span-2">
-              <Input id="b-name" value={form.name} onChange={(e) => set("name", e.target.value)} required />
+            <FormField label="Branch name" htmlFor="b-name" required error={fieldErrors.name}>
+              <Input
+                id="b-name"
+                value={form.name}
+                onChange={(e) => set("name", e.target.value)}
+                onBlur={() => {
+                  // Offer the first letters of the name; the admin can change it.
+                  if (!form.code) set("code", suggestBranchCode(form.name));
+                }}
+                required
+              />
+            </FormField>
+            <FormField
+              label="Branch code"
+              htmlFor="b-code"
+              required
+              hint="2-4 letters, unique. New household codes start with it, e.g. EZW-ADA-4K7MU."
+              error={fieldErrors.code}
+            >
+              <Input
+                id="b-code"
+                value={form.code}
+                onChange={(e) => set("code", maskBranchCode(e.target.value))}
+                placeholder="ADA"
+                autoComplete="off"
+                maxLength={4}
+                className="font-mono uppercase"
+                required
+              />
             </FormField>
             <FormField label="Region" htmlFor="b-region" required error={fieldErrors.region}>
               <NativeSelect id="b-region" value={form.region} onChange={(e) => set("region", e.target.value)} required>

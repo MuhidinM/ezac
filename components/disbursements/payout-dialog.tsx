@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { CircleAlert, Clock, Users } from "lucide-react";
 
+import { TrackBadge } from "@/components/backoffice/status-badges";
 import { FormField } from "@/components/dashboard/form-field";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { DetailList } from "@/components/dashboard/panel";
@@ -21,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PoolEntry } from "@/lib/api/backoffice-types";
-import { apiClient } from "@/lib/api/client";
+import { apiClient, apiClientWithWarnings } from "@/lib/api/client";
 import { ApiError, fieldErrorMap } from "@/lib/api/errors";
 import { newIdempotencyKey } from "@/lib/api/idempotency";
 import { useResource } from "@/lib/api/use-resource";
@@ -44,6 +45,7 @@ import {
   timeLeftText,
   withStop,
 } from "@/lib/zakat/disbursements";
+import { splitWarningText } from "@/lib/zakat/track";
 import { cn } from "@/lib/utils";
 
 const API = "/bff/payments-admin/disbursements";
@@ -291,6 +293,8 @@ export function PayoutDialog({
   const [error, setError] = useState<{ text: string; existingId: string | null } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [working, setWorking] = useState<"prepare" | "cancel" | null>(null);
+  // TRACK_SPLIT_OFF_TARGET on prepare (basis: this month's paid amount with this payout). Never blocking.
+  const [splitWarning, setSplitWarning] = useState<string | null>(null);
   const now = useServerNow(30_000, payout?.serverTime);
   const mode = usePaymentMode();
 
@@ -316,11 +320,12 @@ export function PayoutDialog({
       };
       const signature = JSON.stringify(body);
       if (!attempt.current || attempt.current.body !== signature) attempt.current = { body: signature, key: newIdempotencyKey() };
-      const next = await apiClient<Disbursement>(API, {
+      const { data: next, warnings } = await apiClientWithWarnings<Disbursement>(API, {
         method: "POST",
         body: JSON.stringify({ ...body, idempotencyKey: attempt.current.key }),
       });
       attempt.current = null;
+      setSplitWarning(splitWarningText(warnings));
       setPayout(next);
       onFinished(next);
     } catch (prepareError) {
@@ -401,6 +406,7 @@ export function PayoutDialog({
                 { label: "Account", value: <span className="font-mono">{entry.bankAccount?.accountNumber}</span> },
                 { label: "Account holder", value: entry.bankAccount?.accountHolderName },
                 { label: "Branch", value: entry.branchName },
+                { label: "Track", value: <TrackBadge track={entry.track} /> },
                 {
                   label: "Paid from",
                   value: (
@@ -466,6 +472,11 @@ export function PayoutDialog({
             <InlineAlert tone="info" title="Waiting for another admin to confirm">
               Nothing has been paid. Another admin confirms it on the Payouts page; you can&apos;t confirm a payout you prepared.
             </InlineAlert>
+            {splitWarning ? (
+              <InlineAlert tone="warning" title="The 30/70 split is off target">
+                {splitWarning}
+              </InlineAlert>
+            ) : null}
             <AccountWarnings payout={payout} now={now} />
             <PayoutReview payout={payout} registeredName={registeredName} />
             <DialogFooter>

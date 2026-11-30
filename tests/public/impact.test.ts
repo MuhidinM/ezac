@@ -18,6 +18,7 @@ const {
   getImpactReports,
   getScoringBands,
   getStories,
+  getStory,
   householdFigures,
   needBands,
   readPublicAnswer,
@@ -92,7 +93,7 @@ describe("list pages", () => {
   });
 });
 
-describe("Amharic content", () => {
+describe("content languages", () => {
   afterEach(() => vi.restoreAllMocks());
 
   const urlOf = async (load: () => Promise<unknown>) => {
@@ -110,9 +111,13 @@ describe("Amharic content", () => {
     expect(await urlOf(() => getImpactRegions("am"))).toMatch(/\/impact\/regions\?lang=am$/);
   });
 
-  it("reads English for the other languages", async () => {
-    expect(await urlOf(() => getCause("12", "om"))).toMatch(/\/causes\/12$/);
-    expect(await urlOf(() => getImpactRegions("ar"))).toMatch(/\/impact\/regions$/);
+  it("asks for every page language but English", async () => {
+    expect(await urlOf(() => getCause("12", "om"))).toMatch(/\/causes\/12\?lang=om$/);
+    expect(await urlOf(() => getCauses({ page: 1, limit: 6, locale: "so" }))).toMatch(/limit=6&lang=so$/);
+    expect(await urlOf(() => getStory("7", "ar"))).toMatch(/\/impact\/stories\/7\?lang=ar$/);
+    expect(await urlOf(() => getImpactRegions("ti"))).toMatch(/\/impact\/regions\?lang=ti$/);
+    expect(await urlOf(() => getCause("12", "en"))).toMatch(/\/causes\/12$/);
+    expect(await urlOf(() => getImpactRegions())).toMatch(/\/impact\/regions$/);
   });
 });
 

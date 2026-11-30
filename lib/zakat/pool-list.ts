@@ -1,5 +1,9 @@
 import type { DuplicateStatus, PoolEntry, PoolStatus } from "@/lib/api/backoffice-types";
 import type { VerificationStatus } from "@/lib/api/types";
+import { capitalRangeProblem, EE_FILTER_DEFAULTS } from "@/lib/backoffice/list-filters";
+
+/** The EE filters (RR 25.3), as a tuple so POOL_FILTERS keeps its literal keys. */
+const EE_FILTER_KEYS_TUPLE = ["eeInterested", "eeReadiness", "eeActivityType", "eePreferredMode", "eeCapitalMin", "eeCapitalMax"] as const;
 
 /**
  * The disbursement pool list's state (kept in the URL by useListState) and
@@ -16,6 +20,7 @@ export const POOL_FILTERS = [
   "scoreMax",
   "approvedFrom",
   "approvedTo",
+  ...EE_FILTER_KEYS_TUPLE,
 ] as const;
 
 /**
@@ -42,15 +47,20 @@ export const POOL_LIST_DEFAULTS = {
   scoreMax: "",
   approvedFrom: "",
   approvedTo: "",
+  ...EE_FILTER_DEFAULTS,
   page: 1,
 };
 
 export type PoolListState = typeof POOL_LIST_DEFAULTS;
 
-export type PoolFilterErrors = { score?: string; approved?: string };
+export type PoolFilterErrors = { score?: string; approved?: string; capital?: string };
 
 /** Checked here so a bad range never reaches the server, which answers with a raw validation message. */
-export function poolFilterErrors(state: Pick<PoolListState, "scoreMin" | "scoreMax" | "approvedFrom" | "approvedTo">, scoreMax: number) {
+export function poolFilterErrors(
+  state: Pick<PoolListState, "scoreMin" | "scoreMax" | "approvedFrom" | "approvedTo"> &
+    Partial<Pick<PoolListState, "eeCapitalMin" | "eeCapitalMax">>,
+  scoreMax: number,
+) {
   const errors: PoolFilterErrors = {};
   const scores = [state.scoreMin, state.scoreMax].map((value) => (value.trim() === "" ? null : Number(value)));
   const [min, max] = scores;
@@ -62,6 +72,8 @@ export function poolFilterErrors(state: Pick<PoolListState, "scoreMin" | "scoreM
   if (state.approvedFrom && state.approvedTo && state.approvedFrom > state.approvedTo) {
     errors.approved = "The start date can't be after the end date. The date filter isn't applied until you fix it.";
   }
+  const capital = capitalRangeProblem(state.eeCapitalMin ?? "", state.eeCapitalMax ?? "");
+  if (capital) errors.capital = capital;
   return errors;
 }
 
@@ -78,6 +90,7 @@ export function poolQuery(state: PoolListState, scoreMax: number, pageSize: numb
     if (!value) continue;
     if (errors.score && (key === "scoreMin" || key === "scoreMax")) continue;
     if (errors.approved && (key === "approvedFrom" || key === "approvedTo")) continue;
+    if (errors.capital && (key === "eeCapitalMin" || key === "eeCapitalMax")) continue;
     params.set(key, value);
   }
   const known = POOL_SORTS.some((item) => item.value === state.sort);

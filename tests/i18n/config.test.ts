@@ -11,11 +11,11 @@ import {
 } from "@/lib/i18n/config";
 
 describe("isLocale", () => {
-  it.each(["en", "am", "om", "ar"])("accepts %s", (value) => {
+  it.each(["en", "am", "om", "so", "ar", "ti"])("accepts %s", (value) => {
     expect(isLocale(value)).toBe(true);
   });
 
-  it.each(["", "EN", "fr", "en-US", "amharic", "toString"])("rejects %j", (value) => {
+  it.each(["", "EN", "fr", "en-US", "amharic", "somali", "tir", "toString"])("rejects %j", (value) => {
     expect(isLocale(value)).toBe(false);
   });
 
@@ -36,6 +36,8 @@ describe("splitLocale", () => {
     ["/am/about", { locale: "am", path: "/about" }],
     ["/en/about/team", { locale: "en", path: "/about/team" }],
     ["/ar", { locale: "ar", path: "/" }],
+    ["/so/zakat/calculator", { locale: "so", path: "/zakat/calculator" }],
+    ["/ti", { locale: "ti", path: "/" }],
     ["/om?x=1", { locale: "om", path: "/?x=1" }],
     ["/am#faq", { locale: "am", path: "/#faq" }],
     ["/about", { locale: null, path: "/about" }],
@@ -81,6 +83,8 @@ describe("localizedPath", () => {
     expect(localizedPath("am", "/about")).toBe("/am/about");
     expect(localizedPath("om", "/about/team")).toBe("/om/about/team");
     expect(localizedPath("ar", "/")).toBe("/ar");
+    expect(localizedPath("so", "/about")).toBe("/so/about");
+    expect(localizedPath("ti", "/")).toBe("/ti");
   });
 
   it("replaces a locale the path already has", () => {

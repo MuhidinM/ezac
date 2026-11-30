@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, Suspense, useState } from "react";
 import { CircleAlert, Pencil, RefreshCw, Save, UserRound, Users, X } from "lucide-react";
 
+import { TrackBadge } from "@/components/backoffice/status-badges";
 import { StatTile } from "@/components/charts/stat-tile";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
@@ -319,15 +320,16 @@ function Disbursements() {
               <TableHead className="pl-5">Household</TableHead>
               <TableHead>Bank</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Track</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="pr-5">Prepared</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {payouts.isLoading && rows.length === 0 ? (
-              <TableSkeletonRows colSpan={5} />
+              <TableSkeletonRows colSpan={6} />
             ) : rows.length === 0 ? (
-              <TableMessageRow colSpan={5}>
+              <TableMessageRow colSpan={6}>
                 {needsAction
                   ? "Nothing needs action."
                   : filtered
@@ -361,6 +363,10 @@ function Disbursements() {
                     <TableCell className="text-right tabular-nums">
                       {formatEtb(payout.amountEtb)}
                       {payout.fund ? <span className="block text-xs text-black/60">{fundLabel(payout.fund)} fund</span> : null}
+                    </TableCell>
+                    <TableCell>
+                      {/* Payouts from before the track existed have none: shown as a dash, not guessed. */}
+                      {payout.track ? <TrackBadge track={payout.track} /> : <span className="text-sm text-black/60">—</span>}
                     </TableCell>
                     <TableCell>
                       <span className="flex flex-wrap items-center gap-1.5">
@@ -667,6 +673,7 @@ function PayoutSheet({
                   columns={2}
                   items={[
                     { label: "Fund", value: payout.fund ? `${fundLabel(payout.fund)} fund` : null },
+                    { label: "Track", value: payout.track ? <TrackBadge track={payout.track} /> : null },
                     { label: "Payment method", value: RAIL_LABEL[payout.rail] ?? payout.rail },
                     { label: "Name check", value: nameCheckOf(payout).label },
                     { label: "Bank request number", value: payout.messageId ? <span className="font-mono">{payout.messageId}</span> : null },

@@ -3,17 +3,21 @@
 import { type FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Landmark, RefreshCw, SlidersHorizontal, UserPlus, X } from "lucide-react";
+import { Download, Landmark, RefreshCw, SlidersHorizontal, Sprout, UserPlus, X } from "lucide-react";
 
+import { downloadName, exportError, saveBlob, truncationNote } from "@/components/assessment/csv-export";
+import { EeInterestReadinessFields } from "@/components/backoffice/ee-filter-fields";
 import {
   AssessmentStatusBadge,
   DuplicateBadge,
+  EeReadinessBadge,
   LifecycleBadge,
   PoolStatusBadge,
   RiskBadge,
   ScoreMeter,
   WhitelistBadge,
 } from "@/components/backoffice/status-badges";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
 import { VerificationStatusBadge } from "@/components/beneficiary/verification-status-badge";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
 import { FormField } from "@/components/dashboard/form-field";
@@ -34,13 +38,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { BranchListItem, PaginatedItems } from "@/lib/api/types";
+import { apiClient } from "@/lib/api/client";
+import type { BeneficiaryDetail, BranchListItem, PaginatedItems } from "@/lib/api/types";
 import type { HouseholdListItem } from "@/lib/beneficiary/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
-import { scoreRangeProblem } from "@/lib/backoffice/list-filters";
+import {
+  applyEeFilters,
+  EE_CANDIDATES,
+  HOUSEHOLD_EE_FILTER_ALLOWED,
+  HOUSEHOLD_EE_FILTER_DEFAULTS,
+  HOUSEHOLD_EE_FILTER_KEYS,
+  scoreRangeProblem,
+} from "@/lib/backoffice/list-filters";
 import { ASNAF } from "@/lib/backoffice/options";
 import { useScoreMax } from "@/lib/backoffice/score-max";
+import { codeLookupMessage, looksLikeCode, normalizeCode } from "@/lib/beneficiary/code";
 import { formatBeneficiaryCategory, formatDateTime } from "@/lib/beneficiary/format";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/regions";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -64,6 +77,8 @@ const DEFAULTS = {
   branchId: "",
   region: "",
   whitelistEffect: "",
+  // The households list takes only these two EE filters (answer 7.9).
+  ...HOUSEHOLD_EE_FILTER_DEFAULTS,
   page: 1,
 };
 
@@ -77,7 +92,8 @@ const ALLOWED = {
   verificationStatus: ["", "pending", "verified", "rejected"],
   beneficiaryType: ["", "individual", "institution"],
   whitelistEffect: ["", "any", "FAST_TRACK", "PRIORITY", "none"],
-} as const;
+  ...HOUSEHOLD_EE_FILTER_ALLOWED,
+};
 
 const ADVANCED_KEYS = [
   "assessmentStatus",
@@ -90,14 +106,18 @@ const ADVANCED_KEYS = [
   "branchId",
   "region",
   "whitelistEffect",
+  ...HOUSEHOLD_EE_FILTER_KEYS,
 ] as const satisfies readonly (keyof Filters)[];
 
-function toQuery(filters: Filters) {
-  const params = new URLSearchParams({ page: String(filters.page), limit: String(PAGE_SIZE) });
+const EE_KEYS = new Set<string>(HOUSEHOLD_EE_FILTER_KEYS);
+
+/** The filters as query parameters, shared by the list and the CSV export (which takes no paging). */
+function filterParams(filters: Filters) {
+  const params = new URLSearchParams();
   // A reversed score range can't match anything: leave it out until it's fixed.
   const scoreOk = !scoreRangeProblem(filters.minScore, filters.maxScore);
   for (const [key, value] of Object.entries(filters)) {
-    if (!value || key === "page" || key === "assessed" || key === "whitelistEffect") continue;
+    if (!value || key === "page" || key === "assessed" || key === "whitelistEffect" || EE_KEYS.has(key)) continue;
     if ((key === "minScore" || key === "maxScore") && !scoreOk) continue;
     params.set(key, String(value));
   }
@@ -105,6 +125,13 @@ function toQuery(filters: Filters) {
   if (filters.whitelistEffect === "any") params.set("whitelisted", "true");
   else if (filters.whitelistEffect === "none") params.set("whitelisted", "false");
   else if (filters.whitelistEffect) params.set("whitelistEffect", filters.whitelistEffect);
+  return applyEeFilters(params, filters);
+}
+
+function toQuery(filters: Filters) {
+  const params = filterParams(filters);
+  params.set("page", String(filters.page));
+  params.set("limit", String(PAGE_SIZE));
   return params.toString();
 }
 
@@ -140,6 +167,8 @@ function Beneficiaries() {
   const activeAdvanced = ADVANCED_KEYS.filter((key) => filters[key]).length;
   const [showAdvanced, setShowAdvanced] = useState(activeAdvanced > 0);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  const [findingCode, setFindingCode] = useState(false);
 
   useEffect(() => {
     if (consumeRegistrationSuccessFlag()) {
@@ -160,6 +189,36 @@ function Beneficiaries() {
   const scoreMax = useScoreMax(showAdvanced);
   const scoreProblem = scoreRangeProblem(draftScore.min, draftScore.max, scoreMax);
 
+  // ADMIN exports every branch, BRANCH its own (RR: beneficiaries/export).
+  const canExport = isAdmin || (session?.isBranch ?? false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState<unknown>(null);
+  const [exportNote, setExportNote] = useState<{ query: string; text: string } | null>(null);
+  const filterQuery = filterParams(filters).toString();
+
+  /**
+   * The whole filtered list as CSV (at most 10,000 rows), through the BFF.
+   * `extra` adds filters first (Export EE candidates), so the list shows what was exported.
+   */
+  async function exportCsv(extra: Partial<Filters> = {}) {
+    const query = filterParams({ ...filters, ...extra }).toString();
+    if (Object.keys(extra).length) setFilters(extra);
+    setIsExporting(true);
+    setExportProblem(null);
+    setExportNote(null);
+    try {
+      const response = await fetch(`/bff/backoffice/beneficiaries/export${query ? `?${query}` : ""}`, { cache: "no-store" });
+      if (!response.ok) throw await exportError(response, "Couldn't export the list. Try again.");
+      saveBlob(await response.blob(), downloadName(response.headers.get("Content-Disposition"), "beneficiaries.csv"));
+      const note = truncationNote(response.headers, "households");
+      setExportNote(note ? { query, text: note } : null);
+    } catch (problem) {
+      setExportProblem(problem);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters({ [key]: value } as Partial<Filters>);
   }
@@ -169,8 +228,25 @@ function Beneficiaries() {
     setFilters({ minScore: draftScore.min.trim(), maxScore: draftScore.max.trim() });
   }
 
-  function onSearch(event: FormEvent<HTMLFormElement>) {
+  async function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setCodeProblem(null);
+    // A household code, in any form, opens that household.
+    const term = draftSearch.trim();
+    if (looksLikeCode(term)) {
+      setFindingCode(true);
+      try {
+        const found = await apiClient<BeneficiaryDetail>(
+          `/bff/backoffice/beneficiaries/by-bin/${encodeURIComponent(normalizeCode(term))}`,
+        );
+        router.push(`/dashboard/beneficiary/${found.id}`);
+      } catch (lookupError) {
+        setCodeProblem(codeLookupMessage(lookupError, term));
+      } finally {
+        setFindingCode(false);
+      }
+      return;
+    }
     // Phones are stored as +251…, so a local 09… number finds nothing as typed.
     const valid = !scoreRangeProblem(draftScore.min, draftScore.max, scoreMax);
     setFilters({
@@ -189,6 +265,29 @@ function Beneficiaries() {
         description="Registered applicants with their lifecycle stage, latest means-test score and need level."
         actions={
           <>
+            {canExport ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => void exportCsv()}
+                  loading={isExporting}
+                  loadingText="Exporting…"
+                  disabled={!data || data.pagination.totalItems === 0}
+                >
+                  <Download />
+                  Export CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void exportCsv(EE_CANDIDATES)}
+                  disabled={isExporting}
+                  title="Shows and exports the households interested in economic empowerment, with the other filters"
+                >
+                  <Sprout />
+                  Export EE candidates
+                </Button>
+              </>
+            ) : null}
             <Button variant="outline" onClick={reload} disabled={isLoading}>
               <RefreshCw />
               Refresh
@@ -204,6 +303,8 @@ function Beneficiaries() {
       />
 
       {successMessage ? <InlineAlert tone="success">{successMessage}</InlineAlert> : null}
+      <ErrorAlert error={exportProblem} onRetry={() => void exportCsv()} title="Couldn't export the list" />
+      {exportNote && exportNote.query === filterQuery ? <InlineAlert tone="warning">{exportNote.text}</InlineAlert> : null}
 
       <Panel flush>
         <form role="search" onSubmit={onSearch} className="space-y-3 border-b border-black/[0.06] px-5 py-3">
@@ -212,8 +313,11 @@ function Beneficiaries() {
               label="Search beneficiaries"
               wrapperClassName="min-w-60 flex-[2]"
               value={draftSearch}
-              onChange={(event) => setDraftSearch(event.target.value)}
-              placeholder="Search name, phone or bank account number"
+              onChange={(event) => {
+                setDraftSearch(event.target.value);
+                setCodeProblem(null);
+              }}
+              placeholder="Search name, phone, bank account or household code"
             />
             <div className="min-w-44 flex-1">
               <NativeSelect
@@ -243,7 +347,7 @@ function Beneficiaries() {
                 <option value="LOW">Low need</option>
               </NativeSelect>
             </div>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" loading={findingCode} loadingText="Finding…">
               Search
             </Button>
             <Button
@@ -267,6 +371,7 @@ function Beneficiaries() {
                 variant="ghost"
                 onClick={() => {
                   setDraftSearch("");
+                  setCodeProblem(null);
                   setDraftScore({ min: "", max: "" });
                   reset();
                 }}
@@ -276,6 +381,8 @@ function Beneficiaries() {
               </Button>
             ) : null}
           </div>
+
+          {codeProblem ? <InlineAlert tone="warning">{codeProblem}</InlineAlert> : null}
 
           {showAdvanced ? (
             <div id="beneficiary-filters" className="grid gap-3 rounded-lg bg-black/[0.02] p-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -424,6 +531,7 @@ function Beneficiaries() {
                   </NativeSelect>
                 </FormField>
               ) : null}
+              <EeInterestReadinessFields idPrefix="f" value={filters} onChange={(changes) => setFilters(changes)} />
             </div>
           ) : null}
         </form>
@@ -478,6 +586,11 @@ function Beneficiaries() {
                         </span>
                       ) : null}
                     </div>
+                    {item.bin ? (
+                      <div>
+                        <HouseholdCode code={item.bin} />
+                      </div>
+                    ) : null}
                     <p className="text-xs text-black/60 tabular-nums">
                       {item.phone ?? "—"}
                       <span className="capitalize"> · {item.beneficiaryType}</span>
@@ -500,7 +613,10 @@ function Beneficiaries() {
                     <RiskBadge risk={item.riskCategory} />
                   </TableCell>
                   <TableCell>
-                    <AssessmentStatusBadge status={item.assessmentStatus} />
+                    <div className="flex flex-col items-start gap-1">
+                      <AssessmentStatusBadge status={item.assessmentStatus} />
+                      <EeReadinessBadge readiness={item.eeReadiness} />
+                    </div>
                     {item.lastAssessedAt ? (
                       <p className="mt-1 text-xs text-black/60">
                         {formatDateTime(item.lastAssessedAt)}

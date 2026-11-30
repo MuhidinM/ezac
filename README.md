@@ -42,6 +42,7 @@ set in the process environment wins over the files. See `.env.example` for a tem
 | `API_BASE_URL` | **Required** in production | Server, at runtime | The gateway's address, e.g. `https://gateway.example`. With no value the app logs a startup error and every gateway call fails. The build does not need it. |
 | `NODE_EXTRA_CA_CERTS` | While the gateway uses the UAT self-signed certificate | Node, at process start only | Path to that certificate, e.g. `/var/www/ezac/certs/uat-ezac.pem`. Node reads it before Next loads `.env` files, so on the server `ecosystem.config.cjs` passes it on from the deploy shell or `.env.production`. Remove it once the gateway has a certificate from a public CA. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | Build (copied into the browser code) | Google Maps key for the impact map on the home page. Without it the map shows a placeholder. Restrict the key to the site's domain in Google Cloud. |
+| `NEXT_PUBLIC_IDLE_MINUTES` | Optional | Build (copied into the browser code) | Minutes without input before the staff portal signs the user out (after a one-minute warning). Default 15; values above 45 are cut to 45 so the portal signs out, saving open forms, before the backend's 60-minute staff idle limit ends the session. |
 | `SITE_URL` | Recommended in production | Build and runtime | The exact public origin users open (scheme, host and port), e.g. `https://ezac.gov.et`. Used for absolute URLs in page metadata, `robots.txt`, `sitemap.xml` and `llms.txt` (without it they use `https://ezaac.com`), and by the cross-site check on `/bff` writes: when nginx rewrites `Host`, this is the only origin allowed to save, so `www`, IP and `http://` addresses must redirect to it. Set it before the build: static pages read it then. |
 | `GIT_SHA` | Optional | Runtime | Release id shown in error and CSP log lines. The deploy workflow passes the commit to `deploy.sh`; pm2 falls back to the checked-out commit. |
 | `ALLOW_INSECURE_AUTH_COOKIES` | Only for a plain-HTTP test host | Runtime | `true` lets sign-in cookies work without HTTPS. Never set it in production. |
@@ -82,19 +83,48 @@ set in the process environment wins over the files. See `.env.example` for a tem
 ## SEO and languages
 
 - **Languages**: the public site is in English (default, plain URLs like `/about`), Amharic (`/am/...`), Afaan
-  Oromoo (`/om/...`) and Arabic (`/ar/...`, right to left). Pages live in `app/[lang]/`; `proxy.ts` serves plain
-  URLs from `/en` and redirects `/en/...` to the plain URL. Strings are in `lib/i18n/dictionaries/<lang>/`, with
-  English as the source the others are typed against. The staff portal is English only.
+  Oromoo (`/om/...`), Somali (`/so/...`), Arabic (`/ar/...`, right to left) and Tigrinya (`/ti/...`). Pages live in
+  `app/[lang]/`; `proxy.ts` serves plain URLs from `/en` and redirects `/en/...` to the plain URL. Strings are in
+  `lib/i18n/dictionaries/<lang>/`, with English as the source the others are typed against; a missing or empty
+  string shows the English text (`lib/i18n/fallback.ts`). Files marked `TRANSLATION NEEDED` are still English copies
+  (all of Somali and Tigrinya, and the staff portal in every language).
+- **Staff portal languages**: the portal (`/dashboard`) has no URL prefix. Its language is the user's profile
+  setting (`preferredLanguage`, chosen under the user menu's Language), which the BFF copies into the
+  `ezac_portal_locale` cookie so `app/(portal)/layout.tsx` renders `lang`, `dir` and the strings on the server.
+  Client components read the `portal` namespace with `usePortalT()` (`lib/i18n/portal-client.tsx`); option labels
+  are keyed by the code the API stores. Backend error codes are shown in the user's language once their text is
+  translated (`lib/api/error-text.ts`), otherwise the server's message. Sign-in pages stay English.
 - **Page metadata**: each page calls `pageMetadata()` (`lib/seo.ts`) for its title, description, canonical URL,
   `hreflang` alternates, Open Graph and Twitter card. The default social image is `public/og/ezac-og.png`
   (1200x630). JSON-LD helpers are in `lib/structured-data.ts`.
 - **Crawler files**: `app/robots.ts` (`/robots.txt`: everything open except `/dashboard`, `/login` and `/bff`),
-  `app/sitemap.ts` (`/sitemap.xml`: every public page in all four languages with `hreflang` alternates, plus the
+  `app/sitemap.ts` (`/sitemap.xml`: every public page in every language with `hreflang` alternates, plus the
   published causes and impact stories, refreshed every 5 minutes) and `app/llms.txt/route.ts` (`/llms.txt`: a
   plain summary of the site for AI assistants). **When you add a public page, add its path to `PUBLIC_PATHS` in
   `app/sitemap.ts`**, and to `app/llms.txt/route.ts` if it is a main section.
 - **Icons**: `app/favicon.ico`, `app/icon.svg` (a copy of `public/logo.svg`), `app/apple-icon.png` (180x180) and
   `app/manifest.ts` (`/manifest.webmanifest`). Next adds the `<link>` tags.
+
+## Translations
+
+Translators work in a spreadsheet, not in the code:
+
+```bash
+node scripts/i18n.mjs export translations.csv       # every key, its English text, one column per language
+node scripts/i18n.mjs import translations.csv --dry-run
+node scripts/i18n.mjs import translations.csv       # or --locale am,so for some columns only
+pnpm typecheck && pnpm test
+```
+
+The sheet is CSV in UTF-8 (opens in Excel and LibreOffice with Ethiopic and Arabic intact). The first column is
+the key (the string's path, such as `portal.wizard.saveNow`), then `en`, `am`, `om`, `so`, `ar`, `ti`. A cell is
+empty when that language still shows English; leave it empty for anything not yet translated. Keep `{placeholders}`
+as they are, and keep spaces at the start or end of a cell (those strings sit next to a link).
+
+Import refuses a sheet with a missing, added or repeated key (export a fresh one and copy the translations
+across) and warns when the English text changed since the sheet was made. It rewrites
+`lib/i18n/dictionaries/<lang>/<namespace>.ts` for each language column that has text, so review the diff before
+committing. Needs Node 22.18 or later.
 
 ## Health check
 

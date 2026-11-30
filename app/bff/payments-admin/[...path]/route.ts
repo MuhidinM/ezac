@@ -14,7 +14,8 @@ import { redactPaymentsAdmin, redactsPath } from "@/lib/zakat/redact";
  * | zakat-payments   | admin  | Zakat payments (RequireRole admin)                             |
  * | payment-settings | admin  | Zakat settings (admin); test-mode banners on Payments, Payouts |
  * | ethqr            | admin  | Zakat settings (merchant), Zakat payments (transactions; admin)|
- * | disbursements    | admin  | Payouts (admin); payout dialog on Payouts and Pool (admin)     |
+ * | disbursements    | admin  | Payouts (admin); payout dialog on Payouts and Pool (admin);    |
+ * |                  |        | track-split (Pool, Overview) and track-target (Zakat settings) |
  *
  * payment-service masks bank and EthQR data itself since 11 November. A cheap
  * second check stays here (bank-call bodies as summaries, account numbers by

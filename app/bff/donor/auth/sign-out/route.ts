@@ -1,0 +1,13 @@
+import { bffJson } from "@/lib/api/bff";
+import { clearDonorCookies, donorRefreshToken, revokeSession } from "@/lib/auth/donor-session";
+
+/**
+ * End the donor session: revoke the refresh token at the auth service, then
+ * clear the donor cookies whatever the outcome. Staff cookies are untouched.
+ */
+export async function POST() {
+  const refreshToken = await donorRefreshToken();
+  if (refreshToken) await revokeSession(refreshToken);
+  await clearDonorCookies();
+  return bffJson({ success: true, data: null, message: "Signed out" });
+}

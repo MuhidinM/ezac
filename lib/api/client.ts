@@ -1,4 +1,7 @@
 import { ApiError, parseFieldErrors } from "@/lib/api/errors";
+import { type ApiWarning, parseWarnings } from "@/lib/api/warnings";
+
+export type { ApiWarning } from "@/lib/api/warnings";
 
 type Envelope = {
   success?: unknown;
@@ -8,6 +11,7 @@ type Envelope = {
   code?: unknown;
   errorCode?: unknown;
   requestId?: unknown;
+  warnings?: unknown;
 };
 
 const OFFLINE_MESSAGE = "No connection. Check your network and try again.";
@@ -50,6 +54,17 @@ export async function apiClient<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  return (await apiClientWithWarnings<T>(path, init)).data;
+}
+
+/**
+ * As apiClient, also returning the answer's non-blocking `warnings` (e.g.
+ * TRACK_SPLIT_OFF_TARGET), which apiClient drops.
+ */
+export async function apiClientWithWarnings<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<{ data: T; warnings: ApiWarning[] }> {
   let response: Response;
   let raw: string;
   try {
@@ -75,7 +90,7 @@ export async function apiClient<T>(
   const requestId = text(envelope?.requestId) ?? response.headers.get("X-Request-Id");
 
   if (response.ok && (envelope === null || envelope === undefined)) {
-    return null as T;
+    return { data: null as T, warnings: [] };
   }
 
   if (!response.ok || !envelope || envelope.success !== true) {
@@ -95,5 +110,5 @@ export async function apiClient<T>(
     );
   }
 
-  return envelope.data as T;
+  return { data: envelope.data as T, warnings: parseWarnings(envelope) };
 }

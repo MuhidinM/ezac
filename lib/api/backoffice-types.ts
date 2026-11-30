@@ -171,6 +171,7 @@ export type OfficerRecommendation = "approve" | "conditional_approval" | "defer"
 
 export type BranchDecision = "APPROVED" | "REJECTED" | "DEFERRED";
 
+/** A household member of an assessment recorded before the counts form (`source: "MEMBERS"`). */
 export type HouseholdMember = {
   name: string | null;
   sex: "male" | "female" | null;
@@ -187,14 +188,68 @@ export type HouseholdMember = {
 /** Backend-derived counts; keys are shown generically. */
 export type HouseholdSummary = Record<string, number | boolean | null>;
 
+/**
+ * Section D as counts (RR 25.2). Bands as scored: children 0–17, working age
+ * 18–59, older persons 60+; school age 7–18.
+ */
+export type HouseholdCounts = {
+  totalMembers: number | null;
+  childrenCount: number | null;
+  workingAgeCount: number | null;
+  olderPersonsCount: number | null;
+  schoolAgeChildrenCount: number | null;
+  childrenUnder5Count: number | null;
+  schoolAgeInSchoolCount: number | null;
+  earnersCount: number | null;
+  disabledCount: number | null;
+  chronicallyIllCount: number | null;
+  pregnantLactatingCount: number | null;
+  membersMonthlyIncome: number | null;
+};
+
+/** COUNTS: entered as counts; MEMBERS: a member list from before the counts form (or an older app). */
+export type HouseholdSource = "COUNTS" | "MEMBERS";
+
+/** Section D as the detail endpoint returns it. */
+export type HouseholdRecord = Partial<AssessmentSections["household"]> & {
+  summary?: HouseholdSummary | null;
+  source?: HouseholdSource | null;
+  /** MEMBERS records only; read-only. */
+  members?: HouseholdMember[] | null;
+};
+
+/** Section Q, Economic empowerment (RR 25.3). Q1 (`interested`) = No leaves the rest empty. */
+export type EconomicEmpowerment = {
+  interested: boolean | null;
+  activityType: string | null;
+  activityTypeOther: string | null;
+  hasCurrentBusiness: boolean | null;
+  hasExperience: boolean | null;
+  skills: string | null;
+  hasBusinessIdea: boolean | null;
+  businessIdea: string | null;
+  hasWorkspace: boolean | null;
+  willingToTrain: boolean | null;
+  capitalRequiredEtb: number | null;
+  willingToManage: boolean | null;
+  preferredMode: string | null;
+  supportNeeded: string[];
+  supportNeededOther: string | null;
+};
+
+/** Set at submit from the scoring config's ee_readiness rules; never changes the need score. */
+export type EeReadiness = "READY" | "NEEDS_TRAINING" | "NOT_SUITABLE" | "NOT_INTERESTED";
+
+/**
+ * A readiness reason code (7.3): NOT_INTERESTED, a fact met such as
+ * WILLING_TO_MANAGE, or MISSING_<FACT> for what READY lacked.
+ */
+export type EeReadinessReason = string;
+
 export type AssessmentSections = {
   assessmentInfo: { assessmentDate: string | null };
   asnaf: { categories: string[]; otherText: string | null };
-  household: {
-    members: HouseholdMember[];
-    femaleHeadedHousehold: boolean | null;
-    summary?: HouseholdSummary | null;
-  };
+  household: HouseholdCounts & { femaleHeadedHousehold: boolean | null };
   income: {
     salary: number | null;
     selfEmployment: number | null;
@@ -274,6 +329,7 @@ export type AssessmentSections = {
     photosTaken: boolean | null;
     photoConsent: boolean | null;
   };
+  economicEmpowerment: EconomicEmpowerment;
 };
 
 export type SectionKey = keyof AssessmentSections;
@@ -357,7 +413,8 @@ export type AssessmentSignOffs = {
   cancelReason?: string | null;
 };
 
-export type Assessment = Partial<AssessmentSections> & {
+export type Assessment = Omit<Partial<AssessmentSections>, "household"> & {
+  household?: HouseholdRecord | null;
   id: string;
   assessmentNumber?: string | null;
   /**
@@ -400,6 +457,9 @@ export type Assessment = Partial<AssessmentSections> & {
   pool?: AssessmentPool | null;
   documents?: AssessmentDocument[] | null;
   score?: AssessmentScore | null;
+  eeReadiness?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
+  eeReadinessConfigVersion?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };
@@ -423,9 +483,18 @@ export type AssessmentListItem = {
   submittedAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
+  /** Set at submit (RR 25.3); list rows carry no reasons (answer 7.7). */
+  eeReadiness?: EeReadiness | null;
+  /** The EE answers on list and pool rows (answers 7.7, 7.8); whitelist pool rows have none. */
+  eeInterested?: boolean | null;
+  eeActivityType?: string | null;
+  eePreferredMode?: string | null;
+  eeCapitalRequiredEtb?: number | null;
+  track?: PoolTrack | null;
 };
 
-export type ValidationIssue = { field: string; message: string };
+/** `code` comes with the next backend release (answer 6.2), with the same codes as the submit 422. */
+export type ValidationIssue = { field: string; message: string; code?: string };
 export type ValidationWarning = { code: string; message: string };
 
 export type AssessmentValidation = {
@@ -436,6 +505,9 @@ export type AssessmentValidation = {
   householdSummary?: HouseholdSummary | null;
   totals?: AssessmentTotals | null;
   scorePreview?: AssessmentScore | null;
+  /** The readiness this submission would get (7.3), with its reason codes. */
+  eeReadinessPreview?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
 };
 
 export type SubmitAssessmentBody = {
@@ -565,6 +637,9 @@ export type BranchHome = {
 
 // ---- Disbursement pool ------------------------------------------------------
 
+/** The 30/70 track of a pooled household and its payouts (RR 25.3). */
+export type PoolTrack = "ECONOMIC_EMPOWERMENT" | "DIRECT_ASSISTANCE";
+
 export type PoolEntry = {
   /** ASSESSMENT: a branch-approved assessment; WHITELIST: a FAST_TRACK household without one. */
   source: "ASSESSMENT" | "WHITELIST";
@@ -590,6 +665,22 @@ export type PoolEntry = {
   approvedBy?: string | null;
   approvedAt?: string | null;
   bankAccount?: BankAccount | null;
+  /** The household code (RR 25.4). */
+  bin?: string | null;
+  /** The 30/70 track (RR 25.3); rows pooled before it are Direct assistance. */
+  track?: PoolTrack | null;
+  /** Keycloak id of whoever last set the track; show `trackChangedByName` (filled from the next release, 7.8). */
+  trackChangedBy?: string | null;
+  trackChangedByName?: string | null;
+  trackChangedAt?: string | null;
+  /** Sent back with a track change; a stale one is refused (409 VERSION_CONFLICT). */
+  version?: number | null;
+  eeReadiness?: EeReadiness | null;
+  /** The EE answers on list and pool rows (answers 7.7, 7.8); whitelist pool rows have none. */
+  eeInterested?: boolean | null;
+  eeActivityType?: string | null;
+  eePreferredMode?: string | null;
+  eeCapitalRequiredEtb?: number | null;
 };
 
 // ---- Whitelist ----------------------------------------------------------------

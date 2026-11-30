@@ -3,7 +3,7 @@ import Link from "next/link";
 import { INTL_LOCALE, type Locale, localizedPath } from "@/lib/i18n/config";
 import { format } from "@/lib/i18n/messages";
 import { type Dictionary, getDictionary } from "@/lib/i18n/server";
-import { causeProgressPercent, foreignLang, imageSources, type PublicCause } from "@/lib/zakat/content";
+import { causeProgressPercent, foreignText, imageSources, type PublicCause } from "@/lib/zakat/content";
 
 type CauseLabels = Dictionary["giving"]["causes"];
 
@@ -41,7 +41,7 @@ export async function CauseCard({
   const etb = new Intl.NumberFormat(INTL_LOCALE[locale], { notation: "compact", maximumFractionDigits: 1 });
 
   const image = imageSources(cause.imageUrl, cause.imageVariants);
-  const textLang = foreignLang(cause.lang, locale);
+  const textAttrs = foreignText(cause.lang, locale);
   const pct = causeProgressPercent(cause);
   // Over-funded causes say so in words; the bar itself never runs past full.
   const goalReached = pct != null && pct >= 100;
@@ -98,7 +98,7 @@ export async function CauseCard({
                 </span>
               ) : null}
               {cause.region ? (
-                <span lang={foreignLang("en", locale)} className="text-xs text-muted-ink">
+                <span {...foreignText("en", locale)} className="text-xs text-muted-ink">
                   {cause.region}
                 </span>
               ) : null}
@@ -106,7 +106,7 @@ export async function CauseCard({
           ) : null}
           {/* Admins can save long titles and descriptions: clamp them so one wordy cause doesn't stretch its row. */}
           <h3
-            lang={textLang}
+            {...textAttrs}
             className="font-serif-display line-clamp-2 text-xl leading-tight tracking-[-0.5px] text-navy sm:text-2xl"
             title={cause.title}
           >
@@ -128,7 +128,7 @@ export async function CauseCard({
               </div>
             </div>
           ) : null}
-          <p lang={textLang} className="line-clamp-3 text-sm leading-relaxed text-muted-ink">
+          <p {...textAttrs} className="line-clamp-3 text-sm leading-relaxed text-muted-ink">
             {cause.description}
           </p>
           <Link

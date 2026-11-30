@@ -8,34 +8,36 @@ import {
 } from "@/components/assessment/fields";
 import type { StepProps } from "@/components/assessment/step-props";
 import type { AssessmentSections } from "@/lib/api/backoffice-types";
-import { ASSETS } from "@/lib/backoffice/options";
 import { formatEtb } from "@/lib/backoffice/format";
+import { usePortalT } from "@/lib/i18n/portal-client";
 
 type Income = AssessmentSections["income"];
 type Expenditure = AssessmentSections["expenditure"];
 
-const INCOME_FIELDS: { key: Exclude<keyof Income, "otherText">; label: string }[] = [
-  { key: "salary", label: "Salary" },
-  { key: "selfEmployment", label: "Self-employment" },
-  { key: "agriculture", label: "Agriculture" },
-  { key: "livestock", label: "Livestock" },
-  { key: "smallBusiness", label: "Small business" },
-  { key: "casualLabour", label: "Casual labour" },
-  { key: "remittances", label: "Remittances" },
-  { key: "pension", label: "Pension" },
-  { key: "other", label: "Other income" },
+/** Section E's lines, in the order of the paper form. */
+const INCOME_FIELDS: Exclude<keyof Income, "otherText">[] = [
+  "salary",
+  "selfEmployment",
+  "agriculture",
+  "livestock",
+  "smallBusiness",
+  "casualLabour",
+  "remittances",
+  "pension",
+  "other",
 ];
 
-const EXPENDITURE_FIELDS: { key: Exclude<keyof Expenditure, "otherText">; label: string }[] = [
-  { key: "food", label: "Food" },
-  { key: "rent", label: "Rent" },
-  { key: "utilities", label: "Utilities" },
-  { key: "education", label: "Education" },
-  { key: "medical", label: "Medical" },
-  { key: "transportation", label: "Transportation" },
-  { key: "clothing", label: "Clothing" },
-  { key: "debtRepayment", label: "Debt repayment" },
-  { key: "other", label: "Other spending" },
+/** Section F's lines. */
+const EXPENDITURE_FIELDS: Exclude<keyof Expenditure, "otherText">[] = [
+  "food",
+  "rent",
+  "utilities",
+  "education",
+  "medical",
+  "transportation",
+  "clothing",
+  "debtRepayment",
+  "other",
 ];
 
 function sum(values: (number | null)[]) {
@@ -45,34 +47,36 @@ function sum(values: (number | null)[]) {
 export function StepFinance({ draft, patch, errors }: StepProps) {
   const income = draft.income;
   const expenditure = draft.expenditure;
+  const { t: all, format, options } = usePortalT();
+  const t = all.finance;
 
-  const totalIncome = sum(INCOME_FIELDS.map((field) => income[field.key]));
-  const totalExpenditure = sum(EXPENDITURE_FIELDS.map((field) => expenditure[field.key]));
-  const membersIncome = sum(draft.household.members.map((member) => member.monthlyIncome));
+  const totalIncome = sum(INCOME_FIELDS.map((key) => income[key]));
+  const totalExpenditure = sum(EXPENDITURE_FIELDS.map((key) => expenditure[key]));
+  const membersIncome = draft.household.membersMonthlyIncome;
 
   return (
     <div className="space-y-6">
       <FieldSection
         letter="E"
-        title="Monthly income"
-        description="ETB per month for the whole household. Enter 0 where there is none."
-        aside={<TotalChip label="Total income" value={totalIncome} />}
+        title={t.incomeTitle}
+        description={t.incomeDescription}
+        aside={<TotalChip label={t.totalIncome} value={totalIncome} />}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {INCOME_FIELDS.map((field) => (
+          {INCOME_FIELDS.map((key) => (
             <MoneyField
-              key={field.key}
-              id={`income-${field.key}`}
-              label={field.label}
-              value={income[field.key]}
-              onChange={(value) => patch("income", { [field.key]: value })}
-              error={errors[`income.${field.key}`]}
+              key={key}
+              id={`income-${key}`}
+              label={t.income[key]}
+              value={income[key]}
+              onChange={(value) => patch("income", { [key]: value })}
+              error={errors[`income.${key}`]}
             />
           ))}
           {(income.other ?? 0) > 0 ? (
             <TextField
               id="income-other-text"
-              label="Describe other income"
+              label={t.describeOtherIncome}
               value={income.otherText}
               onChange={(value) => patch("income", { otherText: value })}
               error={errors["income.otherText"]}
@@ -81,34 +85,32 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
             />
           ) : null}
         </div>
-        <p className="mt-4 text-xs text-black/60">
-          Household members&apos; incomes add up to{" "}
-          <span className="font-medium text-navy tabular-nums">{formatEtb(membersIncome)}</span>.
-          A gap of more than 20% raises a warning at submission.
-        </p>
+        {membersIncome !== null ? (
+          <p className="mt-4 text-xs text-black/60">{format(t.membersIncomeNote, { amount: formatEtb(membersIncome) })}</p>
+        ) : null}
       </FieldSection>
 
       <FieldSection
         letter="F"
-        title="Monthly expenditure"
-        description="Typical household spending per month in ETB."
-        aside={<TotalChip label="Total expenditure" value={totalExpenditure} />}
+        title={t.expenditureTitle}
+        description={t.expenditureDescription}
+        aside={<TotalChip label={t.totalExpenditure} value={totalExpenditure} />}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {EXPENDITURE_FIELDS.map((field) => (
+          {EXPENDITURE_FIELDS.map((key) => (
             <MoneyField
-              key={field.key}
-              id={`expenditure-${field.key}`}
-              label={field.label}
-              value={expenditure[field.key]}
-              onChange={(value) => patch("expenditure", { [field.key]: value })}
-              error={errors[`expenditure.${field.key}`]}
+              key={key}
+              id={`expenditure-${key}`}
+              label={t.expenditure[key]}
+              value={expenditure[key]}
+              onChange={(value) => patch("expenditure", { [key]: value })}
+              error={errors[`expenditure.${key}`]}
             />
           ))}
           {(expenditure.other ?? 0) > 0 ? (
             <TextField
               id="expenditure-other-text"
-              label="Describe other spending"
+              label={t.describeOtherSpending}
               value={expenditure.otherText}
               onChange={(value) => patch("expenditure", { otherText: value })}
               error={errors["expenditure.otherText"]}
@@ -119,12 +121,12 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
         </div>
       </FieldSection>
 
-      <FieldSection letter="G" title="Assets" description="Everything the household owns.">
+      <FieldSection letter="G" title={t.assetsTitle} description={t.assetsDescription}>
         <div className="space-y-4">
           <ChipGroup
             id="assets-owned"
-            label="Owned assets"
-            options={ASSETS}
+            label={t.ownedAssets}
+            options={options.assets}
             value={draft.assets.owned}
             onChange={(owned) =>
               patch("assets", {
@@ -138,7 +140,7 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
             {draft.assets.owned.includes("other") ? (
               <TextField
                 id="assets-other-text"
-                label="Other assets"
+                label={t.otherAssets}
                 value={draft.assets.otherText}
                 onChange={(value) => patch("assets", { otherText: value })}
                 error={errors["assets.otherText"]}
@@ -147,7 +149,7 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
             ) : null}
             <MoneyField
               id="assets-value"
-              label="Estimated total value"
+              label={t.estimatedTotalValue}
               value={draft.assets.estimatedTotalValue}
               onChange={(value) => patch("assets", { estimatedTotalValue: value })}
               error={errors["assets.estimatedTotalValue"]}
@@ -161,7 +163,7 @@ export function StepFinance({ draft, patch, errors }: StepProps) {
 
 function TotalChip({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-black/[0.03] px-3 py-1.5 text-right">
+    <div className="rounded-lg bg-black/[0.03] px-3 py-1.5 text-end">
       <p className="text-xs font-medium text-black/60">{label}</p>
       <p className="text-sm font-semibold text-navy tabular-nums">{formatEtb(value)}</p>
     </div>

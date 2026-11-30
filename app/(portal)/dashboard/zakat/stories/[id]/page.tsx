@@ -13,6 +13,15 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Panel } from "@/components/dashboard/panel";
 import { RequireRole } from "@/components/dashboard/require-role";
 import { AMHARIC_HINT, AMHARIC_INPUT, AMHARIC_TITLE } from "@/components/zakat/content/amharic";
+import { TRANSLATIONS_HINT, TRANSLATIONS_TITLE, type TranslationField, TranslationFields } from "@/components/zakat/content/translation-fields";
+import {
+  firstTranslationErrorLang,
+  STORY_TRANSLATION_FIELDS,
+  translationsPayload,
+  translationsToForm,
+  type TranslationLang,
+  type TranslationsForm,
+} from "@/components/zakat/content/translations";
 import type { StoryAdmin } from "@/components/zakat/content/types";
 import { VersionConflictAlert } from "@/components/zakat/content/version-conflict-alert";
 import { coverAltTextChange } from "@/components/zakat/content/cause-rules";
@@ -32,6 +41,15 @@ import { CONTENT_CATEGORIES } from "@/lib/zakat/content";
 
 const API = "/bff/zakat-admin/impact/stories";
 
+type StoryTranslationField = (typeof STORY_TRANSLATION_FIELDS)[number];
+
+/** The translated inputs, with the English fields' limits. */
+const STORY_TRANSLATION_INPUTS: TranslationField<StoryTranslationField>[] = [
+  { key: "title", label: "Title", maxLength: 200 },
+  { key: "summary", label: "Summary", maxLength: 500, rows: 2 },
+  { key: "body", label: "Full story", maxLength: 20000, rows: 10 },
+];
+
 type Form = {
   title: string;
   summary: string;
@@ -39,6 +57,7 @@ type Form = {
   titleAm: string;
   summaryAm: string;
   bodyAm: string;
+  translations: TranslationsForm<StoryTranslationField>;
   category: string;
   regionCode: string;
   image: MediaRef[];
@@ -54,6 +73,7 @@ const EMPTY: Form = {
   titleAm: "",
   summaryAm: "",
   bodyAm: "",
+  translations: translationsToForm(undefined, STORY_TRANSLATION_FIELDS),
   category: "",
   regionCode: "",
   image: [],
@@ -70,6 +90,7 @@ function toForm(story: StoryAdmin): Form {
     titleAm: story.titleAm ?? "",
     summaryAm: story.summaryAm ?? "",
     bodyAm: story.bodyAm ?? "",
+    translations: translationsToForm(story.translations, STORY_TRANSLATION_FIELDS),
     category: story.category,
     regionCode: story.regionCode ?? "",
     // The admin URL also works for a draft's image.
@@ -81,7 +102,8 @@ function toForm(story: StoryAdmin): Form {
 }
 
 /** PUT replaces the story, so every field is sent; an edit sends the loaded `version`. */
-function toBody(form: Form, version?: number) {
+function toBody(form: Form, initial: Form, version?: number) {
+  const translations = translationsPayload(form.translations, initial.translations, STORY_TRANSLATION_FIELDS);
   const id = form.image[0]?.id;
   return {
     title: form.title.trim(),
@@ -90,6 +112,8 @@ function toBody(form: Form, version?: number) {
     titleAm: form.titleAm.trim() || null,
     summaryAm: form.summaryAm.trim() || null,
     bodyAm: form.bodyAm.trim() || null,
+    // Left out when unchanged, so the stored texts stay.
+    ...(translations ? { translations } : {}),
     category: form.category,
     regionCode: form.regionCode || null,
     imageMediaId: id ? (/^\d+$/.test(id) ? Number(id) : id) : null,
@@ -162,6 +186,12 @@ function StoryForm({
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((prev) => ({ ...prev, [key]: value }));
+  const [translationLang, setTranslationLang] = useState<TranslationLang>("om");
+  const setTranslation = (lang: TranslationLang, field: StoryTranslationField, text: string) =>
+    setForm((prev) => ({
+      ...prev,
+      translations: { ...prev.translations, [lang]: { ...prev.translations[lang], [field]: text } },
+    }));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,7 +218,7 @@ function StoryForm({
       }
       const saved = await apiClient<StoryAdmin>(story ? `${API}/${encodeURIComponent(story.id)}` : API, {
         method: story ? "PUT" : "POST",
-        body: JSON.stringify(toBody(form, story?.version)),
+        body: JSON.stringify(toBody(form, initial, story?.version)),
         // A retry after a timeout must not create the story twice (B8).
         headers: story ? undefined : idempotencyHeader(createKey.current),
       });
@@ -206,7 +236,12 @@ function StoryForm({
         return;
       }
       setError(errorMessage(saveError, "Couldn't save the story"));
-      if (saveError instanceof ApiError) setFieldErrors(fieldErrorMap(saveError.errors));
+      if (saveError instanceof ApiError) {
+        const errors = fieldErrorMap(saveError.errors);
+        setFieldErrors(errors);
+        const errorLang = firstTranslationErrorLang(errors);
+        if (errorLang) setTranslationLang(errorLang);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -338,6 +373,18 @@ function StoryForm({
               <Textarea id="bodyAm" {...AMHARIC_INPUT} rows={10} maxLength={20000} value={form.bodyAm} onChange={(e) => set("bodyAm", e.target.value)} />
             </FormField>
           </div>
+        </Panel>
+
+        <Panel title={TRANSLATIONS_TITLE} description={TRANSLATIONS_HINT}>
+          <TranslationFields
+            idPrefix="story-tr"
+            fields={STORY_TRANSLATION_INPUTS}
+            value={form.translations}
+            lang={translationLang}
+            onLangChange={setTranslationLang}
+            onChange={setTranslation}
+            errors={fieldErrors}
+          />
         </Panel>
 
         <Panel title="Consent">

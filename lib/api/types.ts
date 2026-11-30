@@ -7,6 +7,7 @@ import type {
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
+import type { Locale } from "@/lib/i18n/config";
 
 export type ApiEnvelope<T> = {
   success: boolean;
@@ -58,6 +59,8 @@ export type BeneficiaryListItem = {
   /** false = the officer still has to enter the bank details. */
   hasBankAccount?: boolean | null;
   whitelistEffect?: WhitelistEffect | null;
+  /** The household code (RR §25.4): EZW-{BRANCH}-{XXXXC}, or EZW-XXXX-XXXX for older households. */
+  bin?: string | null;
 };
 
 export type BeneficiaryDetail = {
@@ -99,7 +102,7 @@ export type BeneficiaryDetail = {
   kebele?: string | null;
   branchId?: string | null;
   branchName?: string | null;
-  /** Beneficiary identification number: the registration code used. */
+  /** The household code (BIN, RR §25.4); see lib/beneficiary/code.ts. */
   bin?: string | null;
   registrationCode?: string | null;
   lifecycleStatus?: LifecycleStatus | null;
@@ -123,6 +126,12 @@ export type SessionInfo = {
   email?: string | null;
   phone?: string | null;
   displayName?: string | null;
+  /**
+   * The profile's language (en, am, om, so, ar, ti; RR 25.6), "en" when none
+   * is set. Absent when the session came from the token alone (/me down) or
+   * the auth service predates the field.
+   */
+  preferredLanguage?: Locale;
 };
 
 export type MeProfile = {
@@ -132,11 +141,15 @@ export type MeProfile = {
   phone: string | null;
   roles: string[];
   donorSummary?: unknown;
+  /** en, am, om, so, ar or ti; null or "" when not set (RR 25.6). */
+  preferredLanguage?: string | null;
 };
 
 export type UpdateMeBody = {
   phone?: string;
   displayName?: string;
+  /** A language code, or "" to clear it. */
+  preferredLanguage?: Locale | "";
 };
 
 export type ChangePasswordBody = {
@@ -227,6 +240,8 @@ export type RegistrationCodeItem = {
 export type BranchListItem = {
   id: string;
   name: string;
+  /** 2-4 letters, unique; the middle of the branch's household codes (RR §25.4). */
+  code?: string | null;
   region: string | null;
   zone: string | null;
   woreda: string | null;
@@ -253,6 +268,8 @@ export type CreateBranchBody = {
   branchPhone: string;
   branchEmail?: string;
   branchFullName: string;
+  /** Branch code, 2-4 letters (RR §25.4). */
+  code?: string;
 };
 
 export type BranchCreateResponse = Branch & {

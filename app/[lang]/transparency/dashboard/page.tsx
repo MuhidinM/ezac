@@ -9,7 +9,7 @@ import { format } from "@/lib/i18n/messages";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { foreignLang } from "@/lib/zakat/content";
+import { foreignText } from "@/lib/zakat/content";
 import {
   collectedEtb,
   formatCount,
@@ -203,7 +203,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
               <tbody>
                 {regionRows.map((region) => (
                   <tr key={region.code} className="border-b border-black/5 last:border-0">
-                    <th scope="row" lang={foreignLang(region.lang, locale)} className="px-6 py-3 text-start font-medium text-navy">
+                    <th scope="row" {...foreignText(region.lang, locale)} className="px-6 py-3 text-start font-medium text-navy">
                       {region.name}
                     </th>
                     <td className="px-6 py-3 text-end tabular-nums">{formatCount(region.beneficiaries, locale) ?? dash}</td>

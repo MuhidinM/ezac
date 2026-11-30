@@ -369,13 +369,16 @@
    the Noto fonts, where the tight Latin tracking runs letters together (and
    breaks Arabic joins) and a synthesized italic slants the script. */
 html:lang(am) .font-serif-display,
+html:lang(ti) .font-serif-display,
 html:lang(ar) .font-serif-display {
   letter-spacing: normal;
 }
 
 html:lang(am) .font-serif-display .italic,
+html:lang(ti) .font-serif-display .italic,
 html:lang(ar) .font-serif-display .italic,
 html:lang(am) .font-serif-display.italic,
+html:lang(ti) .font-serif-display.italic,
 html:lang(ar) .font-serif-display.italic {
   font-style: normal;
 }

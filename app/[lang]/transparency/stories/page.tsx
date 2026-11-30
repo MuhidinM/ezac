@@ -13,7 +13,7 @@ import { format } from "@/lib/i18n/messages";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { foreignLang, imageSources } from "@/lib/zakat/content";
+import { foreignText, imageSources } from "@/lib/zakat/content";
 import { formatDate, getStories } from "@/lib/zakat/impact";
 
 const PATH = "/transparency/stories";
@@ -61,7 +61,7 @@ export default async function ImpactStoriesPage({ params, searchParams }: PagePr
             {stories.map((story) => {
               const image = imageSources(story.imageUrl, story.imageVariants);
               const published = formatDate(story.publishedAt, locale);
-              const textLang = foreignLang(story.lang, locale);
+              const textAttrs = foreignText(story.lang, locale);
               return (
                 <article
                   key={story.id}
@@ -87,7 +87,7 @@ export default async function ImpactStoriesPage({ params, searchParams }: PagePr
                     <p className="text-xs tracking-[0.14em] text-brand uppercase">
                       {[categories[story.category] ?? story.category, story.region].filter(Boolean).join(" · ")}
                     </p>
-                    <h2 lang={textLang} className="font-serif-display line-clamp-2 text-xl leading-tight tracking-[-0.5px] text-navy sm:text-2xl">
+                    <h2 {...textAttrs} className="font-serif-display line-clamp-2 text-xl leading-tight tracking-[-0.5px] text-navy sm:text-2xl">
                       <Link
                         href={localizedPath(locale, `/transparency/stories/${encodeURIComponent(story.id)}`)}
                         title={format(t.readTitle, { title: story.title })}
@@ -96,7 +96,7 @@ export default async function ImpactStoriesPage({ params, searchParams }: PagePr
                         {story.title}
                       </Link>
                     </h2>
-                    <p lang={textLang} className="line-clamp-3 text-sm leading-relaxed text-muted-ink">
+                    <p {...textAttrs} className="line-clamp-3 text-sm leading-relaxed text-muted-ink">
                       {story.summary}
                     </p>
                     {published ? (

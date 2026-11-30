@@ -1,15 +1,21 @@
-import { CopyCheck, Star, Zap } from "lucide-react";
+import { CopyCheck, Sprout, Star, Zap } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { type EeRowAnswers, eeReasonText, eeRowSummary } from "@/lib/backoffice/economic-empowerment";
+import { formatEtb } from "@/lib/backoffice/format";
+import { labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { FALLBACK_SCORE_MAX } from "@/lib/backoffice/score-max";
 import type {
   AssessmentStatus,
   DuplicateStatus,
+  EeReadiness,
   LifecycleStatus,
   PoolStatus,
+  PoolTrack,
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import { cn } from "@/lib/utils";
 
 const LIFECYCLE: Record<LifecycleStatus, { label: string; tone: BadgeTone }> = {
@@ -45,19 +51,23 @@ export function LifecycleBadge({ status }: { status?: LifecycleStatus | null }) 
 }
 
 export function AssessmentStatusBadge({ status }: { status?: AssessmentStatus | null }) {
+  const { t } = usePortalT();
   if (!status) return <span className="text-black/60">—</span>;
   const meta = ASSESSMENT_STATUS[status] ?? { label: status, tone: "neutral" as const };
-  return <Badge tone={meta.tone}>{meta.label}</Badge>;
+  const labels: Readonly<Record<string, string>> = t.statuses.assessment;
+  return <Badge tone={meta.tone}>{labels[status] ?? meta.label}</Badge>;
 }
 
 /** HIGH red, MEDIUM amber, LOW green; grey "Not assessed" when missing. */
 export function RiskBadge({ risk }: { risk?: RiskCategory | null }) {
-  if (!risk) return <Badge tone="neutral">Not assessed</Badge>;
+  const { t } = usePortalT();
+  if (!risk) return <Badge tone="neutral">{t.statuses.risk.none}</Badge>;
   const meta = RISK[risk];
+  const labels: Readonly<Record<string, string>> = t.statuses.risk;
   return (
     <Badge tone={meta.tone}>
       <span className={cn("size-1.5 rounded-full", meta.bar)} />
-      {meta.label} need
+      {labels[risk] ?? `${meta.label} need`}
     </Badge>
   );
 }
@@ -138,6 +148,77 @@ export function PoolStatusBadge({ status }: { status?: PoolStatus | null }) {
   if (!status) return null;
   const meta = POOL_STATUS[status] ?? { label: status, tone: "neutral" as const };
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
+}
+
+const EE_READINESS_TONE: Record<EeReadiness, BadgeTone> = {
+  READY: "success",
+  NEEDS_TRAINING: "warning",
+  NOT_SUITABLE: "neutral",
+  NOT_INTERESTED: "neutral",
+};
+
+/**
+ * Economic empowerment readiness, set by the backend at submit; it never
+ * changes the need score. `reasons` are the backend's codes (RR 25.3), shown
+ * in words as a tooltip; `EeReadinessDetail` lists them.
+ */
+export function EeReadinessBadge({ readiness, reasons }: { readiness?: EeReadiness | null; reasons?: string[] }) {
+  const { t, format, options } = usePortalT();
+  if (!readiness) return null;
+  const words = (reasons ?? []).map((code) => eeReasonText(code, t.eeReadiness));
+  return (
+    <Badge tone={EE_READINESS_TONE[readiness] ?? "neutral"} title={words.length ? words.join("; ") : undefined}>
+      <Sprout />
+      {format(t.statuses.eeReadiness, { readiness: labelFor(options.eeReadiness, readiness) })}
+    </Badge>
+  );
+}
+
+/** A list or pool row's EE answers in one line ("Agriculture · Group · ETB 15,000"), or nothing. */
+export function EeRowAnswersLine({ row }: { row: EeRowAnswers }) {
+  const { options } = usePortalT();
+  const text = eeRowSummary(
+    row,
+    {
+      activity: (value) => labelFor(options.eeActivityType, value),
+      mode: (value) => labelFor(options.eePreferredMode, value),
+    },
+    (value) => formatEtb(value),
+  );
+  return text ? <span className="text-xs text-black/60">{text}</span> : null;
+}
+
+/** The readiness badge with its reasons (codes) in words underneath. */
+export function EeReadinessDetail({ readiness, reasons }: { readiness: EeReadiness; reasons: string[] }) {
+  const { t } = usePortalT();
+  return (
+    <div className="space-y-1.5">
+      <EeReadinessBadge readiness={readiness} />
+      {reasons.length > 0 ? (
+        <ul className="list-disc space-y-0.5 ps-5 text-xs text-black/60">
+          {reasons.map((reason) => (
+            <li key={reason}>{eeReasonText(reason, t.eeReadiness)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The 30/70 track of a pooled household or a payout (RR 25.3). Rows from
+ * before the track existed count as Direct assistance, as the backend
+ * backfilled them; pass `showDefault={false}` to hide it then.
+ */
+export function TrackBadge({ track, showDefault = true }: { track?: PoolTrack | null; showDefault?: boolean }) {
+  if (!track && !showDefault) return null;
+  const value = track ?? "DIRECT_ASSISTANCE";
+  return (
+    <Badge tone={value === "ECONOMIC_EMPOWERMENT" ? "info" : "neutral"}>
+      {value === "ECONOMIC_EMPOWERMENT" ? <Sprout /> : null}
+      {labelFor(POOL_TRACK, value)}
+    </Badge>
+  );
 }
 
 /** Whitelist marks a known need; it never changes the score. */

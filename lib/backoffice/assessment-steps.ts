@@ -1,15 +1,22 @@
 import type {
   Assessment,
   AssessmentSections,
+  EconomicEmpowerment,
+  EeReadiness,
   AssessmentSignOffs,
   AssessmentStatus,
   AssessmentValidation,
   DuplicateStatus,
-  HouseholdMember,
   LifecycleStatus,
   PoolStatus,
   SectionKey,
 } from "@/lib/api/backoffice-types";
+import { eeReasonCodes, normaliseEconomicEmpowerment } from "@/lib/backoffice/economic-empowerment";
+import { countsFromRecord } from "@/lib/backoffice/household-counts";
+import portal from "@/lib/i18n/dictionaries/en/portal";
+import { format } from "@/lib/i18n/messages";
+
+type PortalTexts = typeof portal;
 import { CONSENT_NOTICE_VERSION } from "@/lib/registration/constants";
 
 // ---- The detail record as beneficiary-service returns it since 10/11 November ----
@@ -52,7 +59,14 @@ export type AssessmentDetail = Assessment & {
   verification?: (Partial<AssessmentSections["verification"]> & { consent?: AssessmentConsentRecord | null }) | null;
 };
 
-export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+/** The last step, review & submit; every step before it collects answers. */
+export const REVIEW_STEP = 9 satisfies StepId;
+/** The step with documents (section P), where `documents` errors belong. */
+export const VERIFICATION_STEP = 7 satisfies StepId;
+/** How many steps collect answers. */
+export const DATA_STEP_COUNT = REVIEW_STEP - 1;
 
 export type StepDefinition = {
   id: StepId;
@@ -63,65 +77,25 @@ export type StepDefinition = {
   sections: SectionKey[];
 };
 
-/** The seven data steps from the API guide (§6.2) plus review & submit. */
-export const STEPS: StepDefinition[] = [
-  {
-    id: 1,
-    title: "Assessment & Asnaf",
-    letters: "A, C",
-    description: "Assessment date and the Asnaf categories that apply.",
-    sections: ["assessmentInfo", "asnaf"],
-  },
-  {
-    id: 2,
-    title: "Household",
-    letters: "D",
-    description: "Everyone who lives and eats in the household.",
-    sections: ["household"],
-  },
-  {
-    id: 3,
-    title: "Income & assets",
-    letters: "E, F, G",
-    description: "Monthly income and spending in ETB, and what the household owns.",
-    sections: ["income", "expenditure", "assets"],
-  },
-  {
-    id: 4,
-    title: "Housing",
-    letters: "H",
-    description: "Tenure, construction, water, sanitation and energy.",
-    sections: ["housing"],
-  },
-  {
-    id: 5,
-    title: "Food, health & education",
-    letters: "I, J, K",
-    description: "Food security, health and school attendance.",
-    sections: ["foodSecurity", "health", "education"],
-  },
-  {
-    id: 6,
-    title: "Debt & vulnerability",
-    letters: "L, M, N",
-    description: "Outstanding debt, vulnerabilities and support received.",
-    sections: ["debt", "vulnerability", "socialSupport"],
-  },
-  {
-    id: 7,
-    title: "Observation & verification",
-    letters: "O, P",
-    description: "Officer observations, verification steps, documents and photos.",
-    sections: ["observation", "verification"],
-  },
-  {
-    id: 8,
-    title: "Review & submit",
-    letters: "",
-    description: "Check completeness, review the score and submit.",
-    sections: [],
-  },
+/** The data steps from the API guide (§6.2), Economic empowerment (RR 25.3), then review & submit. */
+const STEP_LAYOUT: Omit<StepDefinition, "title" | "description">[] = [
+  { id: 1, letters: "A, C", sections: ["assessmentInfo", "asnaf"] },
+  { id: 2, letters: "D", sections: ["household"] },
+  { id: 3, letters: "E, F, G", sections: ["income", "expenditure", "assets"] },
+  { id: 4, letters: "H", sections: ["housing"] },
+  { id: 5, letters: "I, J, K", sections: ["foodSecurity", "health", "education"] },
+  { id: 6, letters: "L, M, N", sections: ["debt", "vulnerability", "socialSupport"] },
+  { id: 7, letters: "O, P", sections: ["observation", "verification"] },
+  { id: 8, letters: "Q", sections: ["economicEmpowerment"] },
+  { id: REVIEW_STEP, letters: "", sections: [] },
 ];
+
+/** The steps with their names in a language (the portal dictionary's `steps`); English by default. */
+export function stepsIn(texts: Pick<PortalTexts, "steps"> = portal): StepDefinition[] {
+  return STEP_LAYOUT.map((step) => ({ ...step, ...texts.steps[String(step.id) as keyof PortalTexts["steps"]] }));
+}
+
+export const STEPS: StepDefinition[] = stepsIn();
 
 export const EDITABLE_STATUSES: AssessmentStatus[] = ["DRAFT", "RETURNED"];
 
@@ -133,95 +107,10 @@ export function isEditable(status: AssessmentStatus) {
 export function stepForField(field: string): StepId | 0 {
   const section = field.split(/[.[]/)[0];
   if (section === "beneficiary") return 0;
-  if (section === "documents") return 7;
+  if (section === "documents") return VERIFICATION_STEP;
   const step = STEPS.find((item) => item.sections.includes(section as SectionKey));
-  return step?.id ?? 8;
+  return step?.id ?? REVIEW_STEP;
 }
-
-/** Plain names for the answers the backend checks, keyed by error path. */
-const FIELD_LABELS: Record<string, string> = {
-  "assessmentInfo.assessmentDate": "Assessment date",
-  "asnaf.categories": "Asnaf categories",
-  "asnaf.otherText": "Other Asnaf category",
-  "household.members": "Household members",
-  "household.femaleHeadedHousehold": "Female-headed household",
-  "income.otherText": "Describe other income",
-  "expenditure.otherText": "Describe other spending",
-  "assets.owned": "Owned assets",
-  "assets.otherText": "Other assets",
-  "assets.estimatedTotalValue": "Estimated total value of assets",
-  "housing.tenure": "Tenure",
-  "housing.roofType": "Roof",
-  "housing.roofOtherText": "Other roof type",
-  "housing.wallType": "Walls",
-  "housing.wallOtherText": "Other wall type",
-  "housing.floorType": "Floor",
-  "housing.rooms": "Number of rooms",
-  "housing.waterSource": "Water source",
-  "housing.waterOtherText": "Other water source",
-  "housing.toiletType": "Toilet",
-  "housing.electricitySource": "Electricity",
-  "housing.cookingFuel": "Cooking fuel",
-  "housing.cookingFuelOtherText": "Other cooking fuel",
-  "foodSecurity.mealsPerDay": "Meals per day",
-  "foodSecurity.foodShortageLastMonth": "Food shortage in the last month",
-  "foodSecurity.skippedMeals": "Skipped meals",
-  "foodSecurity.receivedFoodAssistance": "Received food assistance",
-  "health.chronicIllness": "Chronic illness in the household",
-  "health.disability": "Disability in the household",
-  "health.medicalExpensesUnaffordable": "Can't afford medical expenses",
-  "health.hasHealthInsurance": "Has health insurance",
-  "education.childrenSchoolAttendance": "School attendance of children aged 7–18",
-  "education.nonAttendanceReasons": "Reasons for not attending school",
-  "debt.outstandingDebt": "Outstanding debt",
-  "debt.purposes": "What the debt was for",
-  "vulnerability.vulnerabilities": "Vulnerabilities",
-  "socialSupport.government": "Government programme support",
-  "socialSupport.ngo": "NGO support",
-  "socialSupport.family": "Family support",
-  "socialSupport.mosqueCommunity": "Mosque or community support",
-  "observation.housingCondition": "Housing condition",
-  "observation.cleanliness": "Cleanliness",
-  "observation.visibleAssets": "Visible assets",
-  "observation.general": "General remarks",
-  "verification.documentsVerified": "Documents verified",
-  "verification.communityVerificationDone": "Community verification done",
-  "verification.homeVisitDone": "Home visit done",
-  "verification.emergencyProcedure": "Emergency procedure",
-  "verification.emergencyReason": "Emergency reason",
-  "verification.gpsRecorded": "GPS location recorded",
-  "verification.gpsLat": "Latitude",
-  "verification.gpsLng": "Longitude",
-  "verification.photosTaken": "Photos taken",
-  "verification.photoConsent": "Household consented to photos",
-  "beneficiary.fullName": "Full name",
-  "beneficiary.phone": "Phone",
-  "beneficiary.dateOfBirth": "Date of birth",
-  "beneficiary.estimatedAge": "Estimated age",
-  "beneficiary.gender": "Sex",
-  "beneficiary.maritalStatus": "Marital status",
-  "beneficiary.religion": "Religion",
-  "beneficiary.primaryLanguage": "Primary language",
-  "beneficiary.zone": "Zone",
-  "beneficiary.woreda": "Woreda",
-  "beneficiary.kebele": "Kebele",
-  "beneficiary.addressLine": "Address",
-  "beneficiary.bankCode": "Bank",
-  "beneficiary.bankNameOther": "Bank name",
-  "beneficiary.bankAccountNumber": "Bank account number",
-  "beneficiary.bankAccountHolderName": "Bank account holder name",
-  documents: "Documents",
-};
-
-const MEMBER_LABELS: Record<string, string> = {
-  name: "name",
-  relationship: "relationship",
-  sex: "sex",
-  age: "age",
-  occupation: "occupation",
-  monthlyIncome: "monthly income",
-  attendsSchool: "attends school",
-};
 
 /** "roofOtherText" → "Roof other text": a last resort for paths we have no name for. */
 function humanize(key: string) {
@@ -229,41 +118,72 @@ function humanize(key: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A plain label for an error path like `debt.purposes` or `household.members[2].age`. */
-export function fieldLabel(field: string): string {
-  const member = /^household\.members\[(\d+)\](?:\.(\w+))?/.exec(field);
-  if (member) {
-    const number = Number(member[1]) + 1;
-    const part = member[2] ? (MEMBER_LABELS[member[2]] ?? humanize(member[2]).toLowerCase()) : null;
-    return part ? `Household member ${number}: ${part}` : `Household member ${number}`;
+/** The dictionary entry at a dotted path, when it is text. */
+function textAt(tree: unknown, path: string): string | null {
+  let node = tree;
+  for (const part of path.split(".")) {
+    if (!node || typeof node !== "object" || !Object.prototype.hasOwnProperty.call(node, part)) return null;
+    node = (node as Record<string, unknown>)[part];
   }
-  if (FIELD_LABELS[field]) return FIELD_LABELS[field];
+  return typeof node === "string" ? node : null;
+}
+
+type FieldTexts = Pick<PortalTexts, "fields" | "householdCounts">;
+
+/**
+ * A plain label for an error path like `debt.purposes` or
+ * `household.childrenCount`, in the language of `texts` (English by default).
+ */
+export function fieldLabel(field: string, texts: FieldTexts = portal): string {
   const [section, ...rest] = field.split(".");
-  if (section === "income" && rest.length) return `Income: ${humanize(rest.join(".")).toLowerCase()}`;
-  if (section === "expenditure" && rest.length) return `Spending: ${humanize(rest.join(".")).toLowerCase()}`;
+  if (section === "household" && rest.length === 1) {
+    const count = textAt(texts.householdCounts, rest[0]);
+    if (count) return count;
+  }
+  const known = textAt(texts.fields, field);
+  if (known) return known;
+  // A record from the member list: the members are read-only now.
+  if (field.startsWith("household.members")) return texts.fields.household.members;
+  if (section === "income" && rest.length) return format(texts.fields.incomeLine, { name: humanize(rest.join(".")).toLowerCase() });
+  if (section === "expenditure" && rest.length) {
+    return format(texts.fields.spendingLine, { name: humanize(rest.join(".")).toLowerCase() });
+  }
   return humanize(rest.length ? rest.join(".") : section);
 }
 
 /** "required when there is outstanding debt" → "Required when there is outstanding debt". */
-export function issueText(message: string): string {
+export function issueText(message: string, required: string = portal.validation.required): string {
   const text = message.trim();
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Required";
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : required;
 }
 
 type SectionsComplete = AssessmentValidation["sectionsComplete"];
 
-/** A data step is complete when none of its sections is incomplete and at least one is known complete. */
-export function isStepComplete(definition: StepDefinition, complete: SectionsComplete) {
+/**
+ * A data step is complete when none of its sections is incomplete and at least
+ * one is known complete. Sections in `notRequired` count as complete.
+ */
+export function isStepComplete(
+  definition: StepDefinition,
+  complete: SectionsComplete,
+  notRequired: readonly SectionKey[] = [],
+) {
+  const done = (section: SectionKey) => (notRequired.includes(section) ? true : complete[section]);
   return (
-    definition.sections.every((section) => complete[section] !== false) &&
-    definition.sections.some((section) => complete[section] === true)
+    definition.sections.every((section) => done(section) !== false) &&
+    definition.sections.some((section) => done(section) === true)
   );
 }
 
 /** Where a draft resumes: the first data step still incomplete, else review & submit. */
-export function firstIncompleteStep(complete: SectionsComplete): StepId {
-  const step = STEPS.find((item) => item.id !== 8 && !isStepComplete(item, complete));
-  return step?.id ?? 8;
+export function firstIncompleteStep(complete: SectionsComplete, notRequired: readonly SectionKey[] = []): StepId {
+  const step = STEPS.find((item) => item.id !== REVIEW_STEP && !isStepComplete(item, complete, notRequired));
+  return step?.id ?? REVIEW_STEP;
+}
+
+/** Sections this draft doesn't need: Economic empowerment without working-age members (RR 25.3). */
+export function notRequiredSections(household: Pick<AssessmentDraft["household"], "workingAgeCount">): SectionKey[] {
+  return household.workingAgeCount === 0 ? ["economicEmpowerment"] : [];
 }
 
 // ---- Reading the detail response ----------------------------------------------
@@ -383,21 +303,6 @@ export type AssessmentDraft = Omit<AssessmentSections, "verification"> & {
   };
 };
 
-export function emptyMember(): HouseholdMember {
-  return {
-    name: "",
-    sex: null,
-    age: null,
-    relationship: null,
-    occupation: null,
-    monthlyIncome: null,
-    hasDisability: false,
-    chronicallyIll: false,
-    pregnantOrLactating: false,
-    attendsSchool: null,
-  };
-}
-
 /**
  * Section M. The detail endpoint returns a top-level `vulnerabilities` array
  * while PATCH takes `vulnerability.vulnerabilities`; read either, so a
@@ -416,6 +321,53 @@ export function consentFromAssessment(assessment: AssessmentDetail): AssessmentC
   return { dataProcessingConsent: consent.dataProcessingConsent, noticeVersion: consent.noticeVersion || CONSENT_NOTICE_VERSION };
 }
 
+export function emptyEconomicEmpowerment(): EconomicEmpowerment {
+  return {
+    interested: null,
+    activityType: null,
+    activityTypeOther: null,
+    hasCurrentBusiness: null,
+    hasExperience: null,
+    skills: null,
+    hasBusinessIdea: null,
+    businessIdea: null,
+    hasWorkspace: null,
+    willingToTrain: null,
+    capitalRequiredEtb: null,
+    willingToManage: null,
+    preferredMode: null,
+    supportNeeded: [],
+    supportNeededOther: null,
+  };
+}
+
+/**
+ * The answers after a change, without those whose question is now hidden:
+ * Q1 = No clears Q2–Q12, and each follow-up text goes with its trigger.
+ */
+export function economicEmpowermentAfter(
+  current: EconomicEmpowerment,
+  change: Partial<EconomicEmpowerment>,
+): EconomicEmpowerment {
+  const next = { ...current, ...change };
+  if (next.interested === false) return { ...emptyEconomicEmpowerment(), interested: false };
+  if (next.activityType !== "other") next.activityTypeOther = null;
+  if (next.hasBusinessIdea !== true) next.businessIdea = null;
+  if (!next.supportNeeded.includes("other")) next.supportNeededOther = null;
+  return next;
+}
+
+/**
+ * The readiness the backend set at submit (`eeReadiness` on the assessment,
+ * RR 25.3) with its reason codes, which the badge puts in words; null when not set.
+ */
+export function eeReadinessOf(
+  assessment: Pick<Assessment, "eeReadiness" | "eeReadinessReasons">,
+): { readiness: EeReadiness; reasons: string[] } | null {
+  if (!assessment.eeReadiness) return null;
+  return { readiness: assessment.eeReadiness, reasons: eeReasonCodes(assessment.eeReadinessReasons) };
+}
+
 /** Fill every section so step forms never deal with undefined. */
 export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDraft {
   // The stored consent carries server fields (who, when); the draft keeps only what PATCH takes.
@@ -428,10 +380,7 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
       otherText: assessment.asnaf?.otherText ?? null,
     },
     household: {
-      members: (assessment.household?.members ?? []).map((member) => ({
-        ...emptyMember(),
-        ...member,
-      })),
+      ...countsFromRecord(assessment.household),
       femaleHeadedHousehold: assessment.household?.femaleHeadedHousehold ?? null,
     },
     income: {
@@ -517,6 +466,11 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
       general: null,
       ...assessment.observation,
     },
+    economicEmpowerment: normaliseEconomicEmpowerment({
+      ...emptyEconomicEmpowerment(),
+      ...assessment.economicEmpowerment,
+      supportNeeded: assessment.economicEmpowerment?.supportNeeded ?? [],
+    }),
     verification: {
       documentsVerified: [],
       communityVerificationDone: null,
@@ -534,27 +488,42 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
   };
 }
 
-export function hasSchoolAgeChildren(members: HouseholdMember[]) {
-  return members.some(
-    (member) => member.relationship !== "self" && member.age !== null && member.age >= 7 && member.age <= 18,
-  );
+/**
+ * The draft after a save: the server's copy of every section, except those in
+ * `keepLocal` (changed again meanwhile, or not saved), which keep what the
+ * officer has on screen.
+ */
+export function mergeDraft(
+  server: AssessmentDraft,
+  local: AssessmentDraft,
+  keepLocal: readonly SectionKey[],
+): AssessmentDraft {
+  const merged: Record<string, unknown> = { ...server };
+  for (const section of keepLocal) merged[section] = local[section];
+  return merged as AssessmentDraft;
+}
+
+/** Whether the Education section applies: the household has children aged 7–18. */
+export function hasSchoolAgeChildren(household: Pick<AssessmentDraft["household"], "schoolAgeChildrenCount">) {
+  return (household.schoolAgeChildrenCount ?? 0) > 0;
+}
+
+/** PATCH body for a step: its sections, as `sectionsBody` sends them. */
+export function stepBody(step: StepId, draft: AssessmentDraft, version?: number | null) {
+  const definition = STEPS.find((item) => item.id === step);
+  return sectionsBody(definition?.sections ?? [], draft, version);
 }
 
 /**
- * PATCH body for a step. Each section sent replaces the stored one, so whole
- * sections go out; derived data (household summary) is left to the backend.
- * `version` is the one last loaded: a stale one is refused (409 VERSION_CONFLICT).
+ * PATCH body for some sections. Each section sent replaces the stored one, so
+ * whole sections go out; derived data (household summary) is left to the
+ * backend. `version` is the one last loaded: a stale one is refused (409
+ * VERSION_CONFLICT).
  */
-export function stepBody(step: StepId, draft: AssessmentDraft, version?: number | null) {
-  const definition = STEPS.find((item) => item.id === step);
+export function sectionsBody(sections: readonly SectionKey[], draft: AssessmentDraft, version?: number | null) {
   const body: Partial<Record<SectionKey, unknown>> & { version?: number } = {};
-  for (const section of definition?.sections ?? []) {
-    if (section === "household") {
-      body.household = {
-        members: draft.household.members,
-        femaleHeadedHousehold: draft.household.femaleHeadedHousehold,
-      };
-    } else if (section === "education" && !hasSchoolAgeChildren(draft.household.members)) {
+  for (const section of sections) {
+    if (section === "education" && !hasSchoolAgeChildren(draft.household)) {
       // The backend sets not_applicable when there are no children aged 7–18.
       continue;
     } else if (section === "verification") {

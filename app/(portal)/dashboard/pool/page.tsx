@@ -2,9 +2,22 @@
 
 import { type KeyboardEvent, Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Banknote, CheckCheck, CornerUpLeft, Download, MinusCircle, RefreshCw, SlidersHorizontal, X, XCircle } from "lucide-react";
+import { ArrowLeftRight, Banknote, CheckCheck, CornerUpLeft, Download, MinusCircle, RefreshCw, SlidersHorizontal, Sprout, X, XCircle } from "lucide-react";
 
-import { DuplicateBadge, PoolStatusBadge, RiskBadge, ScoreMeter, WhitelistBadge } from "@/components/backoffice/status-badges";
+import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
+import {
+  DuplicateBadge,
+  EeReadinessBadge,
+  EeRowAnswersLine,
+  PoolStatusBadge,
+  RiskBadge,
+  ScoreMeter,
+  TrackBadge,
+  WhitelistBadge,
+} from "@/components/backoffice/status-badges";
+import { HouseholdCode } from "@/components/beneficiary/household-code";
+import { TrackSplitPanel } from "@/components/disbursements/track-split-panel";
+import { ChangeTrackDialog } from "@/components/pool/change-track-dialog";
 import { VerificationStatusBadge } from "@/components/beneficiary/verification-status-badge";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { ErrorAlert } from "@/components/dashboard/error-alert";
@@ -31,14 +44,17 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { PoolEntry } from "@/lib/api/backoffice-types";
-import { apiClient } from "@/lib/api/client";
+import type { PoolEntry, PoolTrack } from "@/lib/api/backoffice-types";
+import { apiClient, apiClientWithWarnings } from "@/lib/api/client";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import type { BranchListItem, PaginatedItems } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
+import { rangeDates } from "@/lib/backoffice/date-range";
+import { EE_CANDIDATES, EE_FILTER_ALLOWED, type EeFilterState } from "@/lib/backoffice/list-filters";
 import { useScoreMax } from "@/lib/backoffice/score-max";
-import { ASNAF } from "@/lib/backoffice/options";
+import { ASNAF, labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { formatCount } from "@/lib/backoffice/format";
+import { DEFAULT_TRACK, splitWarningText } from "@/lib/zakat/track";
 import { formatDateTime } from "@/lib/beneficiary/format";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/regions";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -166,7 +182,12 @@ export default function PoolPage() {
 function Pool() {
   // Tab, sort, filters and page live in the URL: reload, Back from a household and a shared link show the same list.
   const [list, setList] = useListState("", POOL_LIST_DEFAULTS, {
-    allowed: { view: VIEWS.map((item) => item.value), sort: POOL_SORTS.map((item) => item.value), riskCategory: ["", "HIGH", "MEDIUM", "LOW"] },
+    allowed: {
+      view: VIEWS.map((item) => item.value),
+      sort: POOL_SORTS.map((item) => item.value),
+      riskCategory: ["", "HIGH", "MEDIUM", "LOW"],
+      ...EE_FILTER_ALLOWED,
+    },
   });
   const view = list.view as View;
   const page = list.page;
@@ -180,6 +201,11 @@ function Pool() {
   const [action, setAction] = useState<{ entry: PoolEntry; kind: RowAction } | null>(null);
   const [paying, setPaying] = useState<PoolEntry | null>(null);
   const [reason, setReason] = useState("");
+  // The track chosen in the "Pool" dialog, and the row whose track is being changed.
+  const [poolTrack, setPoolTrack] = useState<PoolTrack>(DEFAULT_TRACK);
+  const [changingTrack, setChangingTrack] = useState<PoolEntry | null>(null);
+  // TRACK_SPLIT_OFF_TARGET after pooling or a track change: never blocking, shown in amber.
+  const [splitWarning, setSplitWarning] = useState<string | null>(null);
 
   // The active scoring config's maximum; 270 until it is known.
   const scoreMax = useScoreMax();
@@ -240,12 +266,17 @@ function Pool() {
     poolCounts.reload();
   }
 
-  /** The whole filtered tab as CSV (at most 10,000 rows), through the BFF. */
-  async function exportCsv() {
+  /**
+   * The whole filtered tab as CSV (at most 10,000 rows), through the BFF.
+   * `extra` adds filters first (Export EE candidates), so the list shows what was exported.
+   */
+  async function exportCsv(extra: Partial<EeFilterState> = {}) {
+    const exportFilters = poolFilterParams(poolQuery({ ...list, ...extra }, scoreMax, PAGE_SIZE).params);
+    if (Object.keys(extra).length) setList(extra);
     setExporting(true);
     setNotice(null);
     try {
-      const params = new URLSearchParams(filterParams);
+      const params = new URLSearchParams(exportFilters);
       params.set("status", view === "awaiting" ? "AWAITING_POOL" : "POOLED");
       const response = await fetch(`${API}/export?${params.toString()}`, { cache: "no-store" });
       if (!response.ok) {
@@ -280,6 +311,7 @@ function Pool() {
   /** Each tab starts in its default order; the filters stay. */
   function switchView(next: string) {
     setNotice(null);
+    setSplitWarning(null);
     setList({ view: next, sort: POOL_LIST_DEFAULTS.sort });
   }
 
@@ -306,9 +338,18 @@ function Pool() {
         description="Branch-approved households and fast-track whitelist entries wait here. Pool them to make them active for the next disbursement; fast track comes first, then priority, then the highest score."
         actions={
           <>
-            <Button variant="outline" onClick={exportCsv} loading={exporting} loadingText="Exporting…" disabled={!data || data.pagination.totalItems === 0}>
+            <Button variant="outline" onClick={() => void exportCsv()} loading={exporting} loadingText="Exporting…" disabled={!data || data.pagination.totalItems === 0}>
               <Download />
               Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void exportCsv(EE_CANDIDATES)}
+              disabled={exporting}
+              title="Shows and exports this tab's households interested in economic empowerment, with the other filters"
+            >
+              <Sprout />
+              Export EE candidates
             </Button>
             <Button variant="outline" onClick={reloadAll} disabled={isLoading}>
               <RefreshCw />
@@ -319,6 +360,16 @@ function Pool() {
       />
 
       {notice ? <InlineAlert tone={notice.tone}>{notice.text}</InlineAlert> : null}
+      {splitWarning ? (
+        <InlineAlert tone="warning" title="The 30/70 split is off target">
+          {splitWarning}
+        </InlineAlert>
+      ) : null}
+
+      <TrackSplitPanel
+        dates={rangeDates("1y")}
+        description="Paid payouts in the last 12 months by track, against the target. Set the target in Zakat settings."
+      />
 
       <Panel flush>
         <Tabs value={view} onValueChange={switchView} activationMode="manual">
@@ -433,6 +484,7 @@ function Pool() {
                 <Input type="date" aria-label="Approved to" value={list.approvedTo} onChange={(e) => update("approvedTo", e.target.value)} className="bg-white" />
               </div>
             </FormField>
+            <EeFilterFields idPrefix="p" value={list} onChange={(changes) => setList(changes)} />
           </div>
         ) : null}
 
@@ -449,6 +501,7 @@ function Pool() {
                 size="sm"
                 onClick={() => {
                   setPoolTargets(selectedRows);
+                  setPoolTrack(DEFAULT_TRACK);
                   setPoolOpen(true);
                 }}
               >
@@ -483,6 +536,7 @@ function Pool() {
               <TableHead className={view === "awaiting" ? undefined : "pl-5"}>Household</TableHead>
               <TableHead>Branch</TableHead>
               <TableHead>Score</TableHead>
+              <TableHead>Track</TableHead>
               <TableHead>{view === "awaiting" ? "Approved" : "Pooled"}</TableHead>
               <TableHead>Verification</TableHead>
               <TableHead>Bank account</TableHead>
@@ -493,9 +547,9 @@ function Pool() {
           </TableHeader>
           <TableBody>
             {isLoading && rows.length === 0 ? (
-              <TableSkeletonRows colSpan={8} />
+              <TableSkeletonRows colSpan={9} />
             ) : rows.length === 0 ? (
-              <TableMessageRow colSpan={8}>
+              <TableMessageRow colSpan={9}>
                 {activeFilters
                   ? "No households match these filters."
                   : view === "awaiting"
@@ -555,6 +609,7 @@ function Pool() {
                         <WhitelistBadge effect={entry.whitelistEffect} />
                         <DuplicateBadge status={entry.duplicateStatus} />
                         {entry.source === "WHITELIST" ? <Badge tone="neutral">No assessment yet</Badge> : null}
+                        <EeReadinessBadge readiness={entry.eeReadiness} />
                         {payoutState === "open" ? <Badge tone="info">Payout open</Badge> : null}
                         {payoutState === "unknown" ? (
                           <Badge tone="neutral" title="The payment service didn't answer in time, so we don't know whether a payout is open">
@@ -562,6 +617,12 @@ function Pool() {
                           </Badge>
                         ) : null}
                       </div>
+                      {entry.bin ? (
+                        <div>
+                          <HouseholdCode code={entry.bin} />
+                        </div>
+                      ) : null}
+                      <EeRowAnswersLine row={entry} />
                       <p className="text-xs text-black/60">
                         {entry.assessmentId ? (
                           <Link href={`/dashboard/assessments/${entry.assessmentId}`} className="hover:underline">
@@ -595,6 +656,24 @@ function Pool() {
                             </span>
                           ) : null}
                         </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <TrackBadge track={entry.track} />
+                        {entry.trackChangedAt ? (
+                          <span className="text-xs text-black/60">
+                            Changed {formatDateTime(entry.trackChangedAt)}
+                            {/* trackChangedBy is a Keycloak id; the name comes with the next release (7.8). */}
+                            {entry.trackChangedByName ? ` by ${entry.trackChangedByName}` : ""}
+                          </span>
+                        ) : null}
+                        {entry.poolStatus === "AWAITING_POOL" || entry.poolStatus === "POOLED" ? (
+                          <Button variant="ghost" size="sm" className="-ml-2 h-7" onClick={() => setChangingTrack(entry)}>
+                            <ArrowLeftRight />
+                            Change
+                          </Button>
+                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-black/65">
@@ -742,14 +821,17 @@ function Pool() {
         onConfirm={async () => {
           const assessmentIds = poolTargets.filter((row) => row.source === "ASSESSMENT").map((row) => row.assessmentId!);
           const whitelistEntryIds = poolTargets.filter((row) => row.source === "WHITELIST").map((row) => row.whitelistEntryId!);
+          let warning: string | null = null;
           try {
-            await apiClient(API, {
+            const answer = await apiClientWithWarnings(API, {
               method: "POST",
               body: JSON.stringify({
                 ...(assessmentIds.length ? { assessmentIds } : {}),
                 ...(whitelistEntryIds.length ? { whitelistEntryIds } : {}),
+                track: poolTrack,
               }),
             });
+            warning = splitWarningText(answer.warnings);
           } catch (poolError) {
             // All or nothing: one household that isn't eligible stops the whole request. Show each
             // household's reasons on its row and keep the selection.
@@ -766,12 +848,41 @@ function Pool() {
             reloadAll();
             throw poolError;
           }
-          setNotice({ tone: "success", text: `${poolTargets.length} household${poolTargets.length === 1 ? "" : "s"} pooled.` });
+          setNotice({
+            tone: "success",
+            text: `${poolTargets.length} household${poolTargets.length === 1 ? "" : "s"} pooled on ${labelFor(POOL_TRACK, poolTrack)}.`,
+          });
+          setSplitWarning(warning);
           setSelected(new Set());
           setNotEligible({});
           reloadAll();
         }}
-      />
+      >
+        <FormField label="Track" htmlFor="pool-track" hint="The 30/70 split: payouts copy the household's track. It can be changed later.">
+          <NativeSelect id="pool-track" value={poolTrack} onChange={(event) => setPoolTrack(event.target.value as PoolTrack)}>
+            {POOL_TRACK.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
+      </ConfirmDialog>
+
+      {changingTrack ? (
+        <ChangeTrackDialog
+          key={rowKey(changingTrack)}
+          api={API}
+          entry={changingTrack}
+          onClose={() => setChangingTrack(null)}
+          onStale={reloadAll}
+          onChanged={(track, warning) => {
+            setNotice({ tone: "success", text: `${changingTrack.fullName ?? "Household"} is now on ${labelFor(POOL_TRACK, track)}.` });
+            setSplitWarning(warning);
+            reloadAll();
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={action !== null}

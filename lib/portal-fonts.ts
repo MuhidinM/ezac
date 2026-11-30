@@ -42,8 +42,10 @@ const instrumentSerif = Instrument_Serif({
 });
 
 /*
- * Names and addresses in Amharic or Arabic script, typed in by staff. Only
- * downloaded when a page shows such text (each file has a unicode-range).
+ * Ethiopic script (Amharic, Tigrinya: Noto Sans Ethiopic covers both) and
+ * Arabic script, for the portal in those languages and for names and
+ * addresses staff type in. Only downloaded when a page shows such text (each
+ * file has a unicode-range). Afaan Oromoo and Somali are Latin script.
  */
 const notoSansEthiopic = Noto_Sans_Ethiopic({
   subsets: ["ethiopic"],

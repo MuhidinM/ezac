@@ -7,20 +7,26 @@ import { getApiBaseUrl } from "@/lib/api/config";
 import type { MeProfile, SessionInfo } from "@/lib/api/types";
 import {
   ACCESS_TOKEN_COOKIE,
+  DONOR_ROLE,
+  HOUSEHOLD_ROLE,
   PASSWORD_CHANGE_COOKIE,
   REFRESH_TOKEN_COOKIE,
   filterAppRoles,
   hasStaffRole,
   isAdminRole,
+  isAppUserOnly,
   isBranchRole,
 } from "@/lib/auth/constants";
 import {
   decodeJwtPayload,
   getAppRolesFromPayload,
+  getRoleNamesFromPayload,
   getUsernameFromPayload,
   isTokenExpired,
 } from "@/lib/auth/jwt";
 import { readTokens } from "@/lib/auth/tokens";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { PORTAL_LOCALE_COOKIE, PORTAL_LOCALE_COOKIE_OPTIONS, portalLocaleFrom } from "@/lib/i18n/portal-locale";
 
 const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -85,7 +91,7 @@ function isHttpsRequest(forwardedProto: string | null, url?: string): boolean {
   }
 }
 
-function secureCookies(forwardedProto: string | null, url?: string): boolean {
+export function secureCookies(forwardedProto: string | null, url?: string): boolean {
   if (process.env.NODE_ENV === "production" && !insecureCookiesAllowed()) return true;
   return isHttpsRequest(forwardedProto, url);
 }
@@ -151,7 +157,7 @@ export async function clearAuthCookies(): Promise<void> {
 /** Refresh this long before expiry so a request never starts with a dying token. */
 const REFRESH_LEEWAY_SECONDS = 30;
 
-type RefreshResult =
+export type RefreshResult =
   | { kind: "ok"; tokens: AuthTokens; passwordChangeRequired: boolean }
   /** The auth service refused the refresh token: the session is over. */
   | { kind: "rejected" }
@@ -162,7 +168,7 @@ type RefreshResult =
 // rotating refresh token is never redeemed twice.
 const refreshes = new Map<string, Promise<RefreshResult>>();
 
-async function redeemRefreshToken(refreshToken: string): Promise<RefreshResult> {
+export async function redeemRefreshToken(refreshToken: string): Promise<RefreshResult> {
   const pending = refreshes.get(refreshToken);
   if (pending) return pending;
 
@@ -204,13 +210,13 @@ async function redeemRefreshToken(refreshToken: string): Promise<RefreshResult> 
   return request;
 }
 
-function expiresSoon(token: string) {
+export function expiresSoon(token: string) {
   const payload = decodeJwtPayload(token);
   if (!payload?.exp) return false;
   return payload.exp * 1000 - Date.now() < REFRESH_LEEWAY_SECONDS * 1000;
 }
 
-function stillValid(token: string | null): token is string {
+export function stillValid(token: string | null): token is string {
   if (!token) return false;
   const payload = decodeJwtPayload(token);
   return !!payload && !isTokenExpired(payload);
@@ -281,11 +287,15 @@ export function trustsRolelessAccounts(): boolean {
   return process.env.TRUST_ROLELESS_ACCOUNTS === "true";
 }
 
-/** The access flags for a set of role names (from the token, /me, or both). */
+/**
+ * The access flags for a set of role names (from the token, /me, or both).
+ * A donor or household account is never "role-less staff": it has a role,
+ * just not a staff one, so TRUST_ROLELESS_ACCOUNTS does not apply to it.
+ */
 export function sessionFlags(roleNames: string[]): Pick<SessionInfo, "isAdmin" | "isBranch" | "isStaff"> {
   const staff = hasStaffRole(roleNames);
   const branch = isBranchRole(roleNames);
-  const roleless = filterAppRoles(roleNames).length === 0;
+  const roleless = filterAppRoles(roleNames).length === 0 && !isAppUserOnly(roleNames);
   return {
     isAdmin: isAdminRole(roleNames),
     isBranch: branch && !staff,
@@ -313,7 +323,28 @@ export function sessionFromMeProfile(profile: MeProfile): SessionInfo {
     email: profile.email,
     phone: profile.phone,
     displayName: profile.displayName,
+    // Only when the auth service sends the field (RR 25.6); null or "" is English.
+    ...(profile.preferredLanguage !== undefined ? { preferredLanguage: portalLocaleFrom(profile.preferredLanguage) } : {}),
   };
+}
+
+/**
+ * Keeps the portal-language cookie in step with the profile (root layout
+ * reads it): set to a language, removed for English. No-op when the profile
+ * didn't say (an auth service without the field).
+ */
+export async function syncPortalLocaleCookie(preferredLanguage: string | null | undefined): Promise<void> {
+  if (preferredLanguage === undefined) return;
+  const locale = portalLocaleFrom(preferredLanguage);
+  const cookieStore = await cookies();
+  const current = cookieStore.get(PORTAL_LOCALE_COOKIE)?.value;
+  if (locale === DEFAULT_LOCALE) {
+    if (current !== undefined) cookieStore.delete(PORTAL_LOCALE_COOKIE);
+    return;
+  }
+  if (current === locale) return;
+  const forwarded = (await headers()).get("x-forwarded-proto");
+  cookieStore.set(PORTAL_LOCALE_COOKIE, locale, { ...PORTAL_LOCALE_COOKIE_OPTIONS, secure: secureCookies(forwarded) });
 }
 
 /**
@@ -326,12 +357,18 @@ export function sessionFromAccessToken(accessToken: string): SessionInfo | null 
   if (!payload || isTokenExpired(payload)) return null;
 
   const roles = getAppRolesFromPayload(payload);
+  // The app-user roles too, so a donor or household token is recognised as
+  // one. Only those two: other names must not widen what the staff check reads.
+  const appUserRoles = getRoleNamesFromPayload(payload).filter((role) =>
+    [DONOR_ROLE, HOUSEHOLD_ROLE].includes(role.trim().toUpperCase()),
+  );
+  const allRoles = [...roles, ...appUserRoles];
 
   return {
     username: getUsernameFromPayload(payload),
     roles,
-    allRoles: roles,
-    ...sessionFlags(roles),
+    allRoles,
+    ...sessionFlags(allRoles),
   };
 }
 

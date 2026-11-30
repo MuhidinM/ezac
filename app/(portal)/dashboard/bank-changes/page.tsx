@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { PaginatedItems } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
+import { useMyUserId } from "@/lib/auth/use-my-user-id";
 import { formatDateTime } from "@/lib/beneficiary/format";
 import type { BankChangeRequest } from "@/lib/beneficiary/types";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -44,6 +45,7 @@ function BankChanges() {
   const [list, setList] = useListState("", { status: "PENDING", page: 1 }, { allowed: { status: [...TABS] } });
   const { status, page } = list;
   const [notice, setNotice] = useState<string | null>(null);
+  const myId = useMyUserId();
 
   const params = new URLSearchParams({ status, page: String(page), limit: String(PAGE_SIZE) });
   const { data, error, isLoading, reload } = useResource<PaginatedItems<BankChangeRequest>>(
@@ -121,6 +123,7 @@ function BankChanges() {
                     </div>
                     <BankChangeCard
                       request={request}
+                      myId={myId}
                       onStale={reload}
                       onDecided={(decision) => {
                         const name = request.beneficiaryName ?? "The household";

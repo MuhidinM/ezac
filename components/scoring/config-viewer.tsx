@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { Braces, Check, Copy, ListTree } from "lucide-react";
 
+import { EeReadinessRules } from "@/components/scoring/ee-readiness-rules";
 import { ScoringDesigner } from "@/components/scoring/scoring-designer";
 
 import { Panel } from "@/components/dashboard/panel";
@@ -91,7 +92,10 @@ export function ConfigViewer({
           {json}
         </pre>
       ) : schema ? (
-        <ScoringDesigner schema={schema} config={config.config} baseConfig={baseConfig} />
+        <div className="space-y-6">
+          <ScoringDesigner schema={schema} config={config.config} baseConfig={baseConfig} />
+          <EeReadinessRules config={config.config} schema={schema} />
+        </div>
       ) : (
         <ConfigTree value={config.config} />
       )}

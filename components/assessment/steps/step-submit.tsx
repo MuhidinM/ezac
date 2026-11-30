@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, RotateCw, Send, TriangleAlert } from "lucide-
 
 import { FieldSection, SelectField, TextAreaField } from "@/components/assessment/fields";
 import { ScoreBreakdown, ScoreHeadline } from "@/components/assessment/score-breakdown";
+import { EeReadinessDetail } from "@/components/backoffice/status-badges";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Button } from "@/components/ui/button";
 import type {
@@ -14,16 +15,19 @@ import type {
   SubmitAssessmentBody,
 } from "@/lib/api/backoffice-types";
 import { apiClient } from "@/lib/api/client";
-import { ApiError, errorMessage, fieldErrorMap } from "@/lib/api/errors";
+import { ApiError, fieldErrorMap } from "@/lib/api/errors";
+import { warningText } from "@/lib/api/error-text";
 import {
-  STEPS,
   fieldLabel,
   issueText,
   recommendationReasonOf,
   stepForField,
+  stepsIn,
   type StepId,
 } from "@/lib/backoffice/assessment-steps";
-import { OFFICER_RECOMMENDATION } from "@/lib/backoffice/options";
+import { eeReasonCodes } from "@/lib/backoffice/economic-empowerment";
+import { labelFor } from "@/lib/backoffice/options";
+import { usePortalT } from "@/lib/i18n/portal-client";
 import { SIGNED_OUT_KEY } from "@/lib/auth/client-session";
 
 const MIN_DISAGREE_REASON = 20;
@@ -123,6 +127,8 @@ export function StepSubmit({
   onRetryValidation: () => Promise<void>;
   onSubmitted: (assessment: Assessment) => void;
 }) {
+  const { t: all, format, options, errorText, fieldErrorText } = usePortalT();
+  const t = all.review;
   const preview = validation?.scorePreview ?? null;
   const systemRecommendation = preview?.preliminaryRecommendation ?? null;
 
@@ -167,11 +173,11 @@ export function StepSubmit({
         action={
           <Button type="button" variant="outline" size="sm" onClick={() => void retryValidation()} loading={isRetrying}>
             <RotateCw />
-            Retry
+            {t.retry}
           </Button>
         }
       >
-        Couldn&apos;t check this assessment. Your answers are saved; try the check again.
+        {t.checkFailed}
       </InlineAlert>
     );
   }
@@ -211,8 +217,8 @@ export function StepSubmit({
       clearSubmitInputs(assessment.id);
       onSubmitted(submitted);
     } catch (submitError) {
-      setError(errorMessage(submitError, "Submission failed"));
-      if (submitError instanceof ApiError) setFieldErrors(fieldErrorMap(submitError.errors));
+      setError(errorText(submitError, t.submitFailed));
+      if (submitError instanceof ApiError) setFieldErrors(fieldErrorMap(submitError.errors, fieldErrorText));
     } finally {
       setIsSubmitting(false);
     }
@@ -222,8 +228,8 @@ export function StepSubmit({
     <div className="space-y-6">
       {grouped.size > 0 ? (
         <FieldSection
-          title="Still to complete"
-          description="Submit unlocks once every required answer is in."
+          title={t.toCompleteTitle}
+          description={t.toCompleteDescription}
           aside={<TriangleAlert className="size-5 text-amber-500" />}
         >
           <ul className="divide-y divide-black/[0.06]">
@@ -231,7 +237,7 @@ export function StepSubmit({
               .sort(([a], [b]) => a - b)
               .map(([step, issues]) => {
                 const title =
-                  step === 0 ? "Basic details" : (STEPS.find((item) => item.id === step)?.title ?? "Other");
+                  step === 0 ? t.basicDetails : (stepsIn(all).find((item) => item.id === step)?.title ?? t.other);
                 return (
                   <li key={step} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div>
@@ -239,8 +245,8 @@ export function StepSubmit({
                       <ul className="mt-1 space-y-0.5 text-sm text-black/60">
                         {issues.map((issue) => (
                           <li key={issue.field}>
-                            <span className="font-medium text-black/75">{fieldLabel(issue.field)}:</span>{" "}
-                            {issueText(issue.message)}
+                            <span className="font-medium text-black/75">{fieldLabel(issue.field, all)}:</span>{" "}
+                            {issueText(fieldErrorText(issue), all.validation.required)}
                           </li>
                         ))}
                       </ul>
@@ -251,8 +257,8 @@ export function StepSubmit({
                       size="sm"
                       onClick={() => (step === 0 ? onEditBasicDetails() : onGoToStep(step as StepId))}
                     >
-                      {step === 0 ? "Edit details" : "Go to step"}
-                      <ArrowRight />
+                      {step === 0 ? t.editDetails : t.goToStep}
+                      <ArrowRight className="rtl:rotate-180" />
                     </Button>
                   </li>
                 );
@@ -260,13 +266,13 @@ export function StepSubmit({
           </ul>
         </FieldSection>
       ) : (
-        <InlineAlert tone="success" title="All sections complete">
-          Review the score below, add your recommendation and submit for supervisor review.
+        <InlineAlert tone="success" title={t.allCompleteTitle}>
+          {t.allCompleteBody}
         </InlineAlert>
       )}
 
       {preview ? (
-        <FieldSection title="Score preview" description="What this submission will be scored. Nothing is saved yet.">
+        <FieldSection title={t.scoreTitle} description={t.scoreDescription}>
           <div className="space-y-6">
             <ScoreHeadline score={preview} />
             <ScoreBreakdown score={preview} />
@@ -274,10 +280,19 @@ export function StepSubmit({
         </FieldSection>
       ) : null}
 
+      {validation.eeReadinessPreview ? (
+        <FieldSection title={all.eeReadiness.expectedTitle} description={all.eeReadiness.expectedDescription}>
+          <EeReadinessDetail
+            readiness={validation.eeReadinessPreview}
+            reasons={eeReasonCodes(validation.eeReadinessReasons)}
+          />
+        </FieldSection>
+      ) : null}
+
       {warnings.length > 0 ? (
         <FieldSection
-          title="Data warnings"
-          description="Warnings don't block submission, but each one needs a short explanation."
+          title={t.warningsTitle}
+          description={t.warningsDescription}
         >
           <div className="space-y-4">
             {warnings.map((warning) => (
@@ -287,7 +302,7 @@ export function StepSubmit({
                 label={
                   <span className="flex items-center gap-1.5">
                     <TriangleAlert className="size-3.5 text-amber-500" />
-                    {warning.message}
+                    {warningText(warning, t.warnings)}
                   </span>
                 }
                 rows={2}
@@ -296,7 +311,7 @@ export function StepSubmit({
                   setAcknowledgements((prev) => ({ ...prev, [warning.code]: value ?? "" }))
                 }
                 error={fieldErrors[`warningAcknowledgements.${warning.code}`]}
-                placeholder="Explain why this is correct"
+                placeholder={t.explainPlaceholder}
                 required
               />
             ))}
@@ -304,19 +319,21 @@ export function StepSubmit({
         </FieldSection>
       ) : null}
 
-      <FieldSection title="Officer recommendation">
+      <FieldSection title={t.recommendationTitle}>
         <div className="space-y-4">
           {error ? <InlineAlert>{error}</InlineAlert> : null}
           <div className="max-w-sm">
             <SelectField
               id="recommendation"
-              label="Recommendation"
-              options={OFFICER_RECOMMENDATION}
+              label={t.recommendation}
+              options={options.officerRecommendation}
               value={chosen}
               onChange={(value) => setRecommendation(value as OfficerRecommendation | null)}
               hint={
                 systemRecommendation
-                  ? `System recommends: ${OFFICER_RECOMMENDATION.find((o) => o.value === systemRecommendation)?.label}`
+                  ? format(t.systemRecommends, {
+                      recommendation: labelFor(options.officerRecommendation, systemRecommendation),
+                    })
                   : undefined
               }
               error={fieldErrors.officerRecommendation}
@@ -325,13 +342,13 @@ export function StepSubmit({
           </div>
           <TextAreaField
             id="recommendation-reason"
-            label="Reason"
+            label={t.reason}
             value={reason}
             onChange={(value) => setReason(value ?? "")}
             hint={
               disagrees
-                ? `You differ from the system, so explain in at least ${MIN_DISAGREE_REASON} characters (${reason.trim().length}/${MIN_DISAGREE_REASON}).`
-                : "Summarise why this household should receive this outcome."
+                ? format(t.disagreeHint, { min: MIN_DISAGREE_REASON, count: reason.trim().length })
+                : t.reasonHint
             }
             error={fieldErrors.recommendationReason}
             required
@@ -340,19 +357,19 @@ export function StepSubmit({
       </FieldSection>
 
       <div className="flex flex-wrap items-center justify-end gap-3 rounded-xl border border-black/[0.06] bg-white px-5 py-4 shadow-xs">
-        <p className="mr-auto flex items-center gap-2 text-sm text-black/60">
+        <p className="me-auto flex items-center gap-2 text-sm text-black/60">
           {canSubmit ? (
             <>
               <CheckCircle2 className="size-4 text-brand" />
-              Ready to submit. The form becomes read-only afterwards.
+              {t.ready}
             </>
           ) : (
-            "Complete the items above to enable submission."
+            t.incomplete
           )}
         </p>
-        <Button onClick={() => void submit()} disabled={!canSubmit} loading={isSubmitting} loadingText="Submitting…">
-          <Send />
-          Submit for review
+        <Button onClick={() => void submit()} disabled={!canSubmit} loading={isSubmitting} loadingText={t.submitting}>
+          <Send className="rtl:-scale-x-100" />
+          {t.submit}
         </Button>
       </div>
     </div>

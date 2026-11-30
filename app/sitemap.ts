@@ -44,7 +44,7 @@ const MAX_PAGES = 20;
 type Entry = { path: string; lastModified?: string };
 
 /**
- * One sitemap entry per language for a page, each listing all four languages
+ * One sitemap entry per language for a page, each listing every language
  * and x-default (English) as alternates, as Google asks for hreflang sitemaps.
  */
 function localizedEntries({ path, lastModified }: Entry): MetadataRoute.Sitemap {

@@ -2,7 +2,12 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { proxy } from "@/proxy";
-import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth/constants";
+import {
+  ACCESS_TOKEN_COOKIE,
+  DONOR_ACCESS_TOKEN_COOKIE,
+  PASSWORD_CHANGE_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+} from "@/lib/auth/constants";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
 
 import { accessToken } from "./fixtures/tokens";
@@ -144,5 +149,30 @@ describe("/bff guards", () => {
     expect(passesThrough(run("/bff/auth/session", { cookies }))).toBe(true);
     expect(passesThrough(run("/bff/client-error", { method: "POST", cookies }))).toBe(true);
     expect(passesThrough(run("/bff/media/12", { cookies }))).toBe(true);
+  });
+});
+
+describe("donor accounts", () => {
+  it("blocks cross-site writes to the donor BFF, except sign-out", () => {
+    const evil = { origin: "https://evil.example" };
+    expect(run("/bff/donor/auth/sign-in", { method: "POST", headers: evil }).status).toBe(403);
+    expect(run("/bff/donor/me/payments/claim", { method: "POST", headers: evil }).status).toBe(403);
+    expect(run("/bff/donor/me", { method: "DELETE", headers: evil }).status).toBe(403);
+    expect(passesThrough(run("/bff/donor/auth/sign-out", { method: "POST", headers: evil }))).toBe(true);
+  });
+
+  it("doesn't apply the staff password-change gate to the separate donor session", () => {
+    const cookies = { [ACCESS_TOKEN_COOKIE]: accessToken(["ADMIN"]), [PASSWORD_CHANGE_COOKIE]: "1" };
+    expect(passesThrough(run("/bff/donor/me/giving-summary", { cookies }))).toBe(true);
+  });
+
+  it("gives a donor session no way into the dashboard: donor cookies don't count there", () => {
+    const response = run("/dashboard", { cookies: { [DONOR_ACCESS_TOKEN_COOKIE]: accessToken(["DONOR"]) } });
+    expect(location(response)).toBe("/login?redirect=%2Fdashboard");
+  });
+
+  it("routes the account pages like every public page", () => {
+    expect(new URL(run("/account").headers.get("x-middleware-rewrite") ?? "").pathname).toBe("/en/account");
+    expect(passesThrough(run("/am/account/sign-in"))).toBe(true);
   });
 });

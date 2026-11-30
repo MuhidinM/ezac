@@ -9,8 +9,10 @@ import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { FormField } from "@/components/dashboard/form-field";
 import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Panel } from "@/components/dashboard/panel";
+import { EeReadinessRules } from "@/components/scoring/ee-readiness-rules";
 import { ScoringDesigner } from "@/components/scoring/scoring-designer";
 import { describeScoringPaths, fieldName, validateScoring } from "@/components/scoring/scoring-schema";
+import { eeReadinessProblems, readEeReadiness } from "@/lib/backoffice/ee-readiness-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,7 +101,10 @@ export function ConfigEditor({
     return field ? fieldName(field) : path;
   });
   // Band lists keep the count and direction of the version the draft was copied from.
-  const problems = validateScoring(schema, config, baseline.base?.config ?? compareWith?.config ?? null);
+  const problems = [
+    ...validateScoring(schema, config, baseline.base?.config ?? compareWith?.config ?? null),
+    ...eeReadinessProblems(readEeReadiness(config, schema)),
+  ];
   const step = isDirty || changes.length === 0 ? 1 : preview ? 3 : 2;
 
   useEffect(() => {
@@ -325,6 +330,15 @@ export function ConfigEditor({
       {preview ? <PreviewResults preview={preview} /> : null}
 
       <ScoringDesigner schema={schema} config={config} baseConfig={compareWith?.config ?? null} onChange={update} />
+
+      <EeReadinessRules
+        config={config}
+        schema={schema}
+        onChange={(next) => {
+          setConfig(next);
+          setPreview(null);
+        }}
+      />
 
       {schema.rules.length > 0 ? (
         <details className="rounded-xl border border-black/[0.08] bg-white p-4">
