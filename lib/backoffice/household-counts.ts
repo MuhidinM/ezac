@@ -22,7 +22,7 @@ export const HOUSEHOLD_COUNT_KEYS = Object.keys(HOUSEHOLD_COUNT_LABELS).filter(
 /** The age bands that must add up to the household size. */
 export const AGE_BANDS = ["childrenCount", "workingAgeCount", "olderPersonsCount"] as const;
 
-/** Most people a household can have, and the most for any count. */
+/** Most people a household can have, and the most for any count (COUNT_OUT_OF_RANGE, 0–50). */
 export const MAX_COUNT = 50;
 
 export function emptyHouseholdCounts(): HouseholdCounts {
@@ -47,8 +47,10 @@ function numberOrNull(value: unknown): number | null {
 }
 
 /**
- * The counts of a stored household. A record from the member list (source
- * MEMBERS) may carry its counts only in `summary`, which uses the same names.
+ * The counts of a stored household. MEMBERS records carry them flat on
+ * `household` and in `summary` (backend answer 3.2); the flat fields win,
+ * and `summary` only fills a gap. Counts-only fields (children under 5, in
+ * school, earners) are normally null on MEMBERS records.
  */
 export function countsFromRecord(household: HouseholdRecord | null | undefined): HouseholdCounts {
   const counts = emptyHouseholdCounts();
@@ -64,7 +66,7 @@ const BOUNDS: Partial<Record<HouseholdCountKey, HouseholdCountKey>> = {
   schoolAgeChildrenCount: "totalMembers",
   childrenUnder5Count: "childrenCount",
   schoolAgeInSchoolCount: "schoolAgeChildrenCount",
-  // The contract says "≤ their band" without naming one for earners: anyone in the household can earn.
+  // Checked against totalMembers (backend answer 3.1).
   earnersCount: "totalMembers",
   disabledCount: "totalMembers",
   chronicallyIllCount: "totalMembers",

@@ -149,8 +149,9 @@ export function IdleSignOut() {
 
     function onActivity() {
       // While the warning is up, only "Stay signed in" counts, so a mouse
-      // brushed by someone walking past doesn't cancel it.
-      if (warningOpen.current) return;
+      // brushed by someone walking past doesn't cancel it. Once signing out,
+      // nothing renews the session any more (backend answer 2.2).
+      if (warningOpen.current || leavingRef.current) return;
       const now = Date.now();
       markActive(now);
       if (keepAliveDue(now, lastRenewed.current)) {

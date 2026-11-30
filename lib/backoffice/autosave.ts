@@ -97,14 +97,14 @@ export function hasNewWork(
 
 // ---- Sections the server didn't save (PATCH ?partial=true) --------------------
 
-/** One entry of `data.notSaved` (RR 25.1). */
+/**
+ * One entry of `data.notSaved` (RR 25.1, backend answer 2.1): `field` is the
+ * full path from the request root (`household.members[2].age`), `section`
+ * comes with it, and only the first problem of each section is listed.
+ */
 export type NotSavedItem = { section: string; field: string; code: string | null; message: string };
 
-/**
- * Well-formed `notSaved` entries, with `field` as a full error path
- * (`household.totalMembers`), whether the server sent it with or without the
- * section in front.
- */
+/** Well-formed `notSaved` entries; one without a field is put on its section. */
 export function notSavedItems(value: unknown): NotSavedItem[] {
   if (!Array.isArray(value)) return [];
   const items: NotSavedItem[] = [];
@@ -112,17 +112,10 @@ export function notSavedItems(value: unknown): NotSavedItem[] {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Record<string, unknown>;
     if (typeof raw.section !== "string" || !raw.section) continue;
-    const section = raw.section;
-    const field = typeof raw.field === "string" && raw.field ? raw.field : "";
-    const path = !field
-      ? section
-      : field === section || field.startsWith(`${section}.`) || field.startsWith(`${section}[`)
-        ? field
-        : `${section}.${field}`;
     items.push({
-      section,
-      field: path,
-      code: typeof raw.code === "string" ? raw.code : null,
+      section: raw.section,
+      field: typeof raw.field === "string" && raw.field ? raw.field : raw.section,
+      code: typeof raw.code === "string" && raw.code ? raw.code : null,
       message: typeof raw.message === "string" && raw.message ? raw.message : "Not saved",
     });
   }
