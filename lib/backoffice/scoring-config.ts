@@ -64,6 +64,8 @@ export type SchemaField = {
   label: string;
   section: string;
   min?: number | null;
+  /** A rule text, which the schema gives the ee_readiness.* fields (answer 7.4); the key name isn't fixed, so eeRuleText also reads description, help and hint. */
+  rule?: string | null;
 };
 
 export type ScoringSchema = {

@@ -4,6 +4,8 @@
  * and the tests share one copy of the rules.
  */
 
+import { isEeReadinessPath } from "@/lib/backoffice/ee-readiness-config";
+import portal from "@/lib/i18n/dictionaries/en/portal";
 import { getPath, type Band, type SchemaField, type ScoringSchema } from "@/lib/backoffice/scoring-config";
 
 const THRESHOLD_SECTION = /risk|threshold|total/i;
@@ -146,11 +148,23 @@ const TOP_LEVEL_NAMES: Record<string, string> = {
 
 /** Full plain-language name of a field, for messages: "Thatch (Housing, roof)". */
 export function fieldName(field: SchemaField) {
+  if (isEeReadinessPath(field.path)) return eeReadinessFieldName(field.path);
   const { label, group } = describe(field);
   if (TOP_LEVEL_NAMES[field.path]) return TOP_LEVEL_NAMES[field.path];
   if (isCap(field)) return `${sectionTitle(field.section)} maximum`;
   if (!field.path.startsWith(`sections.${field.section}.`)) return label;
   return `${label} (${sectionTitle(field.section)}${group ? `, ${group.toLowerCase()}` : ""})`;
+}
+
+const EE_GROUP_NAMES: Record<string, string> = { ready: "Ready", needs_training: "Needs training" };
+
+/** "Willing and able to manage (EE readiness, Ready)" for an `ee_readiness.*` path. */
+export function eeReadinessFieldName(path: string) {
+  const [, group, fact] = path.split(".");
+  if (group === "capital_max_etb") return "Most capital an officer can enter (EE readiness)";
+  if (!fact) return `EE readiness${group ? `, ${EE_GROUP_NAMES[group] ?? humanize(group)}` : ""}`;
+  const facts: Readonly<Record<string, string>> = portal.eeReadiness.facts;
+  return `${facts[fact] ?? humanize(fact)} (EE readiness, ${EE_GROUP_NAMES[group] ?? humanize(group)})`;
 }
 
 export type SectionGroup = { key: string; title: string; cap: SchemaField | null; items: SchemaField[] };
@@ -164,6 +178,8 @@ export function groupSchema(schema: ScoringSchema) {
   const otherThresholds: SchemaField[] = [];
 
   for (const field of schema.fields) {
+    // The readiness rules have their own editor (EeReadinessRules) and are never scored.
+    if (isEeReadinessPath(field.path)) continue;
     if (field.path === "max_total") {
       maxTotal = field;
       continue;
@@ -277,6 +293,8 @@ export function validateScoring(
     problems.push("Need levels: choose a recommendation for every level.");
   }
   for (const field of schema.fields) {
+    // Checked by eeReadinessProblems.
+    if (isEeReadinessPath(field.path)) continue;
     const value = getPath(config, field.path);
     const name = fieldName(field);
     const min = fieldMin(field);
@@ -322,9 +340,10 @@ export function validateScoring(
 /** Field paths in a server message ("sections.food.skipped must be…") replaced by their plain names. */
 export function describeScoringPaths(schema: ScoringSchema, message: string) {
   const byPath = new Map(schema.fields.map((field) => [field.path, field]));
-  return message.replace(/\b(?:config\.)?((?:sections|risk_thresholds|preliminary_recommendation)\.[\w.]*\w|max_total)\b/g, (match, path: string) => {
+  return message.replace(/\b(?:config\.)?((?:sections|risk_thresholds|preliminary_recommendation|ee_readiness)\.[\w.]*\w|max_total)\b/g, (match, path: string) => {
     // A band row may be named as "…bands[2]" or "…bands.2"; name the band list.
     const field = byPath.get(path) ?? byPath.get(path.replace(/\.\d+(\.\d+)?$/, ""));
-    return field ? fieldName(field) : match;
+    if (field) return fieldName(field);
+    return isEeReadinessPath(path) ? eeReadinessFieldName(path) : match;
   });
 }
