@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fieldErrorMap } from "@/lib/api/errors";
 import { branchCodeProblem, maskBranchCode, suggestBranchCode } from "@/lib/branches/branch-code";
 
 describe("maskBranchCode", () => {
@@ -34,5 +35,12 @@ describe("suggestBranchCode", () => {
     expect(suggestBranchCode("Wolkite")).toBe("WOL");
     expect(suggestBranchCode("Ab")).toBe("AB");
     expect(suggestBranchCode("7")).toBe("");
+  });
+});
+
+describe("a branch code clash (answers 4.2)", () => {
+  it("lands on the form's `code` field, the name used on create, PATCH and in the response", () => {
+    const fields = fieldErrorMap([{ field: "code", message: "Another branch already uses this code" }]);
+    expect(fields.code).toBe("Another branch already uses this code");
   });
 });

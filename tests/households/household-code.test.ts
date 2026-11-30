@@ -5,7 +5,7 @@ import {
   CODE_ALPHABET,
   CODE_EXAMPLE,
   checkCharacter,
-  checkCharacterWarning,
+  checkCharacterError,
   codeLookupMessage,
   formatCode,
   isNewFormat,
@@ -55,10 +55,25 @@ describe("checkCharacter", () => {
     }
   });
 
-  it("gives U for 4K7M, so the contract's example EZW-WLK-4K7MC does not pass", () => {
+  it("gives U for 4K7M, as in the backend's worked example (sum 117, 117 + 5·23 = 232 = 8·29)", () => {
     expect(checkCharacter("4K7M")).toBe("U");
-    expect(parseCode("EZW-WLK-4K7MC")).toMatchObject({ kind: "new", checkValid: false });
     expect(parseCode(CODE_EXAMPLE)).toMatchObject({ kind: "new", checkValid: true });
+  });
+
+  it("passes the backend's valid codes and fails its invalid one (answers 4.1)", () => {
+    for (const code of ["EZW-WLK-4K7MU", "EZW-WLK-AAAAG", "EZW-WLK-K7MCN"]) {
+      expect(parseCode(code)).toMatchObject({ kind: "new", branch: "WLK", checkValid: true });
+      expect(checkCharacterError(code)).toBeNull();
+    }
+    expect(checkCharacter("AAAA")).toBe("G");
+    expect(checkCharacter("K7MC")).toBe("N");
+    expect(parseCode("EZW-WLK-4K7MC")).toMatchObject({ kind: "new", checkValid: false });
+    expect(checkCharacterError("EZW-WLK-4K7MC")).not.toBeNull();
+  });
+
+  it("ignores the branch letters", () => {
+    expect(parseCode("EZW-AD-4K7MU")).toMatchObject({ checkValid: true });
+    expect(parseCode("EZW-ADAM-4K7MU")).toMatchObject({ checkValid: true });
   });
 
   it("is case-insensitive and refuses characters outside the alphabet or the wrong length", () => {
@@ -146,12 +161,16 @@ describe("format checks", () => {
     expect(formatCode(null)).toBe("");
   });
 
-  it("warns only on a new code whose check character doesn't fit", () => {
-    expect(checkCharacterWarning("EZW-WLK-4K7MC")).toMatch(/last character/);
-    expect(checkCharacterWarning("EZW-WLK-4K7MU")).toBeNull();
-    expect(checkCharacterWarning("EZW-K7MP-3QXA")).toBeNull();
-    expect(checkCharacterWarning("EZW-WL")).toBeNull();
-    expect(checkCharacterWarning("")).toBeNull();
+  it("refuses only a new code whose check character doesn't fit", () => {
+    expect(checkCharacterError("EZW-WLK-4K7MC")).toMatch(/EZW-WLK-4K7MC isn't a valid code.*last character/);
+    expect(checkCharacterError("ezw wlk 4k7mc")).toMatch(/last character/);
+    expect(checkCharacterError("EZW-WLK-4K7MU")).toBeNull();
+    // Old codes have no check character.
+    expect(checkCharacterError("EZW-K7MP-3QXA")).toBeNull();
+    // Unfinished codes are left to the format check.
+    expect(checkCharacterError("EZW-WLK-4K7M")).toBeNull();
+    expect(checkCharacterError("EZW-WL")).toBeNull();
+    expect(checkCharacterError("")).toBeNull();
   });
 });
 

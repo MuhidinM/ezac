@@ -5,9 +5,10 @@
  *   XXXX four random characters from CODE_ALPHABET and C a check character.
  * - Old: EZW-XXXX-XXXX. Still valid; no check character.
  *
- * The server matches codes ignoring case, spaces, dashes and dots, so the
- * grouping shown here is only for people. A new code with a wrong check
- * character gets 400 BIN_CHECK_FAILED; checkCharacterWarning() says so first.
+ * The server matches codes ignoring case, spaces and dashes, so the grouping
+ * shown here is only for people. A new code with a wrong check character gets
+ * 400 BIN_CHECK_FAILED; checkCharacterError() refuses it first. Codes are never
+ * re-issued, so a household has no "previous code" (answers 4.4).
  */
 
 import { ApiError, errorMessage } from "@/lib/api/errors";
@@ -34,11 +35,10 @@ export function normalizeCode(input: string | null | undefined): string {
  * The check character for four random characters, or null when one of them
  * is not in CODE_ALPHABET.
  *
- * Assumed reading of "mod 29, weights 1-5": the four random characters and the
- * check character take weights 1 to 5, and the weighted sum of their alphabet
- * positions is 0 mod 29. That catches every single wrong character and every
- * swap of neighbours (including the check character). The RR does not spell it
- * out, so this is the one place to change if the backend computes it otherwise.
+ * The rule the backend confirmed (answers 4.1): only the five characters after
+ * the branch code count, with weights 1 to 5, and 1·v1 + … + 5·v5 ≡ 0 (mod 29),
+ * v being the position in CODE_ALPHABET. The branch letters do not count.
+ * Valid: EZW-WLK-4K7MU, EZW-WLK-AAAAG, EZW-WLK-K7MCN.
  */
 export function checkCharacter(random: string): string | null {
   const chars = random.toUpperCase();
@@ -122,11 +122,11 @@ export function formatCode(input: string | null | undefined): string {
   return parseCode(input)?.display ?? (input ?? "").trim().toUpperCase();
 }
 
-/** A warning when a new-format code's last character doesn't fit, else null. */
-export function checkCharacterWarning(input: string | null | undefined): string | null {
+/** Why a new-format code can't be used (its last character doesn't fit), else null. Old codes pass. */
+export function checkCharacterError(input: string | null | undefined): string | null {
   const parsed = parseCode(input);
   if (parsed?.kind !== "new" || parsed.checkValid) return null;
-  return "The last character doesn't match the rest of the code. Check the code for a typo.";
+  return `${parsed.display} isn't a valid code: its last character doesn't match the rest. Check the card for a typo.`;
 }
 
 /**
