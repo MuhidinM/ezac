@@ -6,8 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { forgetLoginName, rememberLoginName } from "@/components/auth/login-name";
 import { RESUME_REASON, announceSignedIn, closeResumeTab } from "@/components/auth/resume-sign-in";
 import { defaultDashboardPath } from "@/lib/auth/constants";
+import { idleMinutes } from "@/lib/auth/idle";
 import { fetchSession } from "@/lib/auth/use-session";
 import { PasswordInput } from "@/components/ui/password-input";
+
+const IDLE_MINUTES = idleMinutes(process.env.NEXT_PUBLIC_IDLE_MINUTES);
 
 type LoginResponse = {
   success?: boolean;
@@ -108,7 +111,7 @@ export function LoginForm() {
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
         >
-          You were signed out after 15 minutes without activity.
+          You were signed out after {IDLE_MINUTES} minutes without activity.
         </p>
       ) : null}
 
