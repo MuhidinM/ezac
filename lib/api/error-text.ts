@@ -4,8 +4,9 @@ import { format } from "@/lib/i18n/messages";
 
 /**
  * Server errors in the user's language. The backend sends a machine-readable
- * `code` on errors and `code` plus `params` on field errors (RR 25.6, §22.2);
- * the portal dictionary (`errors`) has a text per code.
+ * `code` on errors and on field errors, with `params` on request-format
+ * checks (RR 25.6, §22.2); every server `message` is English (answer 6.3).
+ * The portal dictionary (`errors`) has a text per code.
  *
  * A code's text is used only once it is translated, i.e. differs from the
  * English source: the server's own English message is often more specific
@@ -42,17 +43,24 @@ export function errorText(error: unknown, texts: ErrorTexts, fallback: string): 
 }
 
 /**
- * One field error in words: the code's text with its params filled in
- * ("Enter between 1 and 50 characters"). The server's message is kept when
- * there is no translated text, or when the params don't fill the text's
- * placeholders.
+ * One field error in words, by the backend's code (RR 25.6, answer 6.2): the
+ * code's text with its params filled in ("Enter between 1 and 50
+ * characters"). When the params don't fill that text, a `CODE:param` variant
+ * that they do fill is used ("OUT_OF_RANGE:min"). Server messages are always
+ * English (answer 6.3), so the server's message is kept only when there is
+ * no translated text that fits.
  */
 export function fieldErrorText(error: Pick<FieldError, "message" | "code" | "params">, texts: ErrorTexts): string {
   if (!error.code) return error.message;
-  const template = translated(texts.fields, ENGLISH.fields, error.code);
-  if (!template) return error.message;
-  const text = format(template, error.params ?? {});
-  return /\{\w+\}/.test(text) ? error.message : text;
+  const code = error.code;
+  const keys = [code, ...Object.keys(texts.fields).filter((key) => key.startsWith(`${code}:`))];
+  for (const key of keys) {
+    const template = translated(texts.fields, ENGLISH.fields, key);
+    if (!template) continue;
+    const text = format(template, error.params ?? {});
+    if (!/\{\w+\}/.test(text)) return text;
+  }
+  return error.message;
 }
 
 /** A warning (e.g. MEMBER_INCOME_MISMATCH) in words, on the same terms as errorText. */

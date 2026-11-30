@@ -890,27 +890,33 @@ const portal = {
       SERVICE_UNAVAILABLE: "The service isn't available right now. Try again in a moment.",
     },
     /**
-     * Field error codes with their `params` (RR 25.6). A text whose
-     * {placeholders} the server's params don't fill is not used.
+     * Field error codes (RR 25.6, backend answer 6.2). Request-format checks
+     * carry `params`: SIZE and OUT_OF_RANGE {min, max} or {value}, PATTERN
+     * {regexp}, DIGITS {integer, fraction}. A `CODE:param` key is the text for
+     * when only that param came; a text whose {placeholders} the params don't
+     * fill is not used. The assessment-rule codes carry no params: their
+     * limit is only in the server's message.
      */
     fields: {
       REQUIRED: "Required",
-      NotNull: "Required",
-      NotBlank: "Required",
-      NotEmpty: "Required",
-      Size: "Enter between {min} and {max} characters",
-      Min: "Must be at least {value}",
-      Max: "Must be at most {value}",
-      DecimalMin: "Must be at least {value}",
-      DecimalMax: "Must be at most {value}",
-      Positive: "Must be more than 0",
-      PositiveOrZero: "Can't be negative",
-      Past: "Must be a date in the past",
-      PastOrPresent: "Can't be in the future",
-      Pattern: "Isn't in the expected format",
-      Email: "Enter a valid e-mail address",
-      AGE_BANDS_DO_NOT_SUM: "Children, working-age and older persons must add up to the household size.",
+      SIZE: "Enter between {min} and {max} characters",
+      "SIZE:min": "Enter at least {min} characters",
+      "SIZE:max": "Enter at most {max} characters",
+      OUT_OF_RANGE: "Must be between {min} and {max}",
+      "OUT_OF_RANGE:min": "Must be at least {min}",
+      "OUT_OF_RANGE:max": "Must be at most {max}",
+      "OUT_OF_RANGE:value": "Is outside the allowed range ({value})",
+      PATTERN: "Isn't in the expected format",
+      DIGITS: "Use at most {integer} digits before the decimal point and {fraction} after it",
+      NEGATIVE_AMOUNT: "Can't be negative",
+      AMOUNT_TOO_LARGE: "The amount is too large",
+      TOO_MANY_DECIMALS: "Too many decimal places",
       SUBCOUNT_EXCEEDS_BAND: "Can't be more than the group it belongs to.",
+      AGE_BANDS_DO_NOT_SUM: "Children, working-age and older persons must add up to the household size.",
+      MEMBERS_AND_COUNTS: "Send either the member list or the counts, not both.",
+      UNKNOWN_OPTION: "Choose one of the listed options.",
+      BIN_CHECK_FAILED: "This household code isn't valid. Check it for typos.",
+      COUNT_OUT_OF_RANGE: "Enter a number from 0 to 50.",
     },
   },
 };
