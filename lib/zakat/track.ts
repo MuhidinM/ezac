@@ -19,18 +19,19 @@ export const SPLIT_WARNING = "TRACK_SPLIT_OFF_TARGET";
 /** One side of a row of GET /admin/disbursements/track-split. */
 export type TrackTotals = { count: number; amountEtb: number };
 
+/**
+ * A row of GET /admin/disbursements/track-split (backend answer 7.6): paid
+ * payouts per track. `groupBy=month` fills `period` (YYYY-MM, Addis Ababa
+ * time), `groupBy=branch` fills `branchName`; `total` has both empty. The
+ * percentages are null when there is nothing to divide.
+ */
 export type TrackSplitRow = {
-  ee: TrackTotals;
-  direct: TrackTotals;
-  eePercentByAmount?: number | null;
-  eePercentByCount?: number | null;
-  /** The group: the RR doesn't name the field, so the likely names are all read (splitRowLabel). */
-  month?: string | null;
   period?: string | null;
   branchName?: string | null;
-  branch?: string | null;
-  key?: string | null;
-  label?: string | null;
+  ee: TrackTotals;
+  direct: TrackTotals;
+  eePercentByAmount: number | null;
+  eePercentByCount: number | null;
 };
 
 export type TrackSplit = {
@@ -51,29 +52,10 @@ export type TrackTarget = {
   updatedAt?: string | null;
 };
 
-function amount(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-/** EE's share of the two, in percent (one decimal), or null when both are zero. */
-export function eeShare(ee: number, direct: number): number | null {
-  const total = amount(ee) + amount(direct);
-  if (total === 0) return null;
-  return Math.round((amount(ee) / total) * 1000) / 10;
-}
-
-/**
- * A row's EE share by amount and by count: the backend's figure when it sent
- * one, else worked out from the totals.
- */
-export function rowShares(row: Pick<TrackSplitRow, "ee" | "direct" | "eePercentByAmount" | "eePercentByCount"> | null | undefined) {
-  if (!row) return { byAmount: null, byCount: null };
+/** A row's EE share by amount and by count, as the backend sent them (null when there is nothing to divide). */
+export function rowShares(row: Pick<TrackSplitRow, "eePercentByAmount" | "eePercentByCount"> | null | undefined) {
   const given = (value: number | null | undefined) => (typeof value === "number" && Number.isFinite(value) ? value : null);
-  const hasAny = amount(row.ee?.count) + amount(row.direct?.count) + amount(row.ee?.amountEtb) + amount(row.direct?.amountEtb) > 0;
-  return {
-    byAmount: hasAny ? (given(row.eePercentByAmount) ?? eeShare(row.ee?.amountEtb, row.direct?.amountEtb)) : null,
-    byCount: hasAny ? (given(row.eePercentByCount) ?? eeShare(row.ee?.count, row.direct?.count)) : null,
-  };
+  return { byAmount: given(row?.eePercentByAmount), byCount: given(row?.eePercentByCount) };
 }
 
 export type SplitStatus = "on-target" | "under" | "over";
@@ -86,14 +68,19 @@ export function splitStatus(actual: number | null, target: number, tolerance = S
   return "on-target";
 }
 
-/** "Nov 2026" for a month row, the branch for a branch row. */
-export function splitRowLabel(row: TrackSplitRow, groupBy: TrackSplit["groupBy"]): string {
-  if (groupBy === "branch") return row.branchName ?? row.branch ?? row.label ?? row.key ?? "No branch";
-  const raw = row.month ?? row.period ?? row.key ?? row.label ?? "";
+/** "Nov 2026" for a YYYY-MM period, or the text as it is. */
+export function monthLabel(period: string | null | undefined): string {
+  const raw = period ?? "";
   const match = /^(\d{4})-(\d{2})/.exec(raw);
   if (!match) return raw || "—";
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
+/** "Nov 2026" for a month row, the branch for a branch row. */
+export function splitRowLabel(row: TrackSplitRow, groupBy: TrackSplit["groupBy"]): string {
+  if (groupBy === "branch") return row.branchName || "No branch";
+  return monthLabel(row.period);
 }
 
 /** Why a typed EE target can't be saved (PUT takes a whole number 0-100), or null when it can. */
@@ -136,18 +123,34 @@ function percent(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? `${Math.round(value * 10) / 10}%` : null;
 }
 
+function wholeCount(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 /**
  * The amber notice for a TRACK_SPLIT_OFF_TARGET warning, or null when there is
- * none. The backend's message wins; the actual and target shares are added
- * when it sent them under a likely name.
+ * none: "EE share 22.5% against the 30% target", with the basis (answer 7.5):
+ * the pooled households (COUNT, on pooling and track changes) or the amount
+ * paid in a month (AMOUNT, on preparing a payout). Without the shares, the
+ * backend's message.
  */
 export function splitWarningText(warnings: ApiWarning[]): string | null {
   const warning = warnings.find((item) => item.code === SPLIT_WARNING);
   if (!warning) return null;
-  if (warning.message) return warning.message;
-  const details = warning.details;
-  const actual = percent(details.eePercent ?? details.actualEePercent ?? details.actual);
-  const target = percent(details.targetEePercent ?? details.target);
-  const figures = actual && target ? ` (now ${actual}, target ${target})` : "";
-  return `The Economic empowerment share is more than ${SPLIT_TOLERANCE_POINTS} points off the target${figures}. This doesn't block anything.`;
+  const params = warning.params;
+  const actual = percent(params.actualEePercent);
+  const target = percent(params.targetEePercent);
+  const end = " This doesn't block anything.";
+  if (!actual || !target) {
+    return warning.message ?? `The Economic empowerment share is more than ${SPLIT_TOLERANCE_POINTS} points off the target.${end}`;
+  }
+  let basis = "";
+  if (params.basis === "COUNT") {
+    const rows = wholeCount(params.pooledRows);
+    basis = rows !== null ? `, by number of households (${rows} pooled)` : ", by number of households";
+  } else if (params.basis === "AMOUNT") {
+    const period = typeof params.period === "string" && params.period ? ` in ${monthLabel(params.period)}` : "";
+    basis = `, by amount paid${period}`;
+  }
+  return `EE share ${actual} against the ${target} target${basis}.${end}`;
 }

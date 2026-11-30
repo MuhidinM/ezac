@@ -3,35 +3,25 @@ import { describe, expect, it } from "vitest";
 import { parseWarnings } from "@/lib/api/warnings";
 
 describe("parseWarnings", () => {
-  it("reads plain codes on the envelope", () => {
-    expect(parseWarnings({ success: true, data: {}, warnings: ["TRACK_SPLIT_OFF_TARGET"] })).toEqual([
-      { code: "TRACK_SPLIT_OFF_TARGET", message: null, details: {} },
-    ]);
+  it("reads {code, message, params} objects on the envelope (answer 7.5)", () => {
+    const params = { actualEePercent: 22.5, targetEePercent: 30, basis: "COUNT", pooledRows: 40 };
+    expect(
+      parseWarnings({ success: true, data: {}, warnings: [{ code: "TRACK_SPLIT_OFF_TARGET", message: "Off target", params }] }),
+    ).toEqual([{ code: "TRACK_SPLIT_OFF_TARGET", message: "Off target", params }]);
   });
 
-  it("reads objects with a message and keeps the other fields", () => {
-    const warnings = parseWarnings({
-      success: true,
-      warnings: [{ code: "TRACK_SPLIT_OFF_TARGET", message: "EE share 12%, target 30%", eePercent: 12, targetEePercent: 30 }],
-    });
+  it("keeps each code once and gives missing params as {}", () => {
+    const warnings = parseWarnings({ warnings: [{ code: "A" }, { code: "A", message: "again" }, { code: "B", params: [1] }] });
     expect(warnings).toEqual([
-      { code: "TRACK_SPLIT_OFF_TARGET", message: "EE share 12%, target 30%", details: { eePercent: 12, targetEePercent: 30 } },
+      { code: "A", message: null, params: {} },
+      { code: "B", message: null, params: {} },
     ]);
   });
 
-  it("also reads data.warnings, each code once", () => {
-    const warnings = parseWarnings({
-      success: true,
-      warnings: ["TRACK_SPLIT_OFF_TARGET"],
-      data: { id: 1, warnings: [{ code: "TRACK_SPLIT_OFF_TARGET" }, { code: "OTHER" }] },
-    });
-    expect(warnings.map((warning) => warning.code)).toEqual(["TRACK_SPLIT_OFF_TARGET", "OTHER"]);
-  });
-
-  it("ignores missing, empty and malformed warnings", () => {
+  it("ignores missing, empty and malformed warnings, and warnings inside data", () => {
     expect(parseWarnings(null)).toEqual([]);
-    expect(parseWarnings({ success: true, data: null })).toEqual([]);
-    expect(parseWarnings({ success: true, data: [1, 2], warnings: "TRACK_SPLIT_OFF_TARGET" })).toEqual([]);
-    expect(parseWarnings({ warnings: ["", 3, null, { message: "no code" }] })).toEqual([]);
+    expect(parseWarnings({ success: true, data: { warnings: [{ code: "A" }] } })).toEqual([]);
+    expect(parseWarnings({ warnings: "TRACK_SPLIT_OFF_TARGET" })).toEqual([]);
+    expect(parseWarnings({ warnings: ["TRACK_SPLIT_OFF_TARGET", "", 3, null, { message: "no code" }] })).toEqual([]);
   });
 });

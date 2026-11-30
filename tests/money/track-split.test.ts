@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
 import {
-  eeShare,
+  monthLabel,
   rowShares,
   splitRowLabel,
   splitStatus,
@@ -11,42 +11,27 @@ import {
   trackOf,
   trackPath,
   trackTargetProblem,
+  type TrackSplitRow,
 } from "@/lib/zakat/track";
 
-const row = (ee: [number, number], direct: [number, number], extra = {}) => ({
+const row = (ee: [number, number], direct: [number, number], extra: Partial<TrackSplitRow> = {}): TrackSplitRow => ({
   ee: { count: ee[0], amountEtb: ee[1] },
   direct: { count: direct[0], amountEtb: direct[1] },
+  eePercentByAmount: null,
+  eePercentByCount: null,
   ...extra,
 });
 
-describe("eeShare", () => {
-  it("is EE's share of the whole, to one decimal", () => {
-    expect(eeShare(30, 70)).toBe(30);
-    expect(eeShare(1, 2)).toBe(33.3);
-    expect(eeShare(0, 50)).toBe(0);
-    expect(eeShare(50, 0)).toBe(100);
-  });
-
-  it("is null when there is nothing, and ignores negatives", () => {
-    expect(eeShare(0, 0)).toBeNull();
-    expect(eeShare(-5, 0)).toBeNull();
-  });
-});
-
 describe("rowShares", () => {
-  it("works the shares out by amount and by count", () => {
-    expect(rowShares(row([3, 45_000], [7, 55_000]))).toEqual({ byAmount: 45, byCount: 30 });
-  });
-
-  it("prefers the backend's figures when it sent them", () => {
+  it("reads the backend's shares by amount and by count", () => {
     expect(rowShares(row([3, 45_000], [7, 55_000], { eePercentByAmount: 44.9, eePercentByCount: 31 }))).toEqual({
       byAmount: 44.9,
       byCount: 31,
     });
   });
 
-  it("is null with no paid payouts, even when the backend sends 0", () => {
-    expect(rowShares(row([0, 0], [0, 0], { eePercentByAmount: 0, eePercentByCount: 0 }))).toEqual({ byAmount: null, byCount: null });
+  it("is null where the backend had nothing to divide", () => {
+    expect(rowShares(row([0, 0], [0, 0]))).toEqual({ byAmount: null, byCount: null });
     expect(rowShares(null)).toEqual({ byAmount: null, byCount: null });
   });
 });
@@ -64,8 +49,9 @@ describe("splitStatus", () => {
 
 describe("splitRowLabel", () => {
   it("names a month row by its month and a branch row by its branch", () => {
-    expect(splitRowLabel(row([0, 0], [0, 0], { month: "2026-11" }), "month")).toBe("Nov 2026");
-    expect(splitRowLabel(row([0, 0], [0, 0], { period: "2026-01-01" }), "month")).toBe("Jan 2026");
+    expect(splitRowLabel(row([0, 0], [0, 0], { period: "2026-11" }), "month")).toBe("Nov 2026");
+    expect(monthLabel("2026-01")).toBe("Jan 2026");
+    expect(monthLabel(null)).toBe("—");
     expect(splitRowLabel(row([0, 0], [0, 0], { branchName: "Welkite" }), "branch")).toBe("Welkite");
     expect(splitRowLabel(row([0, 0], [0, 0]), "branch")).toBe("No branch");
   });
@@ -93,17 +79,27 @@ describe("track rows", () => {
 });
 
 describe("splitWarningText", () => {
+  const warning = (params: Record<string, unknown>, message: string | null = "EE share off target") => [
+    { code: "TRACK_SPLIT_OFF_TARGET", message, params },
+  ];
+
   it("is null without the warning", () => {
     expect(splitWarningText([])).toBeNull();
-    expect(splitWarningText([{ code: "OTHER", message: "x", details: {} }])).toBeNull();
+    expect(splitWarningText([{ code: "OTHER", message: "x", params: {} }])).toBeNull();
   });
 
-  it("uses the backend's message, or a plain one with the figures it sent", () => {
-    expect(splitWarningText([{ code: "TRACK_SPLIT_OFF_TARGET", message: "Off by 12 points", details: {} }])).toBe("Off by 12 points");
-    expect(
-      splitWarningText([{ code: "TRACK_SPLIT_OFF_TARGET", message: null, details: { eePercent: 18, targetEePercent: 30 } }]),
-    ).toMatch(/now 18%, target 30%/);
-    expect(splitWarningText([{ code: "TRACK_SPLIT_OFF_TARGET", message: null, details: {} }])).toMatch(/more than 5 points off the target\./);
+  it("gives the shares with the basis: pooled households, or the amount paid in a month", () => {
+    expect(splitWarningText(warning({ actualEePercent: 22.5, targetEePercent: 30, basis: "COUNT", pooledRows: 40 }))).toBe(
+      "EE share 22.5% against the 30% target, by number of households (40 pooled). This doesn't block anything.",
+    );
+    expect(splitWarningText(warning({ actualEePercent: 41, targetEePercent: 30, basis: "AMOUNT", period: "2026-11" }))).toBe(
+      "EE share 41% against the 30% target, by amount paid in Nov 2026. This doesn't block anything.",
+    );
+  });
+
+  it("falls back to the backend's message, then a plain one", () => {
+    expect(splitWarningText(warning({}))).toBe("EE share off target");
+    expect(splitWarningText(warning({}, null))).toMatch(/more than 5 points off the target\. This doesn't block/);
   });
 });
 
