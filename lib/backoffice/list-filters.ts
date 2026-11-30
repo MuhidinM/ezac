@@ -34,9 +34,10 @@ export function dateRangeProblem(from: string, to: string): string | null {
 }
 
 /**
- * Economic empowerment filters (RR 25.3) on the Assessments, Beneficiaries
- * and Pool lists and their CSV exports. They live in the URL like the other
- * filters; the names are the backend's query parameters.
+ * Economic empowerment filters (RR 25.3) on the Assessments and Pool lists
+ * and their CSV exports. They live in the URL like the other filters; the
+ * names are the backend's query parameters, the values its lower-case option
+ * keys (answer 7.9). The households list takes only HOUSEHOLD_EE_FILTER_KEYS.
  */
 export const EE_FILTER_DEFAULTS = {
   eeInterested: "",
@@ -51,6 +52,13 @@ export type EeFilterState = typeof EE_FILTER_DEFAULTS;
 
 export const EE_FILTER_KEYS = Object.keys(EE_FILTER_DEFAULTS) as (keyof EeFilterState)[];
 
+/** The households list (GET /beneficiaries) filters by interest and readiness only (answer 7.9). */
+export const HOUSEHOLD_EE_FILTER_KEYS = ["eeInterested", "eeReadiness"] as const satisfies readonly (keyof EeFilterState)[];
+
+export type HouseholdEeFilterState = Pick<EeFilterState, (typeof HOUSEHOLD_EE_FILTER_KEYS)[number]>;
+
+export const HOUSEHOLD_EE_FILTER_DEFAULTS: HouseholdEeFilterState = { eeInterested: "", eeReadiness: "" };
+
 /** Values a hand-edited URL may select (useListState `allowed`). */
 export const EE_FILTER_ALLOWED = {
   eeInterested: ["", "true", "false"],
@@ -59,8 +67,13 @@ export const EE_FILTER_ALLOWED = {
   eePreferredMode: ["", ...EE_PREFERRED_MODE.map((option) => option.value)],
 };
 
+export const HOUSEHOLD_EE_FILTER_ALLOWED = {
+  eeInterested: EE_FILTER_ALLOWED.eeInterested,
+  eeReadiness: EE_FILTER_ALLOWED.eeReadiness,
+};
+
 /** "Export EE candidates": households interested in economic empowerment. */
-export const EE_CANDIDATES: Partial<EeFilterState> = { eeInterested: "true" };
+export const EE_CANDIDATES: Partial<HouseholdEeFilterState> = { eeInterested: "true" };
 
 /** Why a min/max capital pair (ETB) can't be used, or null when it can (blank sides are fine). */
 export function capitalRangeProblem(min: string, max: string): string | null {
@@ -74,12 +87,13 @@ export function capitalRangeProblem(min: string, max: string): string | null {
 
 /**
  * Adds the set EE filters to `params`. A capital range that can't match is
- * left out until it is fixed (the field shows capitalRangeProblem).
+ * left out until it is fixed (the field shows capitalRangeProblem). With only
+ * the households' two filters in `state`, only those are sent.
  */
-export function applyEeFilters(params: URLSearchParams, state: EeFilterState): URLSearchParams {
-  const capitalOk = !capitalRangeProblem(state.eeCapitalMin, state.eeCapitalMax);
+export function applyEeFilters(params: URLSearchParams, state: Partial<EeFilterState>): URLSearchParams {
+  const capitalOk = !capitalRangeProblem(state.eeCapitalMin ?? "", state.eeCapitalMax ?? "");
   for (const key of EE_FILTER_KEYS) {
-    const value = state[key].trim();
+    const value = (state[key] ?? "").trim();
     if (!value) continue;
     if ((key === "eeCapitalMin" || key === "eeCapitalMax") && !capitalOk) continue;
     params.set(key, value);
@@ -88,6 +102,6 @@ export function applyEeFilters(params: URLSearchParams, state: EeFilterState): U
 }
 
 /** How many EE filters are set, for the count on the Filters button. */
-export function activeEeFilters(state: EeFilterState): number {
-  return EE_FILTER_KEYS.filter((key) => state[key].trim()).length;
+export function activeEeFilters(state: Partial<EeFilterState>): number {
+  return EE_FILTER_KEYS.filter((key) => (state[key] ?? "").trim()).length;
 }

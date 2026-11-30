@@ -5,7 +5,7 @@ import { type KeyboardEvent, useState } from "react";
 import { FormField } from "@/components/dashboard/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { capitalRangeProblem, type EeFilterState } from "@/lib/backoffice/list-filters";
+import { capitalRangeProblem, type EeFilterState, type HouseholdEeFilterState } from "@/lib/backoffice/list-filters";
 import { EE_ACTIVITY_TYPE, EE_PREFERRED_MODE, EE_READINESS, type Option } from "@/lib/backoffice/options";
 
 function Choices({ options }: { options: Option[] }) {
@@ -22,8 +22,48 @@ function Choices({ options }: { options: Option[] }) {
 }
 
 /**
- * The Economic empowerment filters (RR 25.3), as fields for a list's Filters
- * grid. The capital range is applied on Enter or when a box is left, like the
+ * EE interest and readiness: the only two EE filters the households list
+ * takes (answer 7.9).
+ */
+export function EeInterestReadinessFields({
+  value,
+  onChange,
+  idPrefix,
+}: {
+  value: HouseholdEeFilterState;
+  onChange: (changes: Partial<HouseholdEeFilterState>) => void;
+  idPrefix: string;
+}) {
+  return (
+    <>
+      <FormField label="EE interest" htmlFor={`${idPrefix}-ee-interested`}>
+        <NativeSelect
+          id={`${idPrefix}-ee-interested`}
+          value={value.eeInterested}
+          onChange={(event) => onChange({ eeInterested: event.target.value })}
+        >
+          <option value="">Any</option>
+          <option value="true">Interested</option>
+          <option value="false">Not interested</option>
+        </NativeSelect>
+      </FormField>
+      <FormField label="EE readiness" htmlFor={`${idPrefix}-ee-readiness`}>
+        <NativeSelect
+          id={`${idPrefix}-ee-readiness`}
+          value={value.eeReadiness}
+          onChange={(event) => onChange({ eeReadiness: event.target.value })}
+        >
+          <Choices options={EE_READINESS} />
+        </NativeSelect>
+      </FormField>
+    </>
+  );
+}
+
+/**
+ * The Economic empowerment filters (RR 25.3) of the Assessments and Pool
+ * lists, as fields for a list's Filters grid. The capital range is applied on
+ * Enter or when a box is left, like the
  * score range, and left out of the request while it can't match.
  */
 export function EeFilterFields({
@@ -61,26 +101,7 @@ export function EeFilterFields({
 
   return (
     <>
-      <FormField label="EE interest" htmlFor={`${idPrefix}-ee-interested`}>
-        <NativeSelect
-          id={`${idPrefix}-ee-interested`}
-          value={value.eeInterested}
-          onChange={(event) => onChange({ eeInterested: event.target.value })}
-        >
-          <option value="">Any</option>
-          <option value="true">Interested</option>
-          <option value="false">Not interested</option>
-        </NativeSelect>
-      </FormField>
-      <FormField label="EE readiness" htmlFor={`${idPrefix}-ee-readiness`}>
-        <NativeSelect
-          id={`${idPrefix}-ee-readiness`}
-          value={value.eeReadiness}
-          onChange={(event) => onChange({ eeReadiness: event.target.value })}
-        >
-          <Choices options={EE_READINESS} />
-        </NativeSelect>
-      </FormField>
+      <EeInterestReadinessFields value={value} onChange={onChange} idPrefix={idPrefix} />
       <FormField label="EE activity" htmlFor={`${idPrefix}-ee-activity`}>
         <NativeSelect
           id={`${idPrefix}-ee-activity`}

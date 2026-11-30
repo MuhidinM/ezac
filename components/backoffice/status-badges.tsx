@@ -1,6 +1,8 @@
 import { CopyCheck, Sprout, Star, Zap } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { type EeRowAnswers, eeReasonText, eeRowSummary } from "@/lib/backoffice/economic-empowerment";
+import { formatEtb } from "@/lib/backoffice/format";
 import { labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { FALLBACK_SCORE_MAX } from "@/lib/backoffice/score-max";
 import type {
@@ -157,29 +159,45 @@ const EE_READINESS_TONE: Record<EeReadiness, BadgeTone> = {
 
 /**
  * Economic empowerment readiness, set by the backend at submit; it never
- * changes the need score. The reasons show as a tooltip; `EeReadinessDetail`
- * lists them.
+ * changes the need score. `reasons` are the backend's codes (RR 25.3), shown
+ * in words as a tooltip; `EeReadinessDetail` lists them.
  */
 export function EeReadinessBadge({ readiness, reasons }: { readiness?: EeReadiness | null; reasons?: string[] }) {
   const { t, format, options } = usePortalT();
   if (!readiness) return null;
+  const words = (reasons ?? []).map((code) => eeReasonText(code, t.eeReadiness));
   return (
-    <Badge tone={EE_READINESS_TONE[readiness] ?? "neutral"} title={reasons?.length ? reasons.join("; ") : undefined}>
+    <Badge tone={EE_READINESS_TONE[readiness] ?? "neutral"} title={words.length ? words.join("; ") : undefined}>
       <Sprout />
       {format(t.statuses.eeReadiness, { readiness: labelFor(options.eeReadiness, readiness) })}
     </Badge>
   );
 }
 
-/** The readiness badge with its reasons underneath. */
+/** A list or pool row's EE answers in one line ("Agriculture · Group · ETB 15,000"), or nothing. */
+export function EeRowAnswersLine({ row }: { row: EeRowAnswers }) {
+  const { options } = usePortalT();
+  const text = eeRowSummary(
+    row,
+    {
+      activity: (value) => labelFor(options.eeActivityType, value),
+      mode: (value) => labelFor(options.eePreferredMode, value),
+    },
+    (value) => formatEtb(value),
+  );
+  return text ? <span className="text-xs text-black/60">{text}</span> : null;
+}
+
+/** The readiness badge with its reasons (codes) in words underneath. */
 export function EeReadinessDetail({ readiness, reasons }: { readiness: EeReadiness; reasons: string[] }) {
+  const { t } = usePortalT();
   return (
     <div className="space-y-1.5">
       <EeReadinessBadge readiness={readiness} />
       {reasons.length > 0 ? (
-        <ul className="list-disc space-y-0.5 pl-5 text-xs text-black/60">
+        <ul className="list-disc space-y-0.5 ps-5 text-xs text-black/60">
           {reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
+            <li key={reason}>{eeReasonText(reason, t.eeReadiness)}</li>
           ))}
         </ul>
       ) : null}

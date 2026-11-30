@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Download, Landmark, RefreshCw, SlidersHorizontal, Sprout, UserPlus, X } from "lucide-react";
 
 import { downloadName, exportError, saveBlob, truncationNote } from "@/components/assessment/csv-export";
-import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
+import { EeInterestReadinessFields } from "@/components/backoffice/ee-filter-fields";
 import {
   AssessmentStatusBadge,
   DuplicateBadge,
@@ -43,13 +43,12 @@ import type { BeneficiaryDetail, BranchListItem, PaginatedItems } from "@/lib/ap
 import type { HouseholdListItem } from "@/lib/beneficiary/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
-import { eeReadinessOf } from "@/lib/backoffice/assessment-steps";
 import {
   applyEeFilters,
   EE_CANDIDATES,
-  EE_FILTER_ALLOWED,
-  EE_FILTER_DEFAULTS,
-  EE_FILTER_KEYS,
+  HOUSEHOLD_EE_FILTER_ALLOWED,
+  HOUSEHOLD_EE_FILTER_DEFAULTS,
+  HOUSEHOLD_EE_FILTER_KEYS,
   scoreRangeProblem,
 } from "@/lib/backoffice/list-filters";
 import { ASNAF } from "@/lib/backoffice/options";
@@ -78,7 +77,8 @@ const DEFAULTS = {
   branchId: "",
   region: "",
   whitelistEffect: "",
-  ...EE_FILTER_DEFAULTS,
+  // The households list takes only these two EE filters (answer 7.9).
+  ...HOUSEHOLD_EE_FILTER_DEFAULTS,
   page: 1,
 };
 
@@ -92,7 +92,7 @@ const ALLOWED = {
   verificationStatus: ["", "pending", "verified", "rejected"],
   beneficiaryType: ["", "individual", "institution"],
   whitelistEffect: ["", "any", "FAST_TRACK", "PRIORITY", "none"],
-  ...EE_FILTER_ALLOWED,
+  ...HOUSEHOLD_EE_FILTER_ALLOWED,
 };
 
 const ADVANCED_KEYS = [
@@ -106,10 +106,10 @@ const ADVANCED_KEYS = [
   "branchId",
   "region",
   "whitelistEffect",
-  ...EE_FILTER_KEYS,
+  ...HOUSEHOLD_EE_FILTER_KEYS,
 ] as const satisfies readonly (keyof Filters)[];
 
-const EE_KEYS = new Set<string>(EE_FILTER_KEYS);
+const EE_KEYS = new Set<string>(HOUSEHOLD_EE_FILTER_KEYS);
 
 /** The filters as query parameters, shared by the list and the CSV export (which takes no paging). */
 function filterParams(filters: Filters) {
@@ -531,7 +531,7 @@ function Beneficiaries() {
                   </NativeSelect>
                 </FormField>
               ) : null}
-              <EeFilterFields idPrefix="f" value={filters} onChange={(changes) => setFilters(changes)} />
+              <EeInterestReadinessFields idPrefix="f" value={filters} onChange={(changes) => setFilters(changes)} />
             </div>
           ) : null}
         </form>
@@ -615,7 +615,7 @@ function Beneficiaries() {
                   <TableCell>
                     <div className="flex flex-col items-start gap-1">
                       <AssessmentStatusBadge status={item.assessmentStatus} />
-                      <EeReadinessBadge readiness={item.eeReadiness} reasons={eeReadinessOf(item)?.reasons} />
+                      <EeReadinessBadge readiness={item.eeReadiness} />
                     </div>
                     {item.lastAssessedAt ? (
                       <p className="mt-1 text-xs text-black/60">

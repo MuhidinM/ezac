@@ -63,7 +63,12 @@ describe("server messages", () => {
     ...en.errors,
     offline: "Hidhaannii hin jiru.",
     codes: { ...en.errors.codes, VERSION_CONFLICT: "Namni biraa jijjiireera." },
-    fields: { ...en.errors.fields, Size: "Arfiilee {min} hanga {max} galchi", Min: "Yoo xiqqaate {value}" },
+    fields: {
+      ...en.errors.fields,
+      SIZE: "Arfiilee {min} hanga {max} galchi",
+      "OUT_OF_RANGE:min": "Yoo xiqqaate {min}",
+      COUNT_OUT_OF_RANGE: "Lakkoofsa 0 hanga 50 galchi.",
+    },
   };
 
   it("uses a translated code text", () => {
@@ -94,14 +99,20 @@ describe("server messages", () => {
   });
 
   it("fills a field error's params into its text", () => {
-    expect(fieldErrorText({ message: "size must be between 1 and 50", code: "Size", params: { min: 1, max: 50 } }, translated)).toBe(
+    expect(fieldErrorText({ message: "size must be between 1 and 50", code: "SIZE", params: { min: 1, max: 50 } }, translated)).toBe(
       "Arfiilee 1 hanga 50 galchi",
     );
   });
 
+  it("uses the variant the params fill, and translates codes without params", () => {
+    expect(fieldErrorText({ message: "must be at least 1", code: "OUT_OF_RANGE", params: { min: 1 } }, translated)).toBe("Yoo xiqqaate 1");
+    expect(fieldErrorText({ message: "must be 0 to 50", code: "COUNT_OUT_OF_RANGE" }, translated)).toBe("Lakkoofsa 0 hanga 50 galchi.");
+  });
+
   it("keeps the server's field message when params are missing or the text is untranslated", () => {
-    expect(fieldErrorText({ message: "must be at least 1", code: "Min" }, translated)).toBe("must be at least 1");
-    expect(fieldErrorText({ message: "must not be blank", code: "NotBlank" }, translated)).toBe("must not be blank");
+    expect(fieldErrorText({ message: "must be at least 1", code: "OUT_OF_RANGE" }, translated)).toBe("must be at least 1");
+    expect(fieldErrorText({ message: "must not be blank", code: "REQUIRED" }, translated)).toBe("must not be blank");
+    expect(fieldErrorText({ message: "Amount above 10,000,000", code: "AMOUNT_TOO_LARGE" }, en.errors)).toBe("Amount above 10,000,000");
     expect(fieldErrorText({ message: "bad" }, translated)).toBe("bad");
   });
 

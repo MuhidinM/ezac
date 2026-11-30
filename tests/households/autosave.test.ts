@@ -134,13 +134,15 @@ describe("notSavedItems", () => {
   it("reads data.notSaved with full field paths", () => {
     const items = notSavedItems([
       { section: "household", field: "household.childrenCount", code: "AGE_BANDS_DO_NOT_SUM", message: "must add up" },
-      { section: "housing", field: "rooms", message: "" },
+      { section: "household", field: "household.members[2].age", code: "OUT_OF_RANGE", message: "too old" },
+      { section: "housing", field: "housing.rooms", message: "" },
       { section: "debt" },
       { field: "no section" },
       null,
     ]);
     expect(items).toEqual([
       { section: "household", field: "household.childrenCount", code: "AGE_BANDS_DO_NOT_SUM", message: "must add up" },
+      { section: "household", field: "household.members[2].age", code: "OUT_OF_RANGE", message: "too old" },
       { section: "housing", field: "housing.rooms", code: null, message: "Not saved" },
       { section: "debt", field: "debt", code: null, message: "Not saved" },
     ]);

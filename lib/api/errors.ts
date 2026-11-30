@@ -1,9 +1,9 @@
 export type FieldError = {
   field: string;
   message: string;
-  /** Machine-readable reason (beneficiary-service, RR 25.6), e.g. NotBlank or AGE_BANDS_DO_NOT_SUM. */
+  /** Machine-readable reason (RR 25.6), e.g. REQUIRED, SIZE or AGE_BANDS_DO_NOT_SUM. */
   code?: string;
-  /** The constraint's values for a constraint error, e.g. { min: 1, max: 50 }. */
+  /** The limits of a request-format check, e.g. SIZE { min: 1, max: 50 }; assessment-rule codes have none. */
   params?: Record<string, string | number>;
 };
 

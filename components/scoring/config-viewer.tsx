@@ -94,7 +94,7 @@ export function ConfigViewer({
       ) : schema ? (
         <div className="space-y-6">
           <ScoringDesigner schema={schema} config={config.config} baseConfig={baseConfig} />
-          <EeReadinessRules config={config.config} />
+          <EeReadinessRules config={config.config} schema={schema} />
         </div>
       ) : (
         <ConfigTree value={config.config} />

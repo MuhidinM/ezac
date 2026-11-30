@@ -240,8 +240,11 @@ export type EconomicEmpowerment = {
 /** Set at submit from the scoring config's ee_readiness rules; never changes the need score. */
 export type EeReadiness = "READY" | "NEEDS_TRAINING" | "NOT_SUITABLE" | "NOT_INTERESTED";
 
-/** The reasons as sent: plain text, or `{ code, message }`. */
-export type EeReadinessReason = string | { code?: string | null; message?: string | null };
+/**
+ * A readiness reason code (7.3): NOT_INTERESTED, a fact met such as
+ * WILLING_TO_MANAGE, or MISSING_<FACT> for what READY lacked.
+ */
+export type EeReadinessReason = string;
 
 export type AssessmentSections = {
   assessmentInfo: { assessmentDate: string | null };
@@ -480,12 +483,18 @@ export type AssessmentListItem = {
   submittedAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
-  /** Set at submit (RR 25.3) when the list sends it. */
+  /** Set at submit (RR 25.3); list rows carry no reasons (answer 7.7). */
   eeReadiness?: EeReadiness | null;
-  eeReadinessReasons?: EeReadinessReason[] | null;
+  /** The EE answers on list and pool rows (answers 7.7, 7.8); whitelist pool rows have none. */
+  eeInterested?: boolean | null;
+  eeActivityType?: string | null;
+  eePreferredMode?: string | null;
+  eeCapitalRequiredEtb?: number | null;
+  track?: PoolTrack | null;
 };
 
-export type ValidationIssue = { field: string; message: string };
+/** `code` comes with the next backend release (answer 6.2), with the same codes as the submit 422. */
+export type ValidationIssue = { field: string; message: string; code?: string };
 export type ValidationWarning = { code: string; message: string };
 
 export type AssessmentValidation = {
@@ -496,6 +505,9 @@ export type AssessmentValidation = {
   householdSummary?: HouseholdSummary | null;
   totals?: AssessmentTotals | null;
   scorePreview?: AssessmentScore | null;
+  /** The readiness this submission would get (7.3), with its reason codes. */
+  eeReadinessPreview?: EeReadiness | null;
+  eeReadinessReasons?: EeReadinessReason[] | null;
 };
 
 export type SubmitAssessmentBody = {
@@ -657,14 +669,18 @@ export type PoolEntry = {
   bin?: string | null;
   /** The 30/70 track (RR 25.3); rows pooled before it are Direct assistance. */
   track?: PoolTrack | null;
+  /** Keycloak id of whoever last set the track; show `trackChangedByName` (filled from the next release, 7.8). */
   trackChangedBy?: string | null;
   trackChangedByName?: string | null;
   trackChangedAt?: string | null;
   /** Sent back with a track change; a stale one is refused (409 VERSION_CONFLICT). */
   version?: number | null;
-  eeInterested?: boolean | null;
   eeReadiness?: EeReadiness | null;
-  eeReadinessReasons?: EeReadinessReason[] | null;
+  /** The EE answers on list and pool rows (answers 7.7, 7.8); whitelist pool rows have none. */
+  eeInterested?: boolean | null;
+  eeActivityType?: string | null;
+  eePreferredMode?: string | null;
+  eeCapitalRequiredEtb?: number | null;
 };
 
 // ---- Whitelist ----------------------------------------------------------------

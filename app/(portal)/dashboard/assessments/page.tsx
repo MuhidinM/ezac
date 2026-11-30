@@ -10,6 +10,7 @@ import { EeFilterFields } from "@/components/backoffice/ee-filter-fields";
 import {
   AssessmentStatusBadge,
   EeReadinessBadge,
+  EeRowAnswersLine,
   RiskBadge,
   ScoreMeter,
 } from "@/components/backoffice/status-badges";
@@ -40,7 +41,7 @@ import type { AssessmentListItem, FieldOfficer } from "@/lib/api/backoffice-type
 import type { BranchListItem, PaginatedItems, SessionInfo } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
-import { eeReadinessOf, isEditable } from "@/lib/backoffice/assessment-steps";
+import { isEditable } from "@/lib/backoffice/assessment-steps";
 import { formatDate } from "@/lib/backoffice/format";
 import {
   applyEeFilters,
@@ -520,7 +521,8 @@ function AssessmentsView() {
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <AssessmentStatusBadge status={item.status} />
-                          <EeReadinessBadge readiness={item.eeReadiness} reasons={eeReadinessOf(item)?.reasons} />
+                          <EeReadinessBadge readiness={item.eeReadiness} />
+                          <EeRowAnswersLine row={item} />
                         </div>
                       </TableCell>
                       <TableCell>

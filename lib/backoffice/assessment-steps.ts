@@ -11,6 +11,7 @@ import type {
   PoolStatus,
   SectionKey,
 } from "@/lib/api/backoffice-types";
+import { eeReasonCodes, normaliseEconomicEmpowerment } from "@/lib/backoffice/economic-empowerment";
 import { countsFromRecord } from "@/lib/backoffice/household-counts";
 import portal from "@/lib/i18n/dictionaries/en/portal";
 import { format } from "@/lib/i18n/messages";
@@ -350,23 +351,21 @@ export function economicEmpowermentAfter(
 ): EconomicEmpowerment {
   const next = { ...current, ...change };
   if (next.interested === false) return { ...emptyEconomicEmpowerment(), interested: false };
-  if (next.activityType !== "OTHER") next.activityTypeOther = null;
+  if (next.activityType !== "other") next.activityTypeOther = null;
   if (next.hasBusinessIdea !== true) next.businessIdea = null;
-  if (!next.supportNeeded.includes("OTHER")) next.supportNeededOther = null;
+  if (!next.supportNeeded.includes("other")) next.supportNeededOther = null;
   return next;
 }
 
-/** The readiness the backend set at submit, with its reasons as text; null when not set. */
+/**
+ * The readiness the backend set at submit (`eeReadiness` on the assessment,
+ * RR 25.3) with its reason codes, which the badge puts in words; null when not set.
+ */
 export function eeReadinessOf(
   assessment: Pick<Assessment, "eeReadiness" | "eeReadinessReasons">,
 ): { readiness: EeReadiness; reasons: string[] } | null {
   if (!assessment.eeReadiness) return null;
-  const raw = assessment.eeReadinessReasons;
-  const reasons = (Array.isArray(raw) ? raw : raw ? [raw] : [])
-    .map((reason) => (typeof reason === "string" ? reason : (reason?.message ?? reason?.code ?? "")))
-    .map((reason) => reason.trim())
-    .filter(Boolean);
-  return { readiness: assessment.eeReadiness, reasons };
+  return { readiness: assessment.eeReadiness, reasons: eeReasonCodes(assessment.eeReadinessReasons) };
 }
 
 /** Fill every section so step forms never deal with undefined. */
@@ -467,11 +466,11 @@ export function draftFromAssessment(assessment: AssessmentDetail): AssessmentDra
       general: null,
       ...assessment.observation,
     },
-    economicEmpowerment: {
+    economicEmpowerment: normaliseEconomicEmpowerment({
       ...emptyEconomicEmpowerment(),
       ...assessment.economicEmpowerment,
       supportNeeded: assessment.economicEmpowerment?.supportNeeded ?? [],
-    },
+    }),
     verification: {
       documentsVerified: [],
       communityVerificationDone: null,

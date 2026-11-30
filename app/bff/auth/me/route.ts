@@ -40,8 +40,9 @@ export async function PATCH(request: Request) {
     }
     payload.displayName = displayName;
   }
-  if (body?.preferredLanguage !== undefined) {
-    // en, am, om, so, ar or ti; "" clears it (RR 25.6). The API refuses anything else too.
+  // null or left out keeps the language, "" clears it (backend answer 6.4), so null is never sent.
+  if (body?.preferredLanguage != null) {
+    // en, am, om, so, ar or ti, or "". The API refuses anything else too.
     if (!isPreferredLanguageValue(body.preferredLanguage)) {
       return authError(400, "Choose one of the portal's languages.");
     }

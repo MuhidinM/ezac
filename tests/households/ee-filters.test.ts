@@ -8,6 +8,9 @@ import {
   EE_FILTER_ALLOWED,
   EE_FILTER_DEFAULTS,
   EE_FILTER_KEYS,
+  HOUSEHOLD_EE_FILTER_ALLOWED,
+  HOUSEHOLD_EE_FILTER_DEFAULTS,
+  HOUSEHOLD_EE_FILTER_KEYS,
 } from "@/lib/backoffice/list-filters";
 import { POOL_FILTERS, POOL_LIST_DEFAULTS, poolFilterParams, poolQuery } from "@/lib/zakat/pool-list";
 
@@ -35,8 +38,8 @@ describe("applyEeFilters", () => {
       set({
         eeInterested: "true",
         eeReadiness: "READY",
-        eeActivityType: "AGRICULTURE",
-        eePreferredMode: "GROUP",
+        eeActivityType: "agriculture",
+        eePreferredMode: "group",
         eeCapitalMin: " 5000 ",
         eeCapitalMax: "20000",
       }),
@@ -45,8 +48,8 @@ describe("applyEeFilters", () => {
       status: "SUBMITTED",
       eeInterested: "true",
       eeReadiness: "READY",
-      eeActivityType: "AGRICULTURE",
-      eePreferredMode: "GROUP",
+      eeActivityType: "agriculture",
+      eePreferredMode: "group",
       eeCapitalMin: "5000",
       eeCapitalMax: "20000",
     });
@@ -69,9 +72,19 @@ describe("applyEeFilters", () => {
   it("allows only known values from a link, and EE candidates means interested", () => {
     expect(EE_FILTER_ALLOWED.eeInterested).toEqual(["", "true", "false"]);
     expect(EE_FILTER_ALLOWED.eeReadiness).toEqual(["", "READY", "NEEDS_TRAINING", "NOT_SUITABLE", "NOT_INTERESTED"]);
-    expect(EE_FILTER_ALLOWED.eePreferredMode).toEqual(["", "INDIVIDUAL", "GROUP"]);
+    expect(EE_FILTER_ALLOWED.eePreferredMode).toEqual(["", "individual", "group"]);
+    expect(EE_FILTER_ALLOWED.eeActivityType).toContain("small_trading");
     expect(EE_CANDIDATES).toEqual({ eeInterested: "true" });
     expect(EE_FILTER_KEYS).toHaveLength(6);
+  });
+});
+
+describe("EE filters on the households list", () => {
+  it("are only interest and readiness (answer 7.9)", () => {
+    expect(HOUSEHOLD_EE_FILTER_KEYS).toEqual(["eeInterested", "eeReadiness"]);
+    expect(Object.keys(HOUSEHOLD_EE_FILTER_ALLOWED)).toEqual(["eeInterested", "eeReadiness"]);
+    const params = applyEeFilters(new URLSearchParams(), { ...HOUSEHOLD_EE_FILTER_DEFAULTS, eeReadiness: "READY" });
+    expect(params.toString()).toBe("eeReadiness=READY");
   });
 });
 
