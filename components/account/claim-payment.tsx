@@ -6,6 +6,7 @@ import { PlusIcon } from "lucide-react";
 import { donorRequest, failureText } from "@/components/account/donor-api";
 import { formatters } from "@/components/account/types";
 import { Card, Field, Notice, PrimaryButton, TextInput } from "@/components/account/ui";
+import { splitClaimCode } from "@/lib/account/claim";
 import { isPublicId } from "@/lib/account/query";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -16,7 +17,9 @@ type Claimed = { paymentId: string; status: string; amountEtb: number | null; ce
 /**
  * "Add an earlier payment": links a guest payment to this account with its
  * payment number and the guest payment token as proof (POST
- * /bff/donor/me/payments/claim). `onClaimed` refreshes the history and totals.
+ * /bff/donor/me/payments/claim). The app is to show both as one claim code on
+ * the receipt (answers 5.1); pasting it into either field splits it.
+ * `onClaimed` refreshes the history and totals.
  */
 export function ClaimPayment({
   t,
@@ -34,6 +37,16 @@ export function ClaimPayment({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  /** A whole claim code pasted or typed into either field fills both. */
+  function change(field: "paymentId" | "paymentToken", value: string) {
+    const parts = splitClaimCode(value);
+    if (parts) {
+      setPaymentId(parts.paymentId);
+      setPaymentToken(parts.paymentToken);
+    } else if (field === "paymentId") setPaymentId(value);
+    else setPaymentToken(value);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,18 +74,20 @@ export function ClaimPayment({
 
   return (
     <Card id="claim" title={c.title} intro={c.intro}>
-      <p className="mb-4 text-sm text-muted-ink">{c.help}</p>
+      <p className="mb-2 text-sm text-muted-ink">{c.help}</p>
+      <p className="mb-4 text-sm text-muted-ink">{c.coopAccount}</p>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto]" noValidate>
         <Field label={c.paymentId}>
           {(id) => (
             <TextInput
               id={id}
               value={paymentId}
-              onChange={(e) => setPaymentId(e.target.value)}
+              onChange={(e) => change("paymentId", e.target.value)}
               placeholder={c.paymentIdPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              maxLength={128}
+              // Room for a whole pasted claim code, which is then split.
+              maxLength={400}
               dir="ltr"
               className="font-mono"
             />
@@ -83,10 +98,10 @@ export function ClaimPayment({
             <TextInput
               id={id}
               value={paymentToken}
-              onChange={(e) => setPaymentToken(e.target.value)}
+              onChange={(e) => change("paymentToken", e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              maxLength={256}
+              maxLength={400}
               dir="ltr"
               className="font-mono"
             />

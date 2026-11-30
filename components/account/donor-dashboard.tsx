@@ -12,7 +12,7 @@ import { PaymentHistory } from "@/components/account/payment-history";
 import { PrivacySettings } from "@/components/account/privacy-settings";
 import { type CauseOption, type GivingSummary, formatters } from "@/components/account/types";
 import { Card, Field, Notice, PrimaryButton, SecondaryButton, SelectInput } from "@/components/account/ui";
-import type { Allocation } from "@/lib/account/allocation";
+import { type Allocation, allocationLabel } from "@/lib/account/allocation";
 import { currentHijriYear, hijriYearFromLabel, hijriYearOptions } from "@/lib/account/query";
 import { LocalizedLink, useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -206,10 +206,10 @@ function AllocationCard({ t, years, onSessionEnded }: { t: Strings; years: numbe
   const compact = useMemo(() => new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 }), [intlLocale]);
   const groups = data
     ? ([
-        [a.byFund, data.byFund],
-        [a.byRegion, data.byRegion],
-        [a.byTrack, data.byTrack],
-      ] as const).filter(([, rows]) => rows.length > 0)
+        ["fund", a.byFund, data.byFund],
+        ["region", a.byRegion, data.byRegion],
+        ["track", a.byTrack, data.byTrack],
+      ] as const).filter(([, , rows]) => rows.length > 0)
     : [];
 
   return (
@@ -224,23 +224,37 @@ function AllocationCard({ t, years, onSessionEnded }: { t: Strings; years: numbe
               <div className="rounded-xl bg-brand/[0.05] p-4">
                 <dt className="text-xs text-muted-ink">{a.total}</dt>
                 <dd className="mt-1 text-2xl font-semibold text-navy">
-                  {format(t.stats.amount, { amount: fmt.amount(data.totalDisbursedEtb ?? 0) ?? "0" })}
+                  {format(t.stats.amount, { amount: fmt.amount(data.totalDisbursedEtb) ?? "0" })}
                 </dd>
               </div>
               <div className="rounded-xl bg-brand/[0.05] p-4">
                 <dt className="text-xs text-muted-ink">{a.households}</dt>
-                <dd className="mt-1 text-2xl font-semibold text-navy">{fmt.amount(data.households ?? 0)}</dd>
+                <dd className="mt-1 text-2xl font-semibold text-navy">{fmt.amount(data.households) ?? "0"}</dd>
               </div>
             </dl>
+            {data.period?.label ? (
+              <p className="mt-2 text-xs text-muted-ink">
+                {format(a.period, {
+                  label: data.period.label,
+                  from: fmt.date(data.period.from) ?? "—",
+                  to: fmt.date(data.period.to) ?? "—",
+                })}
+              </p>
+            ) : null}
             {groups.length === 0 ? (
               <p className="mt-5 text-sm text-muted-ink">{a.empty}</p>
             ) : (
               <div className="mt-6 grid gap-6 lg:grid-cols-3" dir="ltr">
-                {groups.map(([label, rows]) => (
-                  <div key={label}>
+                {groups.map(([group, label, rows]) => (
+                  <div key={group}>
                     <h3 className="mb-3 text-sm font-semibold text-navy">{label}</h3>
                     <BarList
-                      items={rows.map((row) => ({ key: row.key, label: row.label, value: row.amountEtb }))}
+                      items={rows.map((row) => ({
+                        key: row.key,
+                        label: allocationLabel(group, row.key, a),
+                        detail: format(a.householdsCount, { count: fmt.amount(row.households) ?? "0" }),
+                        value: row.disbursedEtb,
+                      }))}
                       formatValue={(value) => compact.format(value)}
                       emptyText={a.empty}
                     />

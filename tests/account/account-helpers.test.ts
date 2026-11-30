@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { readAllocation } from "@/lib/account/allocation";
+import { allocationLabel, readAllocation, type Allocation } from "@/lib/account/allocation";
+import { splitClaimCode } from "@/lib/account/claim";
 import { donorErrorKey } from "@/lib/account/errors";
 import { passwordAcceptable, passwordChecks } from "@/lib/account/password";
 import {
+  GENERAL_CAUSE_ID,
   currentHijriYear,
   filtersFromSearch,
   hijriYear,
@@ -46,6 +48,42 @@ describe("historyQuery", () => {
     });
     expect(historyQuery(filtersFromSearch(new URLSearchParams("page=abc"))).ok).toBe(false);
   });
+
+  it("filters the General Zakat fund with causeId=general, in lower case (answers 5.3)", () => {
+    expect(GENERAL_CAUSE_ID).toBe("general");
+    expect(historyQuery({ causeId: GENERAL_CAUSE_ID })).toEqual({ ok: true, query: "page=1&limit=20&causeId=general" });
+  });
+});
+
+describe("splitClaimCode", () => {
+  const TOKEN = "pt_9xKq2LmN7vB4cR8tYw3Z";
+
+  it("splits a pasted claim code on the usual separators", () => {
+    for (const sep of [" ", "\n", " | ", "|", ",", ";", "/", "#", ":", "."]) {
+      expect(splitClaimCode(`zp_k7m2q9xa4bnc8d3e${sep}${TOKEN}`)).toEqual({
+        paymentId: "zp_k7m2q9xa4bnc8d3e",
+        paymentToken: TOKEN,
+      });
+    }
+    expect(splitClaimCode(`  zp_k7m2q9xa4bnc8d3e   ${TOKEN}  `)).toMatchObject({ paymentToken: TOKEN });
+  });
+
+  it("leaves a payment number or a token on its own alone", () => {
+    expect(splitClaimCode("zp_k7m2q9xa4bnc8d3e")).toBeNull();
+    expect(splitClaimCode(TOKEN)).toBeNull();
+    expect(splitClaimCode("")).toBeNull();
+    expect(splitClaimCode("zp_k7m2q9xa4bnc8d3e |")).toBeNull();
+  });
+
+  it("doesn't split a short tail after ':' or '.', which may be part of an id", () => {
+    expect(splitClaimCode("zp_abc:12")).toBeNull();
+    expect(splitClaimCode("ZC-2026.000123")).toBeNull();
+  });
+
+  it("refuses a first part that isn't a payment number, or more than two parts", () => {
+    expect(splitClaimCode(`../x ${TOKEN}`)).toBeNull();
+    expect(splitClaimCode(`zp_1 ${TOKEN} extra`)).toBeNull();
+  });
 });
 
 describe("ids and dates", () => {
@@ -66,6 +104,16 @@ describe("ids and dates", () => {
 });
 
 describe("Hijri years", () => {
+  it("accepts 1400 AH up to the current year (answers 5.4)", () => {
+    const now = new Date("2026-11-27T09:00:00Z"); // 1448 AH
+    expect(hijriYear("1400", now)).toBe(1400);
+    expect(hijriYear("1399", now)).toBeNull();
+    expect(hijriYear("1448", now)).toBe(1448);
+    // One year of slack for a calendar that turned a day earlier.
+    expect(hijriYear("1449", now)).toBe(1449);
+    expect(hijriYear("1450", now)).toBeNull();
+  });
+
   it("reads a year from a query value or the summary's label", () => {
     expect(hijriYear("1448")).toBe(1448);
     expect(hijriYear("2026")).toBeNull();
@@ -117,36 +165,53 @@ describe("password rules", () => {
 });
 
 describe("readAllocation", () => {
-  it("keeps the aggregates and reads list rows leniently, largest first", () => {
-    const allocation = readAllocation({
-      period: { label: "1448 AH", from: "2026-06-16", to: "2027-06-05" },
-      totalDisbursedEtb: 120000,
-      households: 48,
-      byFund: [
-        { fund: "Faqir", amountEtb: 20000 },
-        { name: "Miskin", totalEtb: "50000" },
-        { name: "Broken" },
-        "junk",
-      ],
-      byRegion: [{ region: "Harari", amountEtb: 1000, beneficiaryName: "never shown" }],
-      byTrack: [],
-      note: "Commission-wide figures",
-    });
-    expect(allocation).toMatchObject({
-      periodLabel: "1448 AH",
-      totalDisbursedEtb: 120000,
-      households: 48,
-      note: "Commission-wide figures",
-    });
-    expect(allocation?.byFund.map((row) => [row.label, row.amountEtb])).toEqual([
-      ["Miskin", 50000],
-      ["Faqir", 20000],
-    ]);
-    expect(allocation?.byRegion[0]).toEqual({ key: "Harari-0", label: "Harari", amountEtb: 1000 });
+  const ANSWER: Allocation = {
+    period: { label: "1448 AH", from: "2026-06-16", to: "2027-06-05" },
+    totalDisbursedEtb: 120000,
+    households: 48,
+    byFund: [
+      { key: "ZAKAT", disbursedEtb: 100000, households: 40 },
+      { key: "WAQF", disbursedEtb: 20000, households: 8 },
+    ],
+    byRegion: [{ key: "Harari", disbursedEtb: 1000, households: 1 }],
+    byTrack: [{ key: "DIRECT_ASSISTANCE", disbursedEtb: 84000, households: 34 }],
+    note: "Commission-wide figures",
+  };
+
+  it("keeps the confirmed shape as sent, in the server's order (answers 5.2)", () => {
+    expect(readAllocation(ANSWER)).toEqual(ANSWER);
   });
 
-  it("answers null for something that isn't an object", () => {
-    expect(readAllocation(null)).toBeNull();
-    expect(readAllocation([])).toBeNull();
+  it("passes on only the documented fields", () => {
+    const extra = {
+      ...ANSWER,
+      payouts: [{ beneficiaryName: "never shown" }],
+      byRegion: [{ key: "Harari", disbursedEtb: 1000, households: 1, beneficiaryName: "never shown" }],
+    } as unknown as Allocation;
+    expect(JSON.stringify(readAllocation(extra))).not.toContain("never shown");
+  });
+
+  it("reads a missing note and missing lists as empty", () => {
+    const sparse = { ...ANSWER, note: undefined, byTrack: undefined } as unknown as Allocation;
+    expect(readAllocation(sparse)).toMatchObject({ note: null, byTrack: [] });
+  });
+});
+
+describe("allocationLabel", () => {
+  const labels = {
+    funds: { ZAKAT: "Zakat", WAQF: "Waqf" },
+    tracks: { ECONOMIC_EMPOWERMENT: "Economic empowerment", DIRECT_ASSISTANCE: "Direct assistance" },
+    unknownRegion: "Region not recorded",
+  };
+
+  it("maps fund and track keys to labels, and keeps region names", () => {
+    expect(allocationLabel("fund", "WAQF", labels)).toBe("Waqf");
+    expect(allocationLabel("track", "ECONOMIC_EMPOWERMENT", labels)).toBe("Economic empowerment");
+    expect(allocationLabel("region", "Harari", labels)).toBe("Harari");
+    expect(allocationLabel("region", "Unknown", labels)).toBe("Region not recorded");
+  });
+
+  it("makes a readable label for a key it doesn't know yet", () => {
+    expect(allocationLabel("fund", "SADAQAH_JARIYAH", labels)).toBe("Sadaqah jariyah");
   });
 });
