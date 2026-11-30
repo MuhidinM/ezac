@@ -23,10 +23,8 @@ import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
 import {
   IMPORT_POLL_MS,
+  countRows,
   errorReportUrl,
-  importCounts,
-  importDate,
-  importedBy,
   importUrl,
   isFailedImport,
   isProcessing,
@@ -76,14 +74,14 @@ function ImportDetail() {
   }
 
   const rows = mapImportRows(data.rows);
-  const counts = importCounts(data);
+  const rowCounts = countRows(rows);
   // The officer finishes each draft in the wizard; everyone else reads it.
   const officer = isFieldOfficer(session) && !session?.isAdmin;
   const draftHref = (assessmentId: string) =>
     officer
       ? `/dashboard/assessments/${encodeURIComponent(assessmentId)}/edit`
       : `/dashboard/assessments/${encodeURIComponent(assessmentId)}`;
-  const hasProblems = (counts.error ?? 1) > 0 || (counts.warning ?? 0) > 0;
+  const hasProblems = data.counts.errors > 0 || rowCounts.error > 0 || rowCounts.warnings > 0;
 
   return (
     <section className="space-y-6">
@@ -108,23 +106,27 @@ function ImportDetail() {
           The server is still creating the drafts. This page updates by itself; you can also leave and come back later.
         </InlineAlert>
       ) : isFailedImport(data.status) ? (
-        <InlineAlert title="The import failed">
-          No drafts were created from the rows that failed. Download the error report to see why.
+        <InlineAlert title="The import stopped">
+          {data.failureReason ? `${data.failureReason} ` : null}
+          The rows before it were saved. Upload the remaining rows again; rows already imported unchanged are skipped.
         </InlineAlert>
       ) : null}
 
       <Panel>
         <DetailList
           items={[
-            { label: "Date", value: formatDateTime(importDate(data)) },
-            { label: "Imported by", value: importedBy(data) ?? "—" },
-            { label: "Rows", value: <ImportCountsLine counts={counts} /> },
+            { label: "Started", value: formatDateTime(data.createdAt) },
+            { label: "Finished", value: data.finishedAt ? formatDateTime(data.finishedAt) : "—" },
+            { label: "Imported by", value: data.importedByName ?? "—" },
+            ...(data.branchName ? [{ label: "Branch", value: data.branchName }] : []),
+            { label: "Template version", value: data.templateVersion ?? "—" },
+            { label: "Rows", value: <ImportCountsLine counts={data.counts} processing={processing} /> },
           ]}
         />
       </Panel>
 
       {rows.length > 0 || !processing ? (
-        <Panel flush title="Rows" description="Each valid row became a draft. Rows with errors were left out.">
+        <Panel flush title="Rows" description="Each created or updated row is a draft. Rows with errors were left out.">
           <ImportResultsTable rows={rows} draftHref={draftHref} />
         </Panel>
       ) : null}
