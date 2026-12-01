@@ -126,7 +126,8 @@ const home = {
   },
   /** The app download section above the footer (components/landing/app-download.tsx). */
   app: {
-    name: "EZAC Citizen App",
+    eyebrow: "Mobile access",
+    title: { before: "Get the ", accent: "citizen app", after: "." },
     body: "For Android phones only. The app is a direct download (APK file), not from an app store.",
     download: "Download",
     downloadNote: "(APK file, opens in a new tab)",

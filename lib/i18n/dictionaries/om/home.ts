@@ -135,7 +135,8 @@ const home: Messages<typeof en> = {
   },
   /** The app download section above the footer (components/landing/app-download.tsx). */
   app: {
-    name: "Appii Lammiilee EZAC",
+    eyebrow: "Bilbila harkaatiin",
+    title: { before: "", accent: "Appii lammiilee", after: " argadhaa" },
     body: "Bilbilota Android qofaaf. Appichi kallattiin kan buufatamu (faayila APK) malee kuusaa appii irraa miti.",
     download: "Buufadhaa",
     downloadNote: "(faayila APK, tabii haaraa keessatti banama)",

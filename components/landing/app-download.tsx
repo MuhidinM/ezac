@@ -51,71 +51,93 @@ function Phone({ src, tilt, delay, className }: {
   );
 }
 
-/** The citizen app download card: name, note and one download button, beside two app screenshots. */
+/** The citizen app download card, in the site's card style: name, note and one download button beside two app screenshots. */
 export function AppDownload({ t }: { t: Strings }) {
   return (
     <section aria-labelledby="app-download-title" className="relative z-10 w-full bg-white">
       <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-8">
-        <div className="group relative isolate flex flex-col overflow-hidden rounded-[2rem] bg-[#f5f5f5] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.22),0_2px_6px_-2px_rgba(0,0,0,0.06)] lg:h-[460px]">
-          {/* The grey swoosh behind the phones. Mirrored for right-to-left pages. */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1520 528"
-            preserveAspectRatio="xMaxYMax slice"
-            className="pointer-events-none absolute inset-0 -z-10 h-full w-full rtl:-scale-x-100"
-          >
-            <path
-              d="M560 600 C 700 470, 790 400, 900 380 L 1060 360 C 1250 345, 1420 330, 1600 170"
-              fill="none"
-              stroke="#dcdcdc"
-              strokeWidth="64"
+        <div className="group rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
+          <div className="relative isolate flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-white via-white to-brand/[0.06] lg:h-[480px]">
+            {/* Brand watermark, as in the hero: decoration only. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -start-16 -bottom-24 -z-10 aspect-[900/1245] h-[120%] bg-[url(/images/bg2.webp)] bg-contain bg-bottom bg-no-repeat opacity-[0.04] select-none"
             />
-          </svg>
-
-          {/* Two phones, cropped by the card's bottom edge. They never take clicks:
-              on wide screens this layer covers the whole card. */}
-          <div
-            role="img"
-            aria-label={t.previewLabel}
-            className="pointer-events-none relative order-last h-[380px] overflow-hidden sm:h-[440px] lg:absolute lg:inset-0 lg:h-auto"
-          >
-            <Phone
-              src={CITIZEN_APP_SCREENS.home}
-              tilt="left"
-              delay="0s"
-              className="top-6 start-[calc(50%-170px)] w-[220px] sm:w-[250px] lg:start-[57.4%] lg:top-[110px] lg:w-[298px]"
-            />
-            <Phone
-              src={CITIZEN_APP_SCREENS.signIn}
-              tilt="right"
-              delay="-3.5s"
-              className="top-[120px] start-[calc(50%+10px)] w-[190px] sm:w-[215px] lg:start-[74.8%] lg:top-[250px] lg:w-[262px]"
-            />
-          </div>
-
-          <div className="relative z-10 px-6 pt-12 pb-10 sm:px-12 sm:pt-16 lg:flex lg:h-full lg:w-[54%] lg:flex-col lg:justify-center lg:ps-[6.6%] lg:pe-0 lg:pt-0 lg:pb-0">
-            <h2
-              id="app-download-title"
-              className="text-4xl leading-[1.05] font-semibold tracking-[-0.035em] text-[#111] sm:text-5xl lg:text-[58px]"
+            {/* The brand-tinted swoosh behind the phones. Mirrored for right-to-left pages. */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1520 528"
+              preserveAspectRatio="xMaxYMax slice"
+              className="pointer-events-none absolute inset-0 -z-10 h-full w-full rtl:-scale-x-100"
             >
-              {t.name}
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-snug text-[#1a1a1a] sm:text-[19px]">{t.body}</p>
-
-            <a
-              href={CITIZEN_APP_DOWNLOAD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t.downloadTitle}
-              className={`group/btn mt-10 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-lg bg-[#1c1c1c] px-11 text-[17px] font-medium text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-black hover:shadow-[0_14px_28px_-10px_rgba(0,0,0,0.55)] active:translate-y-0 sm:w-fit ${FOCUS_RING}`}
-            >
-              <DownloadIcon
-                aria-hidden="true"
-                className="h-[18px] w-[18px] stroke-2 transition-transform duration-300 group-hover/btn:translate-y-0.5"
+              <path
+                d="M560 600 C 700 470, 790 400, 900 380 L 1060 360 C 1250 345, 1420 330, 1600 170"
+                fill="none"
+                stroke="#007050"
+                strokeOpacity="0.09"
+                strokeWidth="64"
               />
-              {t.download}
-              <span className="sr-only"> {t.downloadNote}</span>
-            </a>
+              <path
+                d="M560 600 C 700 470, 790 400, 900 380 L 1060 360 C 1250 345, 1420 330, 1600 170"
+                fill="none"
+                stroke="#e18f35"
+                strokeOpacity="0.35"
+                strokeWidth="1.5"
+                strokeDasharray="2 10"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {/* Two phones, cropped by the card's bottom edge. They never take clicks:
+                on wide screens this layer covers the whole card. */}
+            <div
+              role="img"
+              aria-label={t.previewLabel}
+              className="pointer-events-none relative order-last h-[380px] overflow-hidden sm:h-[440px] lg:absolute lg:inset-0 lg:h-auto"
+            >
+              <Phone
+                src={CITIZEN_APP_SCREENS.home}
+                tilt="left"
+                delay="0s"
+                className="top-6 start-[calc(50%-170px)] w-[220px] sm:w-[250px] lg:start-[57.4%] lg:top-[110px] lg:w-[298px]"
+              />
+              <Phone
+                src={CITIZEN_APP_SCREENS.signIn}
+                tilt="right"
+                delay="-3.5s"
+                className="top-[120px] start-[calc(50%+10px)] w-[190px] sm:w-[215px] lg:start-[74.8%] lg:top-[250px] lg:w-[262px]"
+              />
+            </div>
+
+            <div className="relative z-10 px-6 pt-12 pb-10 sm:px-12 sm:pt-16 lg:flex lg:h-full lg:w-[54%] lg:flex-col lg:justify-center lg:ps-16 lg:pe-0 lg:pt-0 lg:pb-0">
+              <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{t.eyebrow}</p>
+              <h2
+                id="app-download-title"
+                className="font-serif-display mt-3 text-4xl leading-none tracking-[-1.8px] text-navy sm:text-5xl md:text-6xl"
+              >
+                {t.title.before}
+                <span className="italic text-accent-ink">{t.title.accent}</span>
+                {t.title.after}
+              </h2>
+              <p className="mt-6 max-w-md text-base leading-relaxed text-muted-ink sm:text-lg">{t.body}</p>
+
+              <div className="mt-10">
+                <a
+                  href={CITIZEN_APP_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t.downloadTitle}
+                  className={`group/btn inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-10 py-5 text-base text-white transition-transform duration-300 hover:scale-[1.03] sm:w-fit ${FOCUS_RING}`}
+                >
+                  <DownloadIcon
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-y-0.5"
+                  />
+                  {t.download}
+                  <span className="sr-only"> {t.downloadNote}</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </div>

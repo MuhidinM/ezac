@@ -127,7 +127,8 @@ const home: Messages<typeof en> = {
   },
   /** The app download section above the footer (components/landing/app-download.tsx). */
   app: {
-    name: "የEZAC የዜጎች መተግበሪያ",
+    eyebrow: "የሞባይል አገልግሎት",
+    title: { before: "", accent: "የዜጎች መተግበሪያውን", after: " ያግኙ" },
     body: "ለአንድሮይድ ስልኮች ብቻ። መተግበሪያው ከመተግበሪያ መደብር ሳይሆን በቀጥታ የሚወርድ (APK ፋይል) ነው።",
     download: "ያውርዱ",
     downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",

@@ -131,7 +131,8 @@ const home: Messages<typeof en> = {
   },
   /** The app download section above the footer (components/landing/app-download.tsx). */
   app: {
-    name: "تطبيق المواطن من EZAC",
+    eyebrow: "الوصول عبر الهاتف المحمول",
+    title: { before: "احصل على ", accent: "تطبيق المواطن", after: "" },
     body: "لهواتف أندرويد فقط. يُنزَّل التطبيق مباشرة (ملف APK)، لا من متجر التطبيقات.",
     download: "تنزيل",
     downloadNote: "(ملف APK، يُفتح في علامة تبويب جديدة)",
