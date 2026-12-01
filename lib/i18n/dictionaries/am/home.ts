@@ -129,13 +129,6 @@ const home: Messages<typeof en> = {
   app: {
     name: "የEZAC የዜጎች መተግበሪያ",
     body: "ለአንድሮይድ ስልኮች ብቻ። መተግበሪያው ከመተግበሪያ መደብር ሳይሆን በቀጥታ የሚወርድ (APK ፋይል) ነው።",
-    platformsLabel: "የሚደገፉ መድረኮች",
-    platforms: { android: "አንድሮይድ" },
-    /** {privacy} is the Privacy Policy link (common.footer.links.privacy.label). */
-    consent: "{privacy}ን አንብቤያለሁ፤ መተግበሪያው ከመተግበሪያ መደብር ሳይሆን ከAPK ፋይል እንደሚጫን ተረድቻለሁ።",
-    consentError: "ከማውረድዎ በፊት ለማረጋገጥ ከላይ ያለውን ሳጥን ምልክት ያድርጉ።",
-    platformLabel: "መድረክ",
-    platformOption: "አንድሮይድ (APK)",
     download: "ያውርዱ",
     downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",
     downloadTitle: "የEZAC የዜጎች መተግበሪያን ለአንድሮይድ ያውርዱ (APK ፋይል፣ በአዲስ ትር ይከፈታል)",

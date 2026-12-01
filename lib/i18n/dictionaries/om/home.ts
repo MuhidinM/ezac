@@ -137,13 +137,6 @@ const home: Messages<typeof en> = {
   app: {
     name: "Appii Lammiilee EZAC",
     body: "Bilbilota Android qofaaf. Appichi kallattiin kan buufatamu (faayila APK) malee kuusaa appii irraa miti.",
-    platformsLabel: "Waltajjiiwwan deeggaraman",
-    platforms: { android: "Android" },
-    /** {privacy} is the Privacy Policy link (common.footer.links.privacy.label). */
-    consent: "{privacy} dubbiseera; appichi kuusaa appii irraa osoo hin taane faayila APK irraa akka fe'amu hubadheera.",
-    consentError: "Osoo hin buufatin dura mirkaneessuuf saanduqa armaan olii mallattoo godhaa.",
-    platformLabel: "Waltajjii",
-    platformOption: "Android (APK)",
     download: "Buufadhaa",
     downloadNote: "(faayila APK, tabii haaraa keessatti banama)",
     downloadTitle: "Appii lammiilee EZAC kan Android buufadhaa (faayila APK, tabii haaraa keessatti banama)",

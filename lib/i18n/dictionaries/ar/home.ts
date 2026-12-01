@@ -133,13 +133,6 @@ const home: Messages<typeof en> = {
   app: {
     name: "تطبيق المواطن من EZAC",
     body: "لهواتف أندرويد فقط. يُنزَّل التطبيق مباشرة (ملف APK)، لا من متجر التطبيقات.",
-    platformsLabel: "المنصات المدعومة",
-    platforms: { android: "أندرويد" },
-    /** {privacy} is the Privacy Policy link (common.footer.links.privacy.label). */
-    consent: "قرأتُ {privacy} وأفهم أن التطبيق يُثبَّت من ملف APK، لا من متجر التطبيقات.",
-    consentError: "ضع علامة في المربع أعلاه للتأكيد قبل التنزيل.",
-    platformLabel: "المنصة",
-    platformOption: "أندرويد (APK)",
     download: "تنزيل",
     downloadNote: "(ملف APK، يُفتح في علامة تبويب جديدة)",
     downloadTitle: "تنزيل تطبيق المواطن من EZAC لهواتف أندرويد (ملف APK، يُفتح في علامة تبويب جديدة)",

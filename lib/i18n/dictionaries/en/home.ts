@@ -128,13 +128,6 @@ const home = {
   app: {
     name: "EZAC Citizen App",
     body: "For Android phones only. The app is a direct download (APK file), not from an app store.",
-    platformsLabel: "Supported platforms",
-    platforms: { android: "Android" },
-    /** {privacy} is the Privacy Policy link (common.footer.links.privacy.label). */
-    consent: "I have read the {privacy} and understand the app installs from an APK file, not an app store.",
-    consentError: "Tick the box above to confirm before downloading.",
-    platformLabel: "Platform",
-    platformOption: "Android (APK)",
     download: "Download",
     downloadNote: "(APK file, opens in a new tab)",
     downloadTitle: "Download the EZAC citizen app for Android (APK file, opens in a new tab)",
