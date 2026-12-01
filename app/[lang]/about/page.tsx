@@ -110,7 +110,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
           </div>
           <div className="grid grid-cols-2 gap-4">
             {t.stats.map(({ value, label }) => (
-              <div key={label} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+              <div key={label} className="card p-6">
                 <p className="font-serif-display text-3xl tracking-[-1px] text-brand">{value}</p>
                 <p className="mt-2 text-xs leading-relaxed tracking-[0.08em] text-muted-ink uppercase">{label}</p>
               </div>
@@ -128,7 +128,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
                 aria-hidden="true"
                 className="absolute -start-[2.45rem] top-6 h-4 w-4 rounded-full border-4 border-surface-muted bg-brand"
               />
-              <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <div className="card p-6">
                 <p className="text-xs tracking-[0.16em] text-brand uppercase tabular-nums">{item.date}</p>
                 <h3 className="font-serif-display mt-1 text-xl text-navy sm:text-2xl">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-700">{item.body}</p>
@@ -152,7 +152,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
           {t.mandate.items.map(({ title, body }, index) => {
             const Icon = MANDATE_ICONS[index] ?? ShieldCheckIcon;
             return (
-              <div key={title} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+              <div key={title} className="card p-6">
                 <Icon className="h-5 w-5 text-brand" aria-hidden="true" />
                 <h3 className="mt-3 font-medium text-navy">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-ink">{body}</p>
@@ -166,13 +166,13 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
         <SectionHeading eyebrow={t.governance.eyebrow} title={t.governance.title} intro={t.governance.intro} />
         <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-2">
           {t.governance.items.map((item) => (
-            <div key={item.title} className="rounded-2xl bg-white p-6 shadow-sm">
+            <div key={item.title} className="card p-6">
               <h3 className="font-serif-display text-xl text-navy">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-neutral-700">{item.body}</p>
             </div>
           ))}
         </div>
-        <div className="mx-auto mt-8 flex max-w-5xl items-start gap-3 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+        <div className="mx-auto mt-8 flex max-w-5xl items-start gap-3 card p-6">
           <ScaleIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
           <div>
             <p className="text-sm leading-relaxed text-neutral-700">

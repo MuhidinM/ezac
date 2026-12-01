@@ -57,7 +57,7 @@ export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/
         </Section>
         {/* The calculator's "Proceed to Pay Zakat" lands here: give people the app itself. */}
         <Section>
-          <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 rounded-3xl border border-black/5 bg-white p-8 text-center shadow-sm sm:p-10">
+          <div className="card mx-auto flex max-w-3xl flex-col items-center gap-6 p-8 text-center sm:p-10">
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand/10">
               <SmartphoneIcon className="h-6 w-6 text-brand" aria-hidden="true" />
             </span>
@@ -78,7 +78,7 @@ export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/
             </a>
           </div>
           {/* Optional: a donor account keeps the history. Paying as a guest in the app is unchanged. */}
-          <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-3 rounded-2xl border border-black/5 bg-brand/[0.04] p-6 text-center sm:flex-row sm:text-start">
+          <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-3 rounded-3xl bg-brand/[0.05] p-6 text-center sm:flex-row sm:text-start">
             <HistoryIcon className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
             <div className="flex-1">
               <h2 className="text-base font-semibold text-navy">{account.payLink.title}</h2>

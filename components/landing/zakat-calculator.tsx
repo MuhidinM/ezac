@@ -1287,7 +1287,7 @@ export function ZakatCalculator({
   ].join(t.livestock.dueSeparator);
 
   return (
-    <section className="relative z-10 w-full overflow-clip bg-brand">
+    <section data-surface="brand" className="relative z-10 w-full overflow-clip bg-brand">
       {/* Decorative brand graphic: a CSS background, so it has no image alt to miss. */}
       <div
         aria-hidden="true"
@@ -1337,7 +1337,7 @@ export function ZakatCalculator({
         </div>
 
         <div className="relative mx-auto mt-10 w-full max-w-3xl">
-          <div className="rounded-3xl border border-black/5 bg-white p-3 shadow-xl shadow-black/5 sm:p-4">
+          <div className="card-raised p-3 sm:p-4">
             {/* Active asset sections */}
             <div className="space-y-3">
               {activeCategories.map((cat) => {

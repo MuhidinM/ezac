@@ -54,7 +54,7 @@ export default async function WaqfCrowdfundingPage({ params }: PageProps<"/[lang
                 key={step.href}
                 href={step.href}
                 title={step.linkTitle}
-                className="group rounded-2xl border border-black/5 bg-white p-6 shadow-sm transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="group card card-hover p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 <span className="flex items-center justify-between gap-3 font-medium text-navy">
                   {step.title}

@@ -13,6 +13,7 @@ export function HowItWorksTrust({ t, locale }: { t: Dictionary["home"]["howItWor
   return (
     <section
       aria-labelledby="how-it-works-title"
+      data-surface="brand"
       className="relative z-10 w-full overflow-hidden border-t border-black/5 bg-brand"
     >
       {/* Decorative brand graphic: a CSS background, so it isn't an image without a description. */}
@@ -37,21 +38,21 @@ export function HowItWorksTrust({ t, locale }: { t: Dictionary["home"]["howItWor
           {t.steps.map(({ title, description }, idx) => {
             const Icon = STEP_ICONS[idx] ?? BadgeCheckIcon;
             return (
-              <li key={title} className="rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-                <article className="flex h-full flex-col rounded-2xl border border-black/5 bg-white p-6">
+              <li key={title} className="card flex">
+                <article className="flex h-full flex-col p-7">
                   <div className="mb-4 flex items-center justify-between">
                     <span
                       aria-hidden="true"
-                      className="rounded-full border border-black/10 px-2.5 py-1 text-xs uppercase tracking-[0.12em] text-muted-ink"
+                      className="rounded-full border border-white/20 px-2.5 py-1 text-xs uppercase tracking-[0.12em] text-white/80"
                     >
                       {format(t.step, { n: idx + 1 })}
                     </span>
-                    <span className="rounded-full border border-black/10 p-2">
-                      <Icon aria-hidden="true" className="h-4 w-4 text-navy" />
+                    <span className="rounded-full bg-white/12 p-2">
+                      <Icon aria-hidden="true" className="h-4 w-4 text-white" />
                     </span>
                   </div>
-                  <h3 className="font-serif-display text-2xl leading-tight tracking-[-0.5px] text-navy">{title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-ink">{description}</p>
+                  <h3 className="font-serif-display text-2xl leading-tight tracking-[-0.5px] text-white">{title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-white/80">{description}</p>
                 </article>
               </li>
             );

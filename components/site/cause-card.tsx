@@ -62,8 +62,8 @@ export async function CauseCard({
           : t.raised;
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-      <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white">
+    <article className="card-raised card-hover flex h-full flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col">
         <div className="relative aspect-16/10 w-full overflow-hidden bg-brand/[0.06]">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- cause images come from the zakat service via /bff/media

@@ -161,7 +161,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
               ) : null}
             </div>
 
-            <aside className="h-fit space-y-5 rounded-3xl border border-black/5 bg-white p-6 shadow-xl shadow-black/5 lg:sticky lg:top-28">
+            <aside className="card-raised h-fit space-y-5 p-6 lg:sticky lg:top-28">
               <div>
                 <p className="font-serif-display text-3xl tracking-[-1px] text-brand">
                   {cause.raisedEtb != null ? format(t.amount, { amount: etb.format(cause.raisedEtb) }) : t.noAmount}

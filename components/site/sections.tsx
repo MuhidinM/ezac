@@ -17,7 +17,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} className={`w-full ${muted ? "bg-surface-muted" : "bg-white"}`}>
+    <section id={id} data-surface={muted ? "muted" : undefined} className={`w-full ${muted ? "bg-surface-muted" : "bg-white"}`}>
       <div className={`mx-auto max-w-6xl px-6 py-16 sm:px-8 sm:py-20 ${className}`}>
         {children}
       </div>
@@ -65,7 +65,7 @@ export function FeatureGrid({
   return (
     <div className={`mt-12 grid grid-cols-1 gap-5 ${cols}`}>
       {items.map(({ icon: Icon, title, description }) => (
-        <div key={title} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+        <div key={title} className="card p-6">
           {Icon && (
             <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand/10">
               <Icon aria-hidden="true" className="h-5 w-5 text-brand" />
@@ -83,7 +83,7 @@ export function StepList({ steps }: { steps: readonly { title: string; body: str
   return (
     <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {steps.map((step, i) => (
-        <li key={step.title} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+        <li key={step.title} className="card p-6">
           {/* The list already numbers the steps for screen readers. */}
           <span aria-hidden="true" className="font-serif-display text-3xl text-accent-ink">
             {String(i + 1).padStart(2, "0")}
@@ -106,7 +106,7 @@ export function FaqAccordion({
       {items.map(({ q, a }) => (
         <details
           key={q}
-          className="group rounded-2xl border border-black/10 bg-white p-5 [&_summary::-webkit-details-marker]:hidden"
+          className="group card p-5 [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm text-sm font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4">
             {q}

@@ -93,7 +93,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
         />
         <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-3">
           {stats.map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+            <div key={stat.label} className="card p-6">
               <p className="font-serif-display text-3xl tracking-[-1px] text-brand sm:text-4xl">{stat.value ?? dash}</p>
               <p className="mt-2 text-xs tracking-[0.12em] text-muted-ink uppercase">{stat.label}</p>
               {stat.trend != null ? (
@@ -113,7 +113,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
         ) : null}
 
         {points.length > 0 ? (
-          <div className="mt-12 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+          <div className="mt-12 card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-sm font-medium text-navy">{showDisbursed ? t.monthly.titleBoth : t.monthly.titleCollected}</h3>
               {showDisbursed ? (
@@ -164,7 +164,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
         ) : null}
 
         {asnaf.length > 0 ? (
-          <div className="mt-12 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+          <div className="mt-12 card p-6">
             <h3 className="text-sm font-medium text-navy">{t.asnafTitle}</h3>
             <ul className="mt-5 space-y-2">
               {asnaf.map((row) => (
@@ -181,7 +181,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
         ) : null}
 
         {regionRows.length > 0 ? (
-          <div className="mt-12 overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
+          <div className="card-raised mt-12 overflow-x-auto">
             <table className="w-full min-w-[520px] text-sm">
               <caption className="sr-only">{t.regions.caption}</caption>
               <thead>

@@ -33,8 +33,8 @@ export function SiteFooter() {
   return (
     <footer className="relative z-10 w-full bg-white">
       <div className="mx-auto max-w-7xl px-4 pt-0 pb-16 sm:px-8">
-        <div className="rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-          <div className="rounded-2xl border border-black/5 px-6 py-8 sm:px-8 sm:py-10">
+        <div className="card">
+          <div className="px-6 py-8 sm:px-10 sm:py-12">
             <div className="flex flex-col gap-10">
               <Link
                 href={href("/")}

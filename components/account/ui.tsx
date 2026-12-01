@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export function Card({ title, intro, children, id }: { title?: string; intro?: string; children: ReactNode; id?: string }) {
   return (
-    <section id={id} className="scroll-mt-28 rounded-2xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
+    <section id={id} className="card-raised scroll-mt-28 p-6 sm:p-8">
       {title ? <h2 className="font-serif-display text-2xl tracking-[-0.5px] text-navy">{title}</h2> : null}
       {intro ? <p className="mt-2 text-sm leading-relaxed text-muted-ink">{intro}</p> : null}
       <div className={title || intro ? "mt-5" : undefined}>{children}</div>

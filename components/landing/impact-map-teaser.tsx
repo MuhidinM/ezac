@@ -167,15 +167,15 @@ export function ImpactMapTeaser({ regions = [], t }: { regions?: ImpactRegion[];
           </h2>
         </div>
 
-        <div className="relative mx-auto mt-12 w-full max-w-5xl rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
+        <div className="card relative mx-auto mt-12 w-full max-w-5xl p-3 sm:p-4">
           {showMap ? (
-            <div className="relative overflow-hidden rounded-2xl border border-black/5 bg-black/2 p-0">
+            <div className="relative overflow-hidden rounded-2xl bg-white p-0">
               <div className="relative aspect-5/3 w-full overflow-hidden rounded-2xl border border-black/10">
                 <div ref={mapRef} className="h-full w-full" role="region" aria-label={t.mapLabel} />
               </div>
             </div>
           ) : (
-            <ul className="grid gap-px overflow-hidden rounded-2xl border border-black/5 bg-black/5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-px overflow-hidden rounded-2xl bg-black/5 sm:grid-cols-2 lg:grid-cols-3">
               {regions.map((region) => {
                 const facts = regionFacts(region, t, intlLocale);
                 return (
