@@ -353,6 +353,19 @@
   }
 }
 
+/* The footer's outlined EZAC wordmark: the outline draws in, then a faint fill. */
+@keyframes wordmark-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wordmark-fill {
+  to {
+    fill-opacity: 0.035;
+  }
+}
+
 @keyframes marquee {
   0% {
     transform: translateX(0);
