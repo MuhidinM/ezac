@@ -56,12 +56,20 @@ export function AppDownload({ t }: { t: Strings }) {
   return (
     <section aria-labelledby="app-download-title" className="relative z-10 w-full bg-white">
       <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-8">
-        <div className="group rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-          <div className="relative isolate flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-white via-white to-brand/[0.06] lg:h-[480px]">
-            {/* Brand watermark, as in the hero: decoration only. */}
+        <div className="group">
+          <div className="relative isolate flex flex-col overflow-hidden rounded-[2rem] bg-[#f5f6f4] ring-1 ring-black/[0.04] ring-inset lg:h-[480px]">
+            {/* Soft brand glows and a faint dot grid that fades out: decoration only. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -start-16 -bottom-24 -z-10 aspect-[900/1245] h-[120%] bg-[url(/images/bg2.webp)] bg-contain bg-bottom bg-no-repeat opacity-[0.04] select-none"
+              className="pointer-events-none absolute -end-40 -top-40 -z-10 h-[520px] w-[520px] rounded-full bg-brand/[0.10] blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -start-32 -bottom-48 -z-10 h-[380px] w-[380px] rounded-full bg-accent-fill/[0.10] blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,rgba(0,21,57,0.09)_1px,transparent_1px)] bg-size-[22px_22px] [mask-image:radial-gradient(ellipse_at_30%_40%,black,transparent_70%)]"
             />
             {/* The brand-tinted swoosh behind the phones. Mirrored for right-to-left pages. */}
             <svg
