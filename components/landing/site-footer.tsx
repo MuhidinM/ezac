@@ -1,9 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { DownloadIcon } from "lucide-react";
-
-import { CITIZEN_APP_DOWNLOAD_URL } from "@/lib/constants/app-download";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
@@ -51,28 +48,6 @@ export function SiteFooter() {
                   <span className="text-xs uppercase tracking-[0.12em] text-muted-ink">{common.nav.home.tagline}</span>
                 </span>
               </Link>
-
-              <div className="flex flex-col gap-4 rounded-2xl border border-black/5 bg-black/2 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{footer.app.eyebrow}</p>
-                  <p className="font-serif-display mt-1.5 text-2xl tracking-[-0.5px] text-navy sm:text-3xl">
-                    {footer.app.title}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-ink">{footer.app.body}</p>
-                </div>
-                {/* One honest button: the only build is an Android APK, so no store badges. */}
-                <a
-                  href={CITIZEN_APP_DOWNLOAD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={footer.app.downloadTitle}
-                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm text-navy transition-colors hover:bg-black/2 ${FOCUS_RING}`}
-                >
-                  <DownloadIcon aria-hidden="true" className="h-4 w-4" />
-                  {footer.app.download}
-                  <span className="sr-only"> {footer.app.downloadNote}</span>
-                </a>
-              </div>
 
               <nav
                 aria-label={footer.ariaLabel}

@@ -64,14 +64,6 @@ const common: Messages<typeof en> = {
   },
   footer: {
     ariaLabel: "የገጹ ግርጌ",
-    app: {
-      eyebrow: "የሞባይል አገልግሎት",
-      title: "የዜጎች መተግበሪያውን ያግኙ",
-      body: "ለአንድሮይድ ስልኮች ብቻ። መተግበሪያው ከመተግበሪያ መደብር ሳይሆን በቀጥታ የሚወርድ (APK ፋይል) ነው።",
-      download: "የአንድሮይድ መተግበሪያውን ያውርዱ",
-      downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",
-      downloadTitle: "የEZAC የዜጎች መተግበሪያን ለአንድሮይድ ያውርዱ (APK ፋይል፣ በአዲስ ትር ይከፈታል)",
-    },
     links: {
       privacy: { label: "የግላዊነት ፖሊሲ", title: "መረጃዎን እንዴት እንደምንሰበስብ፣ እንደምንጠቀምበት እና እንደምንጠብቀው" },
       faq: { label: "ተደጋግመው የሚነሱ ጥያቄዎች", title: "ስለ ዘካ እና ስለ EZAC ለሚነሱ የተለመዱ ጥያቄዎች መልሶች" },

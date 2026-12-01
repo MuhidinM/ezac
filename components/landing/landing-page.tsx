@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { getCalculatorConfig, getImpactRegions } from "@/lib/zakat/impact";
 
+import { AppDownload } from "./app-download";
 import { FeaturedCauses } from "./featured-causes";
 import { Hero } from "./hero";
 import { HowItWorksTrust } from "./how-it-works-trust";
@@ -47,6 +48,7 @@ export async function LandingPage({ locale, dict }: { locale: Locale; dict: Dict
         <HowItWorksTrust t={home.howItWorks} locale={locale} />
         <ImpactMapTeaser regions={regions ?? []} t={home.impactMap} />
         <PartnersSponsors t={home.partners} />
+        <AppDownload t={home.app} />
       </main>
       <SiteFooter />
     </div>

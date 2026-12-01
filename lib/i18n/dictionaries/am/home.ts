@@ -125,6 +125,23 @@ const home: Messages<typeof en> = {
     /** Tooltip on a partner's logo link. */
     visit: "ወደ {name} ድረ ገጽ ይሂዱ (በአዲስ ትር ይከፈታል)",
   },
+  /** The app download section above the footer (components/landing/app-download.tsx). */
+  app: {
+    name: "የEZAC የዜጎች መተግበሪያ",
+    body: "ለአንድሮይድ ስልኮች ብቻ። መተግበሪያው ከመተግበሪያ መደብር ሳይሆን በቀጥታ የሚወርድ (APK ፋይል) ነው።",
+    platformsLabel: "የሚደገፉ መድረኮች",
+    platforms: { android: "አንድሮይድ" },
+    /** {privacy} is the Privacy Policy link (common.footer.links.privacy.label). */
+    consent: "{privacy}ን አንብቤያለሁ፤ መተግበሪያው ከመተግበሪያ መደብር ሳይሆን ከAPK ፋይል እንደሚጫን ተረድቻለሁ።",
+    consentError: "ከማውረድዎ በፊት ለማረጋገጥ ከላይ ያለውን ሳጥን ምልክት ያድርጉ።",
+    platformLabel: "መድረክ",
+    platformOption: "አንድሮይድ (APK)",
+    download: "ያውርዱ",
+    downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",
+    downloadTitle: "የEZAC የዜጎች መተግበሪያን ለአንድሮይድ ያውርዱ (APK ፋይል፣ በአዲስ ትር ይከፈታል)",
+    /** Accessible name of the two phone screenshots. */
+    previewLabel: "የEZAC መተግበሪያ ገጾች፦ መግቢያ እና መነሻ",
+  },
 };
 
 export default home;
