@@ -366,6 +366,23 @@
   }
 }
 
+/* Platform bento: dashes flowing along a line, and bars rising like a live chart. */
+@keyframes dash-march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes bar-rise {
+  0%,
+  100% {
+    transform: scaleY(var(--bar-low, 0.45));
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 @keyframes marquee {
   0% {
     transform: translateX(0);
