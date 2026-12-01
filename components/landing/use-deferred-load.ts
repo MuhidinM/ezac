@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
- * Helpers for the landing page's heavy extras (hero video, sparkles, map):
+ * Helpers for the landing page's heavy extras (hero video, map):
  * they wait until the page has loaded and the browser is idle, and only run
  * where the screen, motion setting and connection suit them.
  */

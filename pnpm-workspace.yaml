@@ -8,5 +8,3 @@ allowBuilds:
   # Development-only, pulled in by the shadcn CLI. Its script copies a mock
   # service worker the app doesn't use.
   msw: false
-  # Its script only prints links; the particles work without it.
-  '@tsparticles/engine': false
