@@ -90,7 +90,7 @@ function CalculatorOrbit() {
           );
         })}
       </div>
-      <div className="absolute inset-0 m-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white shadow-[0_20px_40px_-12px_rgba(0,0,0,0.35)]">
+      <div className="absolute inset-0 m-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white ring-1 ring-white/30">
         <CalculatorIcon className="h-10 w-10 text-brand" strokeWidth={1.5} />
         <span className="absolute -end-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent-fill text-[10px] font-semibold text-navy">
           %
@@ -121,7 +121,7 @@ function QrFlow() {
           </g>
         ))}
       </svg>
-      <span className="absolute top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-2xl bg-white shadow-[0_10px_24px_-10px_rgba(0,21,57,0.3)] ring-1 ring-navy/5">
+      <span className="absolute top-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-2xl bg-white ring-1 ring-navy/5">
         <QrCodeIcon className="h-7 w-7 text-navy" strokeWidth={1.5} />
       </span>
       {[15, 50, 85].map((left) => (
@@ -140,7 +140,7 @@ function QrFlow() {
 /** A certificate card that straightens on hover. */
 function CertificateCard() {
   return (
-    <div className="absolute inset-x-8 top-6 rotate-[-4deg] rounded-xl bg-white p-4 shadow-[0_18px_36px_-16px_rgba(0,21,57,0.35)] ring-1 ring-navy/5 transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-0 motion-reduce:transition-none">
+    <div className="absolute inset-x-8 top-6 rotate-[-4deg] rounded-xl bg-white p-4 ring-1 ring-navy/5 transition-transform duration-500 group-hover:rotate-0 motion-reduce:transition-none">
       <div className="flex items-center justify-between">
         <span className="h-2 w-16 rounded-full bg-navy/15" />
         <span className="font-mono text-[10px] tracking-wider text-navy/40">№ 000248</span>
@@ -204,7 +204,7 @@ function WaqfBelt() {
         {[...WAQF_ICONS, ...WAQF_ICONS].map((Icon, i) => (
           <span
             key={i}
-            className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_10px_22px_-12px_rgba(0,21,57,0.3)] ring-1 ring-navy/5 ${
+            className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-navy/8 ${
               i % 2 ? "-rotate-3" : "rotate-3"
             }`}
           >

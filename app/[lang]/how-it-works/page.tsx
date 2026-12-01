@@ -434,7 +434,7 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
         <SectionHeading eyebrow={t.eligible.eyebrow} title={t.eligible.title} intro={t.eligible.intro} />
         <ul className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
           {ELIGIBLE.map((key) => (
-            <li key={key} className="rounded-xl bg-white p-4 text-center text-sm text-navy shadow-sm">
+            <li key={key} className="rounded-xl bg-white p-4 text-center text-sm text-navy ring-1 ring-inset ring-navy/8">
               {transparency.asnaf[key]}
             </li>
           ))}
