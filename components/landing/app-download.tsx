@@ -35,7 +35,7 @@ function Phone({ src, tilt, delay, className }: {
         <span className={`absolute ${buttonsSide} top-[26%] h-[9%] w-[5px] rounded-full bg-[#8d887f]`} />
         <span className={`absolute ${buttonsSide} top-[37%] h-[9%] w-[5px] rounded-full bg-[#8d887f]`} />
         <div
-          className={`rounded-[3.1rem] bg-[linear-gradient(115deg,#a7a299_0%,#e9e6e0_18%,#8c877e_38%,#d9d6cf_62%,#7f7a71_100%)] py-[4px] shadow-[0_30px_60px_-25px_rgba(0,0,0,0.45)] transition-shadow duration-700 group-hover:shadow-[0_45px_80px_-30px_rgba(0,0,0,0.5)] ${edge}`}
+          className={`rounded-[3.1rem] bg-[linear-gradient(115deg,#a7a299_0%,#e9e6e0_18%,#8c877e_38%,#d9d6cf_62%,#7f7a71_100%)] py-[4px] ${edge}`}
         >
           <div className="rounded-[2.85rem] bg-[#0d0d0d] p-[7px]">
             <div className="relative aspect-[9/19.4] overflow-hidden rounded-[2.45rem] bg-[#f3f1ea]">

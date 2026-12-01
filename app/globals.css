@@ -17,6 +17,12 @@
  * `@theme inline` below, so `text-muted` and `bg-accent` are not brand colours.
  */
 @theme {
+  /* Shadows kept faint across the site and portal: overlays (menus, dialogs,
+   * sheets) still lift off the page, nothing casts a heavy shadow. */
+  --shadow-md: 0 2px 6px -2px rgb(0 21 57 / 0.06);
+  --shadow-lg: 0 4px 12px -4px rgb(0 21 57 / 0.08);
+  --shadow-xl: 0 6px 16px -6px rgb(0 21 57 / 0.08);
+  --shadow-2xl: 0 10px 24px -10px rgb(0 21 57 / 0.12);
   --color-navy: #001539;
   --color-brand: #007050;
   --color-accent-ink: #a85d12;
