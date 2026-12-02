@@ -74,6 +74,11 @@ const giving: Messages<typeof en> = {
       title: "Kaffaltii keessan",
       intro: "Hanga sirrii kanaaf koodii QR ni qopheessina. Appii baankii Itoophiyaa kamiinuu ykn telebirr'n iskaan godhaa; maallaqni kallattiin herrega Komishinichaatti seena.",
       fromCalculator: "Shallaggii Zakaa keessan irraa.",
+      zakatDue: "Zakaa isin irra jiru",
+      recalculate: "Irra deebi'aa shallagaa",
+      causeLabel: "Kan kennitan:",
+      kindLabel: "Maal kennitu?",
+      kinds: { zakat: "Zakaa", sadaqah: "Sadaqaa" },
       amountLabel: "Hanga ETB'n",
       amountHint: "Qarshii guutuu ykn hanga lakkoofsa desimaalaa 2.",
       nameLabel: "Maqaa guutuu",
@@ -226,6 +231,11 @@ const giving: Messages<typeof en> = {
       accent: "kennaa",
       intro:
         "Akkaataa kennuu barbaaddan filadhaa. Gumaachi hundi — dirqamas ta'u fedhiidhaan — harka keessanii irraa kaasee hanga maatiiwwanii fi egeree inni ijaaruutti ni hordofama.",
+    },
+    give: {
+      eyebrow: "Amma kennaa",
+      title: "QR'n kennaa",
+      intro: "Zakaa ykn Sadaqaa filadhaa, hanga barbaaddan galchaa, appii baankii Itoophiyaa kamiinuu ykn telebirr'n kaffalaa. Kaffaltiin hundi galmee baankii wajjin walsimsiifama.",
     },
     ways: {
       eyebrow: "Karaalee kennaa",

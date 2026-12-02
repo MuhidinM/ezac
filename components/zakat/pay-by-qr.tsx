@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
 import {
+  type GivingKind,
   LATE_CHECK_MS,
   parsePayAmount,
   type QrPayment,
@@ -112,18 +113,30 @@ function newKey(): string {
  * asks the bank on "I have paid" and every 10 seconds while open, and shows
  * the certificate once the payment is matched. A reload shows the same QR
  * (the BFF keeps the payment in an httpOnly cookie).
+ *
+ * `lockedAmount` comes from the Zakat calculator: the amount is shown, not
+ * edited (to change it, recalculate). Without it (Donate, causes) the
+ * visitor types the amount and, when `kinds` has two, picks Zakat or Sadaqah.
  */
 export function PayByQr({
   t,
-  initialAmount,
+  lockedAmount = null,
+  kinds = ["zakat"],
+  cause = null,
+  recalculateHref,
   verifyHref,
   appUrl,
 }: {
   t: Strings;
-  initialAmount: number | null;
+  lockedAmount?: number | null;
+  kinds?: GivingKind[];
+  cause?: { id: string; title: string } | null;
+  recalculateHref: string;
   verifyHref: string;
   appUrl: string;
 }) {
+  const initialAmount = lockedAmount;
+  const [kind, setKind] = useState<GivingKind>(kinds[0] ?? "zakat");
   const { intlLocale } = useI18n();
   const [amountText, setAmountText] = useState(
     initialAmount === null ? "" : String(initialAmount),
@@ -244,13 +257,15 @@ export function PayByQr({
     event?.preventDefault();
     setError(null);
     setNotice(null);
-    const amountEtb = parsePayAmount(amountText);
+    const amountEtb = lockedAmount ?? parsePayAmount(amountText);
     if (amountEtb === null) return setError(t.errors.amount);
     if (fullName.trim().length < 2) return setError(t.errors.name);
     keyRef.current ??= newKey();
     setBusy("create");
     const answer = await call("", "POST", {
       amountEtb,
+      purpose: lockedAmount === null ? kind : "zakat",
+      ...(cause ? { causeId: cause.id } : {}),
       fullName: fullName.trim(),
       phone: phone.trim(),
       idempotencyKey: keyRef.current,
@@ -385,6 +400,7 @@ export function PayByQr({
               <p className="text-xs uppercase tracking-[0.2em] text-muted-ink rtl:tracking-normal">
                 {t.scanTitle}
               </p>
+              {cause ? <p className="mt-1 text-sm text-navy">{cause.title}</p> : null}
               <p
                 className="mt-1 font-serif-display text-4xl tracking-[-1px] text-navy"
                 dir="ltr"
@@ -479,26 +495,79 @@ export function PayByQr({
             (payment.status === "failed" || payment.status === "cancelled") ? (
               <Notice tone="info">{t.failed}</Notice>
             ) : null}
-            <Field
-              label={t.amountLabel}
-              hint={initialAmount === null ? t.amountHint : t.fromCalculator}
-            >
-              {(id, describedBy) => (
-                <TextInput
-                  id={id}
-                  aria-describedby={describedBy}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={amountText}
-                  onChange={(event) => {
-                    setAmountText(event.target.value);
-                    keyRef.current = null;
-                  }}
-                  dir="ltr"
-                  required
-                />
-              )}
-            </Field>
+            {cause ? (
+              <p className="rounded-xl bg-brand/[0.06] px-4 py-3 text-sm text-navy">
+                <span className="text-muted-ink">{t.causeLabel} </span>
+                <span className="font-medium">{cause.title}</span>
+              </p>
+            ) : null}
+            {lockedAmount !== null ? (
+              // From the calculator: the amount is the result, not a field to edit.
+              <div className="rounded-2xl bg-black/[0.03] p-5">
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-ink rtl:tracking-normal">
+                  {t.zakatDue}
+                </p>
+                <p className="mt-1 font-serif-display text-4xl tracking-[-1px] text-navy" dir="ltr">
+                  {money(lockedAmount)}
+                </p>
+                <p className="mt-2 text-xs text-muted-ink">
+                  {t.fromCalculator}{" "}
+                  <a href={recalculateHref} className="font-medium text-brand underline underline-offset-4">
+                    {t.recalculate}
+                  </a>
+                </p>
+              </div>
+            ) : (
+              <>
+                {kinds.length > 1 ? (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-navy">{t.kindLabel}</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {kinds.map((value) => (
+                        <label
+                          key={value}
+                          className={`cursor-pointer rounded-full border px-5 py-2.5 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${
+                            kind === value
+                              ? "border-brand bg-brand text-white"
+                              : "border-black/10 bg-white text-navy hover:border-brand/40"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="giving-kind"
+                            value={value}
+                            checked={kind === value}
+                            onChange={() => {
+                              setKind(value);
+                              keyRef.current = null;
+                            }}
+                            className="sr-only"
+                          />
+                          {t.kinds[value]}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : null}
+                <Field label={t.amountLabel} hint={t.amountHint}>
+                  {(id, describedBy) => (
+                    <TextInput
+                      id={id}
+                      aria-describedby={describedBy}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={amountText}
+                      onChange={(event) => {
+                        setAmountText(event.target.value);
+                        keyRef.current = null;
+                      }}
+                      dir="ltr"
+                      required
+                    />
+                  )}
+                </Field>
+              </>
+            )}
             <Field label={t.nameLabel} hint={t.nameHint}>
               {(id, describedBy) => (
                 <TextInput

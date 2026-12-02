@@ -17,7 +17,8 @@ import { localizedPath } from "@/lib/i18n/config";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { parsePayAmount } from "@/lib/zakat/guest-payment";
+import { type GivingKind, isCauseId, parsePayAmount } from "@/lib/zakat/guest-payment";
+import { getCause } from "@/lib/zakat/impact";
 
 const PATH = "/zakat/pay";
 
@@ -32,9 +33,17 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/zakat/pay"
 
 export default async function PayZakatPage({ params, searchParams }: PageProps<"/[lang]/zakat/pay">) {
   const locale = localeFromParam((await params).lang);
-  // The calculator's amount, checked again here and by the BFF; anything odd leaves the field empty.
-  const rawAmount = (await searchParams).amount;
-  const initialAmount = parsePayAmount(Array.isArray(rawAmount) ? rawAmount[0] : rawAmount);
+  const query = await searchParams;
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  // ?amount= comes from the calculator: shown as the Zakat due, not edited
+  // (checked again here and by the BFF; anything odd gives the open form).
+  const lockedAmount = parsePayAmount(first(query.amount));
+  // ?cause= comes from a cause's Give button: an open cause, or the general fund.
+  const causeParam = first(query.cause);
+  const found = lockedAmount === null && isCauseId(causeParam) ? await getCause(causeParam, locale).catch(() => null) : null;
+  const cause = found && found.status !== "closed" ? found : null;
+  const kinds: GivingKind[] =
+    lockedAmount !== null ? ["zakat"] : cause && !cause.acceptsZakat ? ["sadaqah"] : ["zakat", "sadaqah"];
   const { giving, account } = await getDictionary(locale);
   const t = giving.pay;
   const primary = { label: t.cta.primary, href: localizedPath(locale, "/zakat/calculator"), title: t.cta.primaryTitle };
@@ -53,7 +62,10 @@ export default async function PayZakatPage({ params, searchParams }: PageProps<"
           <div className="mt-10">
             <PayByQr
               t={t.qr}
-              initialAmount={initialAmount}
+              lockedAmount={lockedAmount}
+              kinds={kinds}
+              cause={cause ? { id: cause.id, title: cause.title } : null}
+              recalculateHref={localizedPath(locale, "/zakat/calculator")}
               verifyHref={`${localizedPath(locale, "/how-it-works")}#check-certificate`}
               appUrl={CITIZEN_APP_DOWNLOAD_URL}
             />

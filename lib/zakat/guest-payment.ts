@@ -46,6 +46,21 @@ export function calculatorPayAmount(totalEtbDue: number | null): number | null {
   return rounded >= MIN_PAY_ETB && rounded <= MAX_PAY_ETB ? rounded : null;
 }
 
+/** What is being given: payment-service's `purpose`. Zakat al-Fitr and Waqf are paid in the app for now. */
+export const GIVING_KINDS = ["zakat", "sadaqah"] as const;
+export type GivingKind = (typeof GIVING_KINDS)[number];
+
+export function isGivingKind(value: unknown): value is GivingKind {
+  return typeof value === "string" && (GIVING_KINDS as readonly string[]).includes(value);
+}
+
+/** A cause id as zakat-engine issues them (UUIDs, slugs, "general"). */
+const CAUSE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function isCauseId(value: unknown): value is string {
+  return typeof value === "string" && CAUSE_ID.test(value);
+}
+
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

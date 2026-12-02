@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculatorPayAmount,
+  isCauseId,
+  isGivingKind,
   isIdempotencyKey,
   parsePayAmount,
   publicQrPayment,
@@ -116,5 +118,21 @@ describe("QR cookie", () => {
     expect(readQrCookie("zp_1~short")).toBeNull();
     expect(readQrCookie("zp_1~AbCdEfGhIjKlMnOpQr~extra")).toBeNull();
     expect(readQrCookie("bad id~AbCdEfGhIjKlMnOpQrStUv")).toBeNull();
+  });
+});
+
+describe("isGivingKind and isCauseId", () => {
+  it("allows Zakat and Sadaqah only", () => {
+    expect(isGivingKind("zakat")).toBe(true);
+    expect(isGivingKind("sadaqah")).toBe(true);
+    expect(isGivingKind("waqf")).toBe(false);
+    expect(isGivingKind(undefined)).toBe(false);
+  });
+
+  it("allows cause ids as zakat-engine issues them", () => {
+    expect(isCauseId("3b241101-e2bb-4255-8caf-4136c566a962")).toBe(true);
+    expect(isCauseId("general")).toBe(true);
+    expect(isCauseId("../admin")).toBe(false);
+    expect(isCauseId("")).toBe(false);
   });
 });

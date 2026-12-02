@@ -87,6 +87,11 @@ const giving = {
       intro:
         "We make a QR code for this exact amount. Scan it with any Ethiopian bank app or telebirr, and the money goes straight to the Commission's account.",
       fromCalculator: "From your Zakat calculation.",
+      zakatDue: "Your Zakat due",
+      recalculate: "Recalculate",
+      causeLabel: "Giving to:",
+      kindLabel: "What are you giving?",
+      kinds: { zakat: "Zakat", sadaqah: "Sadaqah" },
       amountLabel: "Amount in ETB",
       amountHint: "Whole birr or up to 2 decimals.",
       nameLabel: "Full name",
@@ -239,6 +244,11 @@ const giving = {
       accent: "now",
       intro:
         "Choose how you'd like to give. Every contribution — obligatory or voluntary — is traced from your hand to the families and futures it builds.",
+    },
+    give: {
+      eyebrow: "Give now",
+      title: "Give by QR",
+      intro: "Choose Zakat or Sadaqah, enter any amount, and pay from any Ethiopian bank app or telebirr. Every payment is matched to the bank's record.",
     },
     ways: {
       eyebrow: "Ways to give",

@@ -8,6 +8,8 @@ import {
 } from "@/lib/registration/phone";
 import {
   GUEST_TOKEN,
+  isCauseId,
+  isGivingKind,
   isIdempotencyKey,
   parsePayAmount,
   publicQrPayment,
@@ -24,9 +26,10 @@ import {
 } from "@/lib/zakat/guest-payment-server";
 
 /**
- * Start a guest Zakat payment by QR: `{ amountEtb, fullName, phone?,
- * idempotencyKey }` → POST /api/payments/v1/zakat-payments (general fund,
- * method ethqr). The amount is checked here again, whatever the page sent.
+ * Start a guest payment by QR: `{ amountEtb, purpose?, causeId?, fullName,
+ * phone?, idempotencyKey }` → POST /api/payments/v1/zakat-payments (method
+ * ethqr). `purpose` is "zakat" (default) or "sadaqah"; no cause is the
+ * general fund. The amount is checked here again, whatever the page sent.
  * The guest token goes into an httpOnly cookie, never to the page.
  */
 export async function POST(request: Request) {
@@ -38,6 +41,8 @@ export async function POST(request: Request) {
       .replace(/\s+/g, " ");
     const phoneText = textField(body, "phone", 32).trim();
     const idempotencyKey = body.idempotencyKey;
+    const purpose = body.purpose === undefined ? "zakat" : body.purpose;
+    const causeId = body.causeId === undefined || body.causeId === "" ? null : body.causeId;
 
     if (amountEtb === null)
       return qrError(
@@ -59,6 +64,9 @@ export async function POST(request: Request) {
         "Enter an Ethiopian mobile number, or leave it empty.",
       );
     }
+    if (!isGivingKind(purpose) || (causeId !== null && !isCauseId(causeId))) {
+      return qrError(400, "INVALID_REQUEST", "Reload the page and try again.");
+    }
     if (!isIdempotencyKey(idempotencyKey))
       return qrError(400, "INVALID_REQUEST", "Reload the page and try again.");
 
@@ -79,10 +87,12 @@ export async function POST(request: Request) {
       {
         method: "POST",
         body: {
-          purpose: "zakat",
-          zakatType: "general",
+          purpose,
+          // The guide: zakatType for zakat only.
+          ...(purpose === "zakat" ? { zakatType: "general" } : {}),
           amountEtb,
           methodCode: "ethqr",
+          ...(causeId ? { causeId } : {}),
           payer: {
             fullName,
             // The guide's form: digits only, 2519…
