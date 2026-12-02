@@ -1,0 +1,149 @@
+import { donorFailure, readDonorForm, textField } from "@/lib/account/bff";
+import { isRecord } from "@/lib/api/upstream";
+import { clientIp } from "@/lib/auth/http";
+import { UNKNOWN_IP } from "@/lib/auth/rate-limit";
+import {
+  isValidEthiopianPhone,
+  normalizePhoneToE164,
+} from "@/lib/registration/phone";
+import {
+  GUEST_TOKEN,
+  isIdempotencyKey,
+  parsePayAmount,
+  publicQrPayment,
+} from "@/lib/zakat/guest-payment";
+import {
+  currentQrPayment,
+  forgetQrPayment,
+  paymentAnswer,
+  paymentsCall,
+  qrCheckLimiter,
+  qrCreateLimiter,
+  qrError,
+  rememberQrPayment,
+} from "@/lib/zakat/guest-payment-server";
+
+/**
+ * Start a guest Zakat payment by QR: `{ amountEtb, fullName, phone?,
+ * idempotencyKey }` → POST /api/payments/v1/zakat-payments (general fund,
+ * method ethqr). The amount is checked here again, whatever the page sent.
+ * The guest token goes into an httpOnly cookie, never to the page.
+ */
+export async function POST(request: Request) {
+  try {
+    const body = await readDonorForm(request);
+    const amountEtb = parsePayAmount(body.amountEtb);
+    const fullName = textField(body, "fullName", 160)
+      .trim()
+      .replace(/\s+/g, " ");
+    const phoneText = textField(body, "phone", 32).trim();
+    const idempotencyKey = body.idempotencyKey;
+
+    if (amountEtb === null)
+      return qrError(
+        400,
+        "INVALID_AMOUNT",
+        "Enter an amount of at least ETB 1.",
+      );
+    if (fullName.length < 2 || fullName.length > 160) {
+      return qrError(
+        400,
+        "INVALID_NAME",
+        "Enter your full name (2 to 160 characters).",
+      );
+    }
+    if (phoneText && !isValidEthiopianPhone(phoneText)) {
+      return qrError(
+        400,
+        "INVALID_PHONE",
+        "Enter an Ethiopian mobile number, or leave it empty.",
+      );
+    }
+    if (!isIdempotencyKey(idempotencyKey))
+      return qrError(400, "INVALID_REQUEST", "Reload the page and try again.");
+
+    const ip = clientIp(request);
+    if (!qrCreateLimiter.allow(ip === UNKNOWN_IP ? null : ip)) {
+      return qrError(
+        429,
+        "QR_LIMIT",
+        "Too many QR codes were made from here. Wait a few minutes and try again.",
+        {
+          "Retry-After": String(15 * 60),
+        },
+      );
+    }
+
+    const data = await paymentsCall(
+      "",
+      {
+        method: "POST",
+        body: {
+          purpose: "zakat",
+          zakatType: "general",
+          amountEtb,
+          methodCode: "ethqr",
+          payer: {
+            fullName,
+            // The guide's form: digits only, 2519…
+            ...(phoneText
+              ? { phone: normalizePhoneToE164(phoneText).replace(/^\+/, "") }
+              : {}),
+            anonymous: false,
+          },
+          idempotencyKey,
+        },
+      },
+      "zakat/pay-create",
+    );
+
+    const payment = publicQrPayment(data);
+    const token = isRecord(data) ? data.guestToken : null;
+    if (payment && typeof token === "string" && GUEST_TOKEN.test(token)) {
+      await rememberQrPayment(payment.paymentId, token, payment.expiresAt);
+    }
+    return paymentAnswer(data);
+  } catch (error) {
+    return donorFailure(error, "zakat/pay-create");
+  }
+}
+
+/** The open payment kept in this browser's cookie, so a reload shows the same QR. 204 when there is none. */
+export async function GET(request: Request) {
+  try {
+    const open = await currentQrPayment();
+    if (!open)
+      return new Response(null, {
+        status: 204,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    const ip = clientIp(request);
+    if (!qrCheckLimiter.allow(ip === UNKNOWN_IP ? null : ip)) {
+      return qrError(
+        429,
+        "CHECK_LIMIT",
+        "Too many checks. Wait a minute and try again.",
+        { "Retry-After": "60" },
+      );
+    }
+    const data = await paymentsCall(
+      `/${encodeURIComponent(open.paymentId)}`,
+      { method: "GET", token: open.token },
+      "zakat/pay-get",
+    );
+    const payment = publicQrPayment(data);
+    if (
+      payment &&
+      (payment.status === "failed" || payment.status === "cancelled")
+    )
+      await forgetQrPayment();
+    return paymentAnswer(
+      data,
+      payment?.status === "succeeded"
+        ? { claim: { paymentId: open.paymentId, paymentToken: open.token } }
+        : {},
+    );
+  } catch (error) {
+    return donorFailure(error, "zakat/pay-get");
+  }
+}

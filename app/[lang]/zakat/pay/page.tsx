@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Building2Icon,
-  DownloadIcon,
   HistoryIcon,
   QrCodeIcon,
   ReceiptIcon,
   ShieldCheckIcon,
-  SmartphoneIcon,
 } from "lucide-react";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { CtaBand, FeatureGrid, Section, SectionHeading, StepList } from "@/components/site/sections";
 import { SitePage } from "@/components/site/site-page";
+import { PayByQr } from "@/components/zakat/pay-by-qr";
 import { CITIZEN_APP_DOWNLOAD_URL } from "@/lib/constants/app-download";
 import { localizedPath } from "@/lib/i18n/config";
 import { getDictionary, localeFromParam } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { parsePayAmount } from "@/lib/zakat/guest-payment";
 
 const PATH = "/zakat/pay";
 
@@ -30,8 +30,11 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/zakat/pay"
   return pageMetadata({ locale, path: PATH, ...giving.pay.meta });
 }
 
-export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/pay">) {
+export default async function PayZakatPage({ params, searchParams }: PageProps<"/[lang]/zakat/pay">) {
   const locale = localeFromParam((await params).lang);
+  // The calculator's amount, checked again here and by the BFF; anything odd leaves the field empty.
+  const rawAmount = (await searchParams).amount;
+  const initialAmount = parsePayAmount(Array.isArray(rawAmount) ? rawAmount[0] : rawAmount);
   const { giving, account } = await getDictionary(locale);
   const t = giving.pay;
   const primary = { label: t.cta.primary, href: localizedPath(locale, "/zakat/calculator"), title: t.cta.primaryTitle };
@@ -44,41 +47,32 @@ export default async function PayZakatPage({ params }: PageProps<"/[lang]/zakat/
   return (
     <>
       <SitePage eyebrow={t.hero.eyebrow} title={t.hero.title} accent={t.hero.accent} intro={t.hero.intro}>
+        {/* The calculator's "Proceed to Pay Zakat" lands here with ?amount=: a QR for that amount. */}
         <Section>
+          <SectionHeading eyebrow={t.qr.eyebrow} title={t.qr.title} intro={t.qr.intro} />
+          <div className="mt-10">
+            <PayByQr
+              t={t.qr}
+              initialAmount={initialAmount}
+              verifyHref={`${localizedPath(locale, "/how-it-works")}#check-certificate`}
+              appUrl={CITIZEN_APP_DOWNLOAD_URL}
+            />
+          </div>
+        </Section>
+        <Section muted>
           <SectionHeading eyebrow={t.channels.eyebrow} title={t.channels.title} intro={t.channels.intro} />
           <FeatureGrid
             items={t.channels.items.map((item, index) => ({ ...item, icon: CHANNEL_ICONS[index] }))}
             columns={2}
           />
         </Section>
-        <Section muted>
+        <Section>
           <SectionHeading eyebrow={t.steps.eyebrow} title={t.steps.title} intro={t.steps.intro} />
           <StepList steps={t.steps.items} />
         </Section>
-        {/* The calculator's "Proceed to Pay Zakat" lands here: give people the app itself. */}
-        <Section>
-          <div className="card mx-auto flex max-w-3xl flex-col items-center gap-6 p-8 text-center sm:p-10">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand/10">
-              <SmartphoneIcon className="h-6 w-6 text-brand" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-serif-display text-3xl tracking-[-1px] text-navy sm:text-4xl">{t.app.title}</h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-ink">{t.app.body}</p>
-            </div>
-            <a
-              href={CITIZEN_APP_DOWNLOAD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t.app.downloadTitle}
-              className="inline-flex items-center gap-2 rounded-full bg-brand px-7 py-3.5 text-sm font-medium text-white transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <DownloadIcon className="h-4 w-4" aria-hidden="true" />
-              {t.app.download}
-              <span className="sr-only">{t.app.downloadNote}</span>
-            </a>
-          </div>
+        <Section muted>
           {/* Optional: a donor account keeps the history. Paying as a guest in the app is unchanged. */}
-          <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-3 rounded-3xl bg-brand/[0.05] p-6 text-center sm:flex-row sm:text-start">
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 rounded-3xl bg-brand/[0.05] p-6 text-center sm:flex-row sm:text-start">
             <HistoryIcon className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
             <div className="flex-1">
               <h2 className="text-base font-semibold text-navy">{account.payLink.title}</h2>
