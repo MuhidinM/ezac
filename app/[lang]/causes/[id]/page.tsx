@@ -215,7 +215,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
                 <p className="rounded-2xl bg-black/[0.03] p-4 text-sm text-muted-ink">{t.closedNote}</p>
               ) : (
                 <Link
-                  href={localizedPath(locale, "/zakat/pay")}
+                  href={localizedPath(locale, `/zakat/pay?cause=${encodeURIComponent(cause.id)}`)}
                   title={t.giveTitle}
                   className="inline-flex w-full items-center justify-center rounded-full bg-brand py-3.5 text-sm text-white transition-all duration-300 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >

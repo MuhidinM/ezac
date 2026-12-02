@@ -390,8 +390,8 @@ const calculator = {
     pay: "Proceed to Pay Zakat",
     /** Under the disabled pay button while the official rates are unavailable. */
     payNeedsRates: "You can proceed to pay once the official rates load.",
-    payTitle: "See how to pay this Zakat in the EZAC app",
-    payNote: "You pay in the EZAC app: it shows a QR code that you scan with any Ethiopian bank app.",
+    payTitle: "Get a QR code to pay this Zakat",
+    payNote: "Get a QR code for this amount and pay it with any Ethiopian bank app or telebirr.",
     bank: "Cooperative Bank of Oromia",
   },
 };

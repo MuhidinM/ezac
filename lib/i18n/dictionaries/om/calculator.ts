@@ -325,9 +325,8 @@ const calculator: Messages<typeof en> = {
     noHawlLivestock: "Horiin keessan waggaa hijraa guutuu isin harka hin turre — ammaaf Zakaan horii dirqama hin ta'u.",
     pay: "Zakaa Kaffaluuf Itti Fufaa",
     payNeedsRates: "Erga gatiin ifaa fe'amee booda gara kaffaltiitti itti fufuu dandeessu.",
-    payTitle: "Akkaataa Zakaa kana appii EZAC keessatti itti kaffaltan ilaalaa",
-    payNote:
-      "Kaffaltiin appii EZAC keessatti raawwatama: appichi koodii QR agarsiisa, isinis appii baankii Itoophiyaa kamiinuu iskaan gootu.",
+    payTitle: "Zakaa kana kaffaluuf koodii QR argadhaa",
+    payNote: "Hanga kanaaf koodii QR argadhaatii appii baankii Itoophiyaa kamiinuu ykn telebirr'n kaffalaa.",
     bank: "Baankii Hojii Gamtaa Oromiyaa",
   },
 };

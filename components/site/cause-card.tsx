@@ -132,7 +132,7 @@ export async function CauseCard({
             {cause.description}
           </p>
           <Link
-            href={closed ? causeHref : localizedPath(locale, "/zakat/pay")}
+            href={closed ? causeHref : localizedPath(locale, `/zakat/pay?cause=${encodeURIComponent(cause.id)}`)}
             title={closed ? format(t.seeResultTitle, { title: cause.title }) : t.giveTitle}
             className={`mt-auto inline-flex w-full items-center justify-center rounded-full py-3.5 text-sm transition-all duration-300 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
               closed ? "border border-black/12 text-navy" : "bg-brand text-white"
