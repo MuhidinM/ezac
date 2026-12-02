@@ -140,7 +140,7 @@ const home: Messages<typeof en> = {
     /** Accessible name of the two phone screenshots. */
     previewLabel: "شاشات تطبيق EZAC: الصفحة الرئيسية وشاشة البداية",
   },
-  /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
   platform: {
     eyebrow: "منصة واحدة",
     title: { before: "كل ما تحتاجه لزكاتك، ", accent: "في مكان واحد", after: "." },

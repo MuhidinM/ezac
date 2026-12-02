@@ -136,7 +136,7 @@ const home: Messages<typeof en> = {
     /** Accessible name of the two phone screenshots. */
     previewLabel: "የEZAC መተግበሪያ ገጾች፦ መነሻ እና የመክፈቻ ገጽ",
   },
-  /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
   platform: {
     eyebrow: "አንድ መድረክ",
     title: { before: "ለዘካዎ የሚያስፈልገው ሁሉ፣ ", accent: "በአንድ ቦታ", after: "።" },

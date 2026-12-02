@@ -144,7 +144,7 @@ const home: Messages<typeof en> = {
     /** Accessible name of the two phone screenshots. */
     previewLabel: "Fuulota appii EZAC: fuula jalqabaa fi fuula banamuu",
   },
-  /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
   platform: {
     eyebrow: "Waltajjii tokko",
     title: { before: "Wanti Zakaa keessaniif barbaachisu hundi, ", accent: "bakka tokkotti", after: "." },

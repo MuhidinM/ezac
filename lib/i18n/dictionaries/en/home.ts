@@ -135,7 +135,7 @@ const home = {
     /** Accessible name of the two phone screenshots. */
     previewLabel: "EZAC app screens: home and opening screen",
   },
-  /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
   platform: {
     eyebrow: "One platform",
     title: { before: "Everything for your Zakat, ", accent: "in one place", after: "." },
