@@ -15,7 +15,7 @@ type SitePageProps = {
 };
 
 /**
- * Shared chrome for every interior page: the fixed Navbar, a branded light
+ * Shared chrome for every interior page: the fixed Navbar, a branded soft-grey
  * header (readable under the transparent nav), the page body, and SiteFooter.
  * The navbar and footer read their strings from the language context, so the
  * page only passes its own heading text (already in its language).
@@ -34,7 +34,8 @@ export function SitePage({
       <Navbar />
       {/* The page heading belongs to the main content, so "Skip to content" (#main) lands on it. */}
       <main id="main" tabIndex={-1} className="outline-none">
-        <header className="relative overflow-hidden border-b border-black/5 bg-white">
+        {/* Soft grey, so it never runs into the white first section below it. */}
+        <header data-surface="muted" className="relative overflow-hidden bg-surface-muted">
           {/* Decorative brand watermark: a CSS background, so it isn't an image without a description. */}
           <div
             aria-hidden="true"

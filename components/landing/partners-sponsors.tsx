@@ -94,7 +94,7 @@ export function PartnersSponsors({ t }: { t: Strings }) {
     <section
       aria-labelledby="partners-title"
       data-surface="muted"
-      className="relative z-10 w-full bg-[#f5f6f4]"
+      className="relative z-10 w-full bg-surface-muted"
     >
       <div className="mx-auto max-w-7xl px-8 py-20">
         <div className="mx-auto max-w-3xl text-center">
@@ -111,8 +111,8 @@ export function PartnersSponsors({ t }: { t: Strings }) {
         <div className="relative mx-auto mt-10 w-full max-w-6xl overflow-hidden p-0">
           <div className="relative overflow-hidden px-0 py-8 sm:py-10">
             {/* Edge fades. They mirror each other, so they need no RTL variant. */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r sm:w-24 from-[#f5f6f4] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l sm:w-24 from-[#f5f6f4] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r sm:w-24 from-surface-muted to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l sm:w-24 from-surface-muted to-transparent" />
 
             <div className="group relative overflow-hidden">
               {/* The list runs twice for a seamless loop (keyframes in globals.css;

@@ -82,7 +82,7 @@ export function LineChart({
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid vertical={false} stroke="var(--color-surface-muted)" />
+          <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
           <XAxis
             dataKey="period"
             tickLine={false}

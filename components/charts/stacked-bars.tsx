@@ -45,7 +45,7 @@ export function StackedBars({
       </ul>
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height }} role="figure" aria-label={label}>
         <BarChart data={shown} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 0 }} barCategoryGap={10} accessibilityLayer>
-          <CartesianGrid horizontal={false} stroke="var(--color-surface-muted)" />
+          <CartesianGrid horizontal={false} stroke="var(--color-chart-grid)" />
           <XAxis type="number" tickLine={false} axisLine={false} allowDecimals={false} />
           <YAxis
             type="category"

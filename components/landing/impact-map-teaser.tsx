@@ -94,7 +94,16 @@ function regionFacts(region: ImpactRegion, t: Strings, intlLocale: string) {
  * One marker per region, from GET /api/zakat/v1/impact/regions (passed in by
  * the server page). Used on the home page and the transparency dashboard.
  */
-export function ImpactMapTeaser({ regions = [], t }: { regions?: ImpactRegion[]; t: Strings }) {
+/** `muted` paints the section soft grey, for pages where it follows a white section. */
+export function ImpactMapTeaser({
+  regions = [],
+  t,
+  muted = false,
+}: {
+  regions?: ImpactRegion[];
+  t: Strings;
+  muted?: boolean;
+}) {
   const { locale, intlLocale } = useI18n();
   const sectionRef = useRef<HTMLElement | null>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
@@ -148,15 +157,16 @@ export function ImpactMapTeaser({ regions = [], t }: { regions?: ImpactRegion[];
     <section
       ref={sectionRef}
       aria-labelledby="impact-map-title"
-      className="relative z-10 w-full overflow-hidden bg-white"
+      data-surface={muted ? "muted" : undefined}
+      className={`relative z-10 w-full overflow-hidden ${muted ? "bg-surface-muted" : "bg-white"}`}
     >
       {/* Decorative brand watermark: a CSS background, so it isn't an image without a description. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1 -end-[30%] z-0 aspect-[900/1245] h-[200%] -translate-y-1/5 bg-[url(/images/bg2.webp)] bg-contain bg-no-repeat opacity-[0.14] invert select-none"
+        className={`pointer-events-none absolute top-1 -end-[30%] z-0 aspect-[900/1245] h-[200%] -translate-y-1/5 bg-[url(/images/bg2.webp)] bg-contain bg-no-repeat invert select-none ${muted ? "opacity-[0.06]" : "opacity-[0.14]"}`}
       />
       {/* Fades the watermark out before the section ends, so it never stops on a hard edge. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-48 bg-linear-to-b from-transparent to-white" />
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 bottom-0 z-0 h-48 bg-linear-to-b from-transparent ${muted ? "to-surface-muted" : "to-white"}`} />
       <div className="relative z-10 mx-auto max-w-7xl px-6 py-24 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{t.eyebrow}</p>

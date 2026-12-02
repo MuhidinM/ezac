@@ -36,7 +36,7 @@ export async function FeaturedCauses({ t, locale }: { t: Dictionary["home"]["cau
     <section
       aria-labelledby="featured-causes-title"
       data-surface="muted"
-      className="relative z-10 w-full bg-[#f5f6f4]"
+      className="relative z-10 w-full bg-surface-muted"
     >
       <div className="mx-auto max-w-7xl px-6 py-24 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">

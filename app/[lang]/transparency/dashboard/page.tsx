@@ -216,7 +216,7 @@ export default async function LiveDashboardPage({ params }: PageProps<"/[lang]/t
           </div>
         ) : null}
       </Section>
-      <ImpactMapTeaser regions={regions ?? []} t={dictionary.home.impactMap} />
+      <ImpactMapTeaser regions={regions ?? []} t={dictionary.home.impactMap} muted />
       <CtaBand
         title={t.cta.title}
         body={t.cta.body}

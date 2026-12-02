@@ -50,7 +50,7 @@ export function ColumnPairs({
       </ul>
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height }} role="figure" aria-label={label}>
         <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} accessibilityLayer>
-          <CartesianGrid vertical={false} stroke="var(--color-surface-muted)" />
+          <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
           <XAxis dataKey="period" tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} tickFormatter={formatLabel} />
           <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={formatTick} />
           <ChartTooltip

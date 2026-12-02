@@ -28,7 +28,9 @@
   --color-accent-ink: #a85d12;
   --color-accent-fill: #e18f35;
   --color-muted-ink: #666666;
-  --color-surface-muted: #ececec;
+  --color-surface-muted: #f5f6f4;
+  /* Chart gridlines keep the older, darker grey so they stay visible on white. */
+  --color-chart-grid: #ececec;
 }
 
 @theme inline {
