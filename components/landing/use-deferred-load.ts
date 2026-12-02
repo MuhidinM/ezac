@@ -34,17 +34,19 @@ function subscribeConnection(onChange: () => void) {
 }
 
 /**
- * True on a fast connection without data saver (Network Information API:
- * effectiveType "4g"). Browsers without the API (Safari, Firefox) report
- * nothing about the connection, so they count as fast.
+ * True on a connection at least as fast as `minimum`, without data saver
+ * (Network Information API effectiveType). Browsers without the API (Safari,
+ * Firefox) report nothing about the connection, so they count as fast.
  */
-export function useFastConnection(): boolean {
+export function useFastConnection(minimum: "3g" | "4g" = "4g"): boolean {
   return useSyncExternalStore(
     subscribeConnection,
     () => {
       const info = connection();
       if (!info) return true;
-      return !info.saveData && (info.effectiveType === undefined || info.effectiveType === "4g");
+      const type = info.effectiveType;
+      const fastEnough = type === undefined || type === "4g" || (minimum === "3g" && type === "3g");
+      return !info.saveData && fastEnough;
     },
     () => false,
   );
