@@ -102,6 +102,26 @@ function errorText(t: Strings, answer: Extract<Answer, { ok: false }>): string {
     : t.errors.generic;
 }
 
+/** sessionStorage: which flow made the open QR. Unreadable storage means no resume, never a wrong QR. */
+const FLOW_KEY = "ezac-qr-flow";
+
+function readFlow(paymentId: string): string | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(FLOW_KEY) ?? "null") as { paymentId?: string; flow?: string } | null;
+    return saved?.paymentId === paymentId && typeof saved.flow === "string" ? saved.flow : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveFlow(paymentId: string, flow: string) {
+  try {
+    window.sessionStorage.setItem(FLOW_KEY, JSON.stringify({ paymentId, flow }));
+  } catch {
+    // Private mode: a reload shows the form again.
+  }
+}
+
 function newKey(): string {
   return crypto.randomUUID();
 }
@@ -135,12 +155,12 @@ export function PayByQr({
   verifyHref: string;
   appUrl: string;
 }) {
-  const initialAmount = lockedAmount;
+  // Which flow this form is: a QR resumes on reload only in the flow that made it,
+  // so Donate never shows the QR of an earlier Zakat calculation, and back.
+  const flow = lockedAmount !== null ? `zakat:${lockedAmount}` : `open:${cause?.id ?? "general"}`;
   const [kind, setKind] = useState<GivingKind>(kinds[0] ?? "zakat");
   const { intlLocale } = useI18n();
-  const [amountText, setAmountText] = useState(
-    initialAmount === null ? "" : String(initialAmount),
-  );
+  const [amountText, setAmountText] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -164,25 +184,20 @@ export function PayByQr({
     [intlLocale, t.amount],
   );
 
-  // A QR already open in this browser (a reload, or back from the bank app) comes back as it was.
+  // A QR this flow made (a reload, or back from the bank app) comes back as it was.
   useEffect(() => {
     let cancelled = false;
     void call("", "GET").then((answer) => {
       if (cancelled || !answer.ok || !answer.data) return;
       const open = answer.data;
-      const sameAmount =
-        initialAmount === null || open.amountEtb === initialAmount;
-      if (
-        open.status === "succeeded" ||
-        (sameAmount && (open.status === "pending" || open.status === "expired"))
-      ) {
-        setPayment(open);
-      }
+      if (readFlow(open.paymentId) !== flow) return;
+      if (lockedAmount !== null && open.amountEtb !== lockedAmount) return;
+      setPayment(open);
     });
     return () => {
       cancelled = true;
     };
-  }, [initialAmount]);
+  }, [flow, lockedAmount]);
 
   // Draw the EthQR string exactly as received; the PNG is only a fallback.
   const payload = payment?.qrPayload ?? null;
@@ -275,6 +290,7 @@ export function PayByQr({
     if (!answer.ok) return setError(errorText(t, answer));
     keyRef.current = null;
     setNow(Date.now());
+    if (answer.data) saveFlow(answer.data.paymentId, flow);
     setPayment(answer.data);
   }
 
