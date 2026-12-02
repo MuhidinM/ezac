@@ -110,7 +110,7 @@ export function AppDownload({ t }: { t: Strings }) {
                 className="top-6 start-[calc(50%-170px)] w-[220px] sm:w-[250px] lg:start-[57.4%] lg:top-[110px] lg:w-[298px]"
               />
               <Phone
-                src={CITIZEN_APP_SCREENS.signIn}
+                src={CITIZEN_APP_SCREENS.splash}
                 tilt="right"
                 delay="-3.5s"
                 className="top-[120px] start-[calc(50%+10px)] w-[190px] sm:w-[215px] lg:start-[74.8%] lg:top-[250px] lg:w-[262px]"

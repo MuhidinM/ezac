@@ -134,7 +134,7 @@ const home: Messages<typeof en> = {
     downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",
     downloadTitle: "የEZAC የዜጎች መተግበሪያን ለአንድሮይድ ያውርዱ (APK ፋይል፣ በአዲስ ትር ይከፈታል)",
     /** Accessible name of the two phone screenshots. */
-    previewLabel: "የEZAC መተግበሪያ ገጾች፦ መግቢያ እና መነሻ",
+    previewLabel: "የEZAC መተግበሪያ ገጾች፦ መነሻ እና የመክፈቻ ገጽ",
   },
   /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
   platform: {

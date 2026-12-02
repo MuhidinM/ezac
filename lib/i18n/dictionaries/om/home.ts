@@ -142,7 +142,7 @@ const home: Messages<typeof en> = {
     downloadNote: "(faayila APK, tabii haaraa keessatti banama)",
     downloadTitle: "Appii lammiilee EZAC kan Android buufadhaa (faayila APK, tabii haaraa keessatti banama)",
     /** Accessible name of the two phone screenshots. */
-    previewLabel: "Fuulota appii EZAC: seenuu fi fuula jalqabaa",
+    previewLabel: "Fuulota appii EZAC: fuula jalqabaa fi fuula banamuu",
   },
   /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
   platform: {

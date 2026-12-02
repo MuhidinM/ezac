@@ -9,6 +9,6 @@ export const CITIZEN_APP_DOWNLOAD_URL =
 
 /** Screenshots of the citizen app shown in the home page download section. */
 export const CITIZEN_APP_SCREENS = {
-  home: "/images/app/screen-home.png",
-  signIn: "/images/app/screen-sign-in.png",
+  home: "/images/app/screen-home.webp",
+  splash: "/images/app/screen-splash.webp",
 } as const;

@@ -138,7 +138,7 @@ const home: Messages<typeof en> = {
     downloadNote: "(ملف APK، يُفتح في علامة تبويب جديدة)",
     downloadTitle: "تنزيل تطبيق المواطن من EZAC لهواتف أندرويد (ملف APK، يُفتح في علامة تبويب جديدة)",
     /** Accessible name of the two phone screenshots. */
-    previewLabel: "شاشات تطبيق EZAC: تسجيل الدخول والصفحة الرئيسية",
+    previewLabel: "شاشات تطبيق EZAC: الصفحة الرئيسية وشاشة البداية",
   },
   /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
   platform: {

@@ -133,7 +133,7 @@ const home = {
     downloadNote: "(APK file, opens in a new tab)",
     downloadTitle: "Download the EZAC citizen app for Android (APK file, opens in a new tab)",
     /** Accessible name of the two phone screenshots. */
-    previewLabel: "EZAC app screens: sign in and home",
+    previewLabel: "EZAC app screens: home and opening screen",
   },
   /** The feature bento after the ticker (components/landing/platform-bento.tsx). */
   platform: {
