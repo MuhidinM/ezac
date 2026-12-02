@@ -31,7 +31,7 @@ import { format } from "@/lib/i18n/messages";
 import {
   type GivingKind,
   LATE_CHECK_MS,
-  parsePayAmount,
+  checkPayAmount,
   type QrPayment,
 } from "@/lib/zakat/guest-payment";
 
@@ -84,8 +84,12 @@ function errorText(t: Strings, answer: Extract<Answer, { ok: false }>): string {
   switch (answer.code) {
     case "NETWORK":
       return t.errors.network;
-    case "INVALID_AMOUNT":
+    case "AMOUNT_TOO_SMALL":
       return t.errors.amount;
+    case "AMOUNT_TOO_LARGE":
+      return t.errors.amountLarge;
+    case "AMOUNT_INVALID":
+      return t.errors.amountInvalid;
     case "INVALID_NAME":
       return t.errors.name;
     case "INVALID_PHONE":
@@ -272,8 +276,20 @@ export function PayByQr({
     event?.preventDefault();
     setError(null);
     setNotice(null);
-    const amountEtb = lockedAmount ?? parsePayAmount(amountText);
-    if (amountEtb === null) return setError(t.errors.amount);
+    let amountEtb = lockedAmount;
+    if (amountEtb === null) {
+      const checked = checkPayAmount(amountText);
+      if (!checked.ok) {
+        return setError(
+          checked.problem === "large"
+            ? t.errors.amountLarge
+            : checked.problem === "small"
+              ? t.errors.amount
+              : t.errors.amountInvalid,
+        );
+      }
+      amountEtb = checked.amount;
+    }
     if (fullName.trim().length < 2) return setError(t.errors.name);
     keyRef.current ??= newKey();
     setBusy("create");
@@ -308,13 +324,12 @@ export function PayByQr({
     }
   }
 
+  /**
+   * Cancel the open QR and go back to the form. On Donate and causes the
+   * amount comes back filled in, ready to change.
+   */
   async function startOver() {
-    if (
-      payment?.status === "pending" &&
-      !expired &&
-      !window.confirm(t.newQrConfirm)
-    )
-      return;
+    const previous = payment;
     setError(null);
     setNotice(null);
     setBusy("new");
@@ -326,6 +341,10 @@ export function PayByQr({
       return setError(t.errors.network);
     setPayment(null);
     keyRef.current = null;
+    if (previous && lockedAmount === null && previous.amountEtb !== null) {
+      setAmountText(String(previous.amountEtb));
+    }
+    if (previous?.status === "pending") setNotice(t.oldCancelled);
   }
 
   async function copyClaim(code: string) {
@@ -485,7 +504,7 @@ export function PayByQr({
                 disabled={busy !== null}
               >
                 <RefreshCwIcon className="h-4 w-4" aria-hidden="true" />
-                {t.newQr}
+                {lockedAmount === null ? t.changeAmount : t.newQr}
               </SecondaryButton>
             </div>
             {qrImage && !expired ? (
@@ -511,6 +530,7 @@ export function PayByQr({
             (payment.status === "failed" || payment.status === "cancelled") ? (
               <Notice tone="info">{t.failed}</Notice>
             ) : null}
+            {notice ? <Notice tone="info">{notice}</Notice> : null}
             {cause ? (
               <p className="rounded-xl bg-brand/[0.06] px-4 py-3 text-sm text-navy">
                 <span className="text-muted-ink">{t.causeLabel} </span>

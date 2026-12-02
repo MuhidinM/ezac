@@ -115,7 +115,8 @@ const giving = {
       expired:
         "This QR code has expired. If you paid before it expired, check the payment: it is still matched for 24 hours.",
       newQr: "Make a new QR code",
-      newQrConfirm: "Make a new QR code? Don't pay the old one after this.",
+      changeAmount: "Change the amount",
+      oldCancelled: "The old QR code is cancelled. Don't pay it.",
       failed: "This payment wasn't completed. Make a new QR code to try again.",
       successTitle: "Payment received",
       successBody: "Your payment of {amount} was matched to the bank's record.",
@@ -135,6 +136,8 @@ const giving = {
       },
       errors: {
         amount: "Enter an amount of at least ETB 1.",
+        amountLarge: "The most one QR code can be for is ETB 1,000,000,000.",
+        amountInvalid: "Enter the amount as a number, for example 1500 or 1500.50.",
         name: "Enter your full name (2 to 160 characters).",
         phone: "Enter an Ethiopian mobile number, or leave it empty.",
         limit: "Too many QR codes were made from here. Wait a few minutes and try again.",

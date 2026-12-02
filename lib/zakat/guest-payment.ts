@@ -12,28 +12,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Lowest and highest amount the website starts a QR for. payment-service has its own limits. */
 export const MIN_PAY_ETB = 1;
-export const MAX_PAY_ETB = 100_000_000;
+export const MAX_PAY_ETB = 1_000_000_000;
 
 /** The QR is valid for about 30 minutes; a late payment is still confirmed for 24 hours after. */
 export const LATE_CHECK_MS = 24 * 60 * 60_000;
 
+export type AmountCheck = { ok: true; amount: number } | { ok: false; problem: "invalid" | "small" | "large" };
+
 /**
- * An amount in ETB as a number with at most 2 decimals, between MIN and MAX,
- * or null. Accepts a number or text such as "1234.5" or "1,234.50".
+ * An amount in ETB: a number with at most 2 decimals, between MIN and MAX.
+ * Accepts a number or text such as "1234.5", "1,234.50" or "1 234".
  */
-export function parsePayAmount(value: unknown): number | null {
+export function checkPayAmount(value: unknown): AmountCheck {
   let text: string;
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) return null;
+    if (!Number.isFinite(value)) return { ok: false, problem: "invalid" };
     text = String(value);
   } else if (typeof value === "string") {
-    text = value.trim().replace(/,/g, "");
+    text = value.trim().replace(/[,\s]/g, "");
   } else {
-    return null;
+    return { ok: false, problem: "invalid" };
   }
-  if (!/^\d{1,12}(\.\d{1,2})?$/.test(text)) return null;
+  if (!/^\d{1,15}(\.\d{1,2})?$/.test(text)) return { ok: false, problem: "invalid" };
   const amount = Math.round(Number(text) * 100) / 100;
-  return amount >= MIN_PAY_ETB && amount <= MAX_PAY_ETB ? amount : null;
+  if (amount < MIN_PAY_ETB) return { ok: false, problem: "small" };
+  if (amount > MAX_PAY_ETB) return { ok: false, problem: "large" };
+  return { ok: true, amount };
+}
+
+/** checkPayAmount's amount, or null. */
+export function parsePayAmount(value: unknown): number | null {
+  const result = checkPayAmount(value);
+  return result.ok ? result.amount : null;
 }
 
 /**

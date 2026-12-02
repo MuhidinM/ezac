@@ -100,7 +100,8 @@ const giving: Messages<typeof en> = {
       notYet: "Baankiin kaffaltii kana hanga ammaatti hin beeksisne. Amma kaffaltanii yoo ta'e, daqiiqaa tokko eegaatii irra deebi'aa ilaalaa.",
       expired: "Koodiin QR kun yeroon isaa darbeera. Yeroon isaa osoo hin darbin kaffaltanii yoo ta'e, kaffaltii ilaalaa: sa'aatii 24f galmee baankii wajjin walsimsiifama.",
       newQr: "Koodii QR haaraa qopheessi",
-      newQrConfirm: "Koodii QR haaraa qopheessuu? Kana booda isa duraanii hin kaffalinaa.",
+      changeAmount: "Hanga jijjiiri",
+      oldCancelled: "Koodiin QR duraanii haqameera. Hin kaffalinaa.",
       failed: "Kaffaltiin kun hin xumuramne. Irra deebi'uuf koodii QR haaraa qopheessaa.",
       successTitle: "Kaffaltiin argameera",
       successBody: "Kaffaltiin keessan {amount} galmee baankii wajjin walsimeera.",
@@ -120,6 +121,8 @@ const giving: Messages<typeof en> = {
       },
       errors: {
         amount: "Hanga yoo xiqqaate ETB 1 galchaa.",
+        amountLarge: "Hangi guddaan koodii QR tokkoo ETB 1,000,000,000 dha.",
+        amountInvalid: "Hanga lakkoofsaan galchaa, fakkeenyaaf 1500 ykn 1500.50.",
         name: "Maqaa guutuu keessan galchaa (qubee 2 hanga 160).",
         phone: "Lakkoofsa bilbilaa Itoophiyaa galchaa, ykn duwwaa dhiisaa.",
         limit: "Asii koodiin QR baay'een qophaa'eera. Daqiiqaa muraasa eegaatii irra deebi'aa yaalaa.",

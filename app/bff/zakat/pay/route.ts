@@ -11,7 +11,7 @@ import {
   isCauseId,
   isGivingKind,
   isIdempotencyKey,
-  parsePayAmount,
+  checkPayAmount,
   publicQrPayment,
 } from "@/lib/zakat/guest-payment";
 import {
@@ -35,7 +35,7 @@ import {
 export async function POST(request: Request) {
   try {
     const body = await readDonorForm(request);
-    const amountEtb = parsePayAmount(body.amountEtb);
+    const amount = checkPayAmount(body.amountEtb);
     const fullName = textField(body, "fullName", 160)
       .trim()
       .replace(/\s+/g, " ");
@@ -44,12 +44,16 @@ export async function POST(request: Request) {
     const purpose = body.purpose === undefined ? "zakat" : body.purpose;
     const causeId = body.causeId === undefined || body.causeId === "" ? null : body.causeId;
 
-    if (amountEtb === null)
-      return qrError(
-        400,
-        "INVALID_AMOUNT",
-        "Enter an amount of at least ETB 1.",
-      );
+    // Our own codes, so the page never mistakes one of payment-service's for these.
+    if (!amount.ok) {
+      const refused = {
+        small: ["AMOUNT_TOO_SMALL", "Enter an amount of at least ETB 1."],
+        large: ["AMOUNT_TOO_LARGE", "The most one QR can be for is ETB 1,000,000,000."],
+        invalid: ["AMOUNT_INVALID", "Enter the amount as a number, for example 1500 or 1500.50."],
+      }[amount.problem];
+      return qrError(400, refused[0], refused[1]);
+    }
+    const amountEtb = amount.amount;
     if (fullName.length < 2 || fullName.length > 160) {
       return qrError(
         400,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculatorPayAmount,
+  checkPayAmount,
   isCauseId,
   isGivingKind,
   isIdempotencyKey,
@@ -23,7 +24,7 @@ describe("parsePayAmount", () => {
   });
 
   it("refuses anything else", () => {
-    for (const value of [0, 0.5, -5, "abc", "1.234", "1e3", "", null, undefined, Number.NaN, Infinity, "100000001", {}]) {
+    for (const value of [0, 0.5, -5, "abc", "1.234", "1e3", "", null, undefined, Number.NaN, Infinity, "1000000001", {}]) {
       expect(parsePayAmount(value)).toBeNull();
     }
   });
@@ -134,5 +135,18 @@ describe("isGivingKind and isCauseId", () => {
     expect(isCauseId("general")).toBe(true);
     expect(isCauseId("../admin")).toBe(false);
     expect(isCauseId("")).toBe(false);
+  });
+});
+
+describe("checkPayAmount", () => {
+  it("says why an amount is refused", () => {
+    expect(checkPayAmount("0.5")).toEqual({ ok: false, problem: "small" });
+    expect(checkPayAmount("2000000000")).toEqual({ ok: false, problem: "large" });
+    expect(checkPayAmount("12abc")).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("takes large gifts and space separators", () => {
+    expect(checkPayAmount("250,000,000")).toEqual({ ok: true, amount: 250_000_000 });
+    expect(checkPayAmount("1 500 000")).toEqual({ ok: true, amount: 1_500_000 });
   });
 });
