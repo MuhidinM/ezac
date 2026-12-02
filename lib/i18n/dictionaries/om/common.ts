@@ -65,14 +65,6 @@ const common: Messages<typeof en> = {
   },
   footer: {
     ariaLabel: "Miila fuulaa",
-    app: {
-      eyebrow: "Bilbila harkaatiin",
-      title: "Appii lammiilee argadhaa",
-      body: "Bilbilota Android qofaaf. Appichi kallattiin kan buufatamu (faayila APK) malee kuusaa appii irraa miti.",
-      download: "Appii Android buufadhaa",
-      downloadNote: "(faayila APK, tabii haaraa keessatti banama)",
-      downloadTitle: "Appii lammiilee EZAC kan Android buufadhaa (faayila APK, tabii haaraa keessatti banama)",
-    },
     links: {
       privacy: {
         label: "Imaammata Iccitii Dhuunfaa",

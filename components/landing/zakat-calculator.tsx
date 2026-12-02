@@ -66,6 +66,7 @@ import {
 import { COMMON_CROPS, CROPS, CROP_GROUPS, cropName, localCropName } from "@/lib/zakat/crops";
 
 import { readCalculatorConfig } from "@/lib/zakat/calculator-read";
+import { calculatorPayAmount } from "@/lib/zakat/guest-payment";
 
 type CalculatorText = Dictionary["calculator"];
 
@@ -308,6 +309,9 @@ export function ZakatCalculator({
 
   // ---- Wording -----------------------------------------------------------
 
+  // "Proceed to Pay" carries the amount shown (whole birr); the pay page and its BFF check it again.
+  const payAmount = calculatorPayAmount(result.totalEtbDue);
+  const payHref = payAmount === null ? "/zakat/pay" : `/zakat/pay?amount=${payAmount}`;
   const money = (value: number) => fill(t.result.amount, { amount: <Num>{fmt.currency(value)}</Num> });
   /** An amount that needs the official Nisab: a dash until the rates load. */
   const moneyOrDash = (value: number | null) => (value === null ? "—" : money(value));
@@ -1287,7 +1291,7 @@ export function ZakatCalculator({
   ].join(t.livestock.dueSeparator);
 
   return (
-    <section className="relative z-10 w-full overflow-clip bg-brand">
+    <section data-surface="brand" className="relative z-10 w-full overflow-clip bg-brand">
       {/* Decorative brand graphic: a CSS background, so it has no image alt to miss. */}
       <div
         aria-hidden="true"
@@ -1337,7 +1341,7 @@ export function ZakatCalculator({
         </div>
 
         <div className="relative mx-auto mt-10 w-full max-w-3xl">
-          <div className="rounded-3xl border border-black/5 bg-white p-3 shadow-xl shadow-black/5 sm:p-4">
+          <div className="card-raised p-3 sm:p-4">
             {/* Active asset sections */}
             <div className="space-y-3">
               {activeCategories.map((cat) => {
@@ -1527,10 +1531,10 @@ export function ZakatCalculator({
                 <span>{t.result.guidance}</span>
               </p>
 
-              {/* Payment itself happens in the EZAC app; /zakat/pay explains how. */}
+              {/* /zakat/pay makes a QR for this amount; the EZAC app is the other way to pay. */}
               {result.readyToPay ? (
                 <LocalizedLink
-                  href="/zakat/pay"
+                  href={payHref}
                   title={t.result.payTitle}
                   className={`group mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand py-4 text-sm text-white transition-all duration-300 hover:scale-[1.01] ${FOCUS_RING}`}
                 >

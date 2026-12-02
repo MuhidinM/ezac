@@ -103,7 +103,7 @@ export function CertificateVerify({ t }: { t: Strings }) {
   };
 
   return (
-    <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+    <div className="card p-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="certificate-id" className="sr-only">
           {t.label}

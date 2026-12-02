@@ -44,6 +44,9 @@ const ORIGIN_CHECK_EXEMPT = new Set(["/bff/csp-report", "/bff/auth/logout", "/bf
  */
 const DONOR_BFF_PREFIX = "/bff/donor/";
 
+/** Public Zakat QR payments (app/bff/zakat/pay): the open payment lives in its own path-scoped cookie. */
+const QR_PAY_BFF = "/bff/zakat/pay";
+
 function bffError(status: number, message: string) {
   return NextResponse.json({ success: false, message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -147,6 +150,8 @@ function allowedDuringPasswordChange(method: string, pathname: string): boolean 
   if (PASSWORD_CHANGE_ALLOWED.has(`${method} ${pathname}`)) return true;
   if (COOKIELESS_POSTS.has(pathname)) return true;
   if (pathname.startsWith(DONOR_BFF_PREFIX)) return true;
+  // Paying Zakat by QR is public and keeps its own cookie, like the donor BFF.
+  if (pathname === QR_PAY_BFF || pathname.startsWith(`${QR_PAY_BFF}/`)) return true;
   return (method === "GET" || method === "HEAD") && PUBLIC_BFF_READS.some((prefix) => pathname.startsWith(prefix));
 }
 

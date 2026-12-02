@@ -66,7 +66,7 @@ export function ScoreHistogram({ data, height = 240 }: { data: ScoreDistribution
               />
             ) : null;
           })}
-          <CartesianGrid vertical={false} stroke="var(--color-surface-muted)" />
+          <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
           <XAxis dataKey="range" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} />
           <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
           <ChartTooltip

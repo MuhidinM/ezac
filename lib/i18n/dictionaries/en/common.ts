@@ -62,14 +62,6 @@ const common = {
   },
   footer: {
     ariaLabel: "Footer",
-    app: {
-      eyebrow: "Mobile access",
-      title: "Get the citizen app",
-      body: "For Android phones only. The app is a direct download (APK file), not from an app store.",
-      download: "Download the Android app",
-      downloadNote: "(APK file, opens in a new tab)",
-      downloadTitle: "Download the EZAC citizen app for Android (APK file, opens in a new tab)",
-    },
     links: {
       privacy: { label: "Privacy Policy", title: "How we collect, use and protect your data" },
       faq: { label: "FAQ", title: "Answers to common questions about Zakat and EZAC" },

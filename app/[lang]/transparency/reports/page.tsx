@@ -98,7 +98,7 @@ export default async function ImpactReportsPage({ params, searchParams }: PagePr
                     target="_blank"
                     rel="noopener noreferrer"
                     title={format(t.linkTitle, { title: report.title })}
-                    className="flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-5 transition hover:border-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    className="card card-hover flex items-center gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
                     <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10">
                       <FileTextIcon className="size-5 text-brand" aria-hidden="true" />

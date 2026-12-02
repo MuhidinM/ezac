@@ -129,6 +129,29 @@ const home: Messages<typeof en> = {
     /** Tooltip on a partner's logo link. */
     visit: "زُر موقع {name} (يُفتح في علامة تبويب جديدة)",
   },
+  /** The app download section above the footer (components/landing/app-download.tsx). */
+  app: {
+    eyebrow: "الوصول عبر الهاتف المحمول",
+    title: { before: "احصل على ", accent: "تطبيق المواطن", after: "" },
+    body: "لهواتف أندرويد فقط. يُنزَّل التطبيق مباشرة (ملف APK)، لا من متجر التطبيقات.",
+    download: "تنزيل",
+    downloadNote: "(ملف APK، يُفتح في علامة تبويب جديدة)",
+    downloadTitle: "تنزيل تطبيق المواطن من EZAC لهواتف أندرويد (ملف APK، يُفتح في علامة تبويب جديدة)",
+    /** Accessible name of the two phone screenshots. */
+    previewLabel: "شاشات تطبيق EZAC: الصفحة الرئيسية وشاشة البداية",
+  },
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
+  platform: {
+    eyebrow: "منصة واحدة",
+    title: { before: "كل ما تحتاجه لزكاتك، ", accent: "في مكان واحد", after: "." },
+    intro: "من حساب ما عليك إلى رؤية أين وصلت زكاتك: كل خطوة تتم هنا، بشفافية.",
+    hero: { title: "احسب ما عليك بدقة", body: "أضف النقد والذهب والفضة وعروض التجارة والزروع والأنعام. تطبّق الحاسبة القواعد المنشورة وأسعار اليوم.", cta: "افتح الحاسبة", ctaTitle: "افتح حاسبة الزكاة" },
+    qr: { title: "ادفع برمز QR من أي تطبيق بنكي", body: "امسح الرمز في تطبيق EZAC بأي تطبيق بنكي إثيوبي، فيصل المبلغ مباشرة إلى حساب الهيئة." },
+    certificate: { title: "شهادة مرقّمة", body: "بعد مطابقة دفعتك مع سجل البنك، تحصل على شهادة يمكن لأي شخص التحقق منها.", linkTitle: "تحقق من شهادة زكاة" },
+    dashboard: { title: "تابع مباشرة", body: "أرقام الجمع والتوزيع، تُحدَّث كلما طوبقت المدفوعات وصُرفت." },
+    waqf: { title: "أوقف وقفًا دائمًا", body: "سجّل أرضًا أو مبنى أو أصلًا آخر وقفًا لدى الهيئة." },
+    corporate: { title: "الزكاة للشركات", body: "يمكن للشركات حساب زكاة أصولها التجارية ودفعها." },
+  },
 };
 
 export default home;

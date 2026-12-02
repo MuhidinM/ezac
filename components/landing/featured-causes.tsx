@@ -33,7 +33,11 @@ export async function FeaturedCauses({ t, locale }: { t: Dictionary["home"]["cau
         : t.eyebrowOpen;
 
   return (
-    <section aria-labelledby="featured-causes-title" className="relative z-10 w-full border-t border-black/5 bg-white">
+    <section
+      aria-labelledby="featured-causes-title"
+      data-surface="muted"
+      className="relative z-10 w-full bg-surface-muted"
+    >
       <div className="mx-auto max-w-7xl px-6 py-24 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{eyebrow}</p>
@@ -50,7 +54,10 @@ export async function FeaturedCauses({ t, locale }: { t: Dictionary["home"]["cau
 
         {causes.length > 0 ? (
           <>
-            <div className="mx-auto mt-12 grid w-full max-w-6xl grid-cols-1 gap-5 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            <div className={`mx-auto mt-12 grid w-full grid-cols-1 gap-5 sm:grid-cols-2 md:gap-6 ${
+                // Fewer than three causes: keep them centred instead of leaving an empty column.
+                causes.length >= 3 ? "max-w-6xl lg:grid-cols-3" : causes.length === 2 ? "max-w-4xl" : "max-w-md sm:grid-cols-1"
+              }`}>
               {causes.slice(0, 3).map((cause) => (
                 <CauseCard key={cause.id} cause={cause} locale={locale} closed={showingClosed} />
               ))}

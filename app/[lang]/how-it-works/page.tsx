@@ -166,7 +166,7 @@ function RulesTable({
 
   return (
     <div className="mt-12 grid gap-5 lg:grid-cols-2">
-      <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+      <div className="card p-6">
         <h3 className="font-serif-display text-xl text-navy">{t.nisabTitle}</h3>
         <dl className="mt-4 divide-y divide-black/5 text-sm">
           {rows.map(([label, value]) => (
@@ -181,7 +181,7 @@ function RulesTable({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+      <div className="card p-6">
         <h3 className="font-serif-display text-xl text-navy">{t.livestockTitle}</h3>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {[
@@ -248,7 +248,7 @@ function Timeline({
             >
               <Icon className="size-4" />
             </span>
-            <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+            <div className="card p-6">
               <p className={`text-xs tracking-[0.16em] uppercase ${colors.text}`}>{format(stepLabel, { n: index + 1 })}</p>
               <h3 className="font-serif-display mt-1 text-xl tracking-[-0.4px] text-navy sm:text-2xl">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#4a4a4a]">{body}</p>
@@ -300,15 +300,16 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
       <Section>
         <div className="grid gap-5 md:grid-cols-2">
           {[
-            { href: "#giving", ...t.paths.giving, border: "border-s-brand" },
-            { href: "#receiving", ...t.paths.receiving, border: "border-s-navy" },
+            { href: "#giving", ...t.paths.giving, bar: "bg-brand" },
+            { href: "#receiving", ...t.paths.receiving, bar: "bg-navy" },
           ].map((item) => (
             <a
               key={item.href}
               href={item.href}
               title={item.linkTitle}
-              className={`group rounded-2xl border border-s-4 border-black/5 p-6 shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${item.border}`}
+              className="group card card-hover p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
+              <span aria-hidden="true" className={`mb-5 block h-1 w-10 rounded-full ${item.bar}`} />
               <span className="font-serif-display flex items-center gap-2 text-2xl text-navy">
                 {item.title}
                 <ArrowRightIcon
@@ -400,7 +401,7 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {t.needLevels.levels.map((level, index) => (
-              <div key={level.title} className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+              <div key={level.title} className="card p-5">
                 <h3 className="font-medium text-navy">{level.title}</h3>
                 <p className="text-sm text-brand tabular-nums">
                   {liveBands && bands[index]
@@ -421,7 +422,7 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
         <SectionHeading eyebrow={t.urgent.eyebrow} title={t.urgent.title} intro={t.urgent.intro} />
         <div className="mx-auto mt-10 grid max-w-4xl gap-5 md:grid-cols-2">
           {t.urgent.items.map((item) => (
-            <div key={item.title} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+            <div key={item.title} className="card p-6">
               <h3 className="font-serif-display text-2xl text-navy">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-ink">{item.body}</p>
             </div>
@@ -433,7 +434,7 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
         <SectionHeading eyebrow={t.eligible.eyebrow} title={t.eligible.title} intro={t.eligible.intro} />
         <ul className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
           {ELIGIBLE.map((key) => (
-            <li key={key} className="rounded-xl bg-white p-4 text-center text-sm text-navy shadow-sm">
+            <li key={key} className="rounded-xl bg-white p-4 text-center text-sm text-navy ring-1 ring-inset ring-navy/8">
               {transparency.asnaf[key]}
             </li>
           ))}
@@ -458,7 +459,7 @@ export default async function HowItWorksPage({ params }: PageProps<"/[lang]/how-
           {t.safeguards.items.map(({ title, body }, index) => {
             const Icon = SAFEGUARD_ICONS[index] ?? ShieldCheckIcon;
             return (
-              <div key={title} className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+              <div key={title} className="card p-6">
                 <Icon className="size-5 text-brand" aria-hidden="true" />
                 <h3 className="mt-3 font-medium text-navy">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-ink">{body}</p>

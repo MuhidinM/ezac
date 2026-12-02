@@ -125,6 +125,29 @@ const home: Messages<typeof en> = {
     /** Tooltip on a partner's logo link. */
     visit: "ወደ {name} ድረ ገጽ ይሂዱ (በአዲስ ትር ይከፈታል)",
   },
+  /** The app download section above the footer (components/landing/app-download.tsx). */
+  app: {
+    eyebrow: "የሞባይል አገልግሎት",
+    title: { before: "", accent: "የዜጎች መተግበሪያውን", after: " ያግኙ" },
+    body: "ለአንድሮይድ ስልኮች ብቻ። መተግበሪያው ከመተግበሪያ መደብር ሳይሆን በቀጥታ የሚወርድ (APK ፋይል) ነው።",
+    download: "ያውርዱ",
+    downloadNote: "(APK ፋይል፣ በአዲስ ትር ይከፈታል)",
+    downloadTitle: "የEZAC የዜጎች መተግበሪያን ለአንድሮይድ ያውርዱ (APK ፋይል፣ በአዲስ ትር ይከፈታል)",
+    /** Accessible name of the two phone screenshots. */
+    previewLabel: "የEZAC መተግበሪያ ገጾች፦ መነሻ እና የመክፈቻ ገጽ",
+  },
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
+  platform: {
+    eyebrow: "አንድ መድረክ",
+    title: { before: "ለዘካዎ የሚያስፈልገው ሁሉ፣ ", accent: "በአንድ ቦታ", after: "።" },
+    intro: "ያለብዎትን ከማስላት ጀምሮ የት እንደደረሰ እስከማየት ድረስ፣ እያንዳንዱ እርምጃ እዚህ በግልጽ ይከናወናል።",
+    hero: { title: "ያለብዎትን በትክክል ያስሉ", body: "ጥሬ ገንዘብ፣ ወርቅ፣ ብር፣ የንግድ ዕቃ፣ ሰብል እና እንስሳት ያክሉ። ማስያው የታተሙትን ደንቦች እና የዕለቱን ዋጋ ይጠቀማል።", cta: "ማስያውን ይክፈቱ", ctaTitle: "የዘካ ማስያውን ይክፈቱ" },
+    qr: { title: "በማንኛውም የባንክ መተግበሪያ በQR ይክፈሉ", body: "በEZAC መተግበሪያ ውስጥ ያለውን ኮድ በማንኛውም የኢትዮጵያ ባንክ መተግበሪያ ይቃኙ። ገንዘቡ በቀጥታ ወደ ኮሚሽኑ ሂሳብ ይገባል።" },
+    certificate: { title: "ቁጥር ያለው የምስክር ወረቀት", body: "ክፍያዎ ከባንኩ መዝገብ ጋር ሲዛመድ ማንም ሊያረጋግጠው የሚችል የምስክር ወረቀት ያገኛሉ።", linkTitle: "የዘካ የምስክር ወረቀት ያረጋግጡ" },
+    dashboard: { title: "በቀጥታ ይከታተሉ", body: "ክፍያዎች ሲዛመዱ እና ሲከፋፈሉ የሚታደሱ የመሰብሰብ እና የማከፋፈል አሃዞች።" },
+    waqf: { title: "ዘላቂ ዋቅፍ ያቋቁሙ", body: "መሬት፣ ሕንፃ ወይም ሌላ ንብረት በኮሚሽኑ ዘንድ እንደ ዋቅፍ ያስመዝግቡ።" },
+    corporate: { title: "ዘካ ለንግድ ድርጅቶች", body: "ኩባንያዎች በንግድ ንብረታቸው ላይ ያለውን ዘካ አስልተው መክፈል ይችላሉ።" },
+  },
 };
 
 export default home;

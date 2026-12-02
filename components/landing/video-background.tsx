@@ -4,39 +4,42 @@ import { useEffect, useRef } from "react";
 
 import { useFastConnection, useIdleAfterLoad, useMediaQuery } from "./use-deferred-load";
 
-// Hot-linked from a third-party CDN until EZAC hosts its own compressed copy.
-const VIDEO_SRC =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_083109_283f3553-e28f-428b-a723-d639c617eb2b.mp4";
-// Already on the page as the hero watermark, so the poster costs no extra request.
-const POSTER_SRC = "/images/bg2.webp";
+// Self-hosted, silent re-encodes of the hero clip (H.264, faststart):
+// desktop 1920x1072 (~2.7 MB), phones a 4:5 centre crop at 720x900 (~0.6 MB).
+const SOURCES = {
+  desktop: { video: "/videos/hero-desktop.mp4", poster: "/videos/hero-desktop-poster.webp" },
+  mobile: { video: "/videos/hero-mobile.mp4", poster: "/videos/hero-mobile-poster.webp" },
+} as const;
 const FADE_DURATION = 0.5;
 
 const LARGE_SCREEN = "(min-width: 1024px)";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /**
- * The video is about 15 MB, so it is decoration only where it's cheap: large
- * screens, no reduced-motion preference, a fast connection without data
- * saver. Even then the <video> element (and its download) is only created
- * after the page has loaded and the browser is idle, so it never competes
- * with the page's own content. Everyone else keeps the plain background.
+ * Decoration only, so it loads only where it's cheap: no reduced-motion
+ * preference and a fast enough connection without data saver. Phones get the small
+ * portrait crop, large screens the wide cut. Even then the <video> element
+ * (and its download) is only created after the page has loaded and the
+ * browser is idle, so it never competes with the page's own content.
+ * Everyone else keeps the plain background.
  */
 export function VideoBackground() {
   const largeScreen = useMediaQuery(LARGE_SCREEN);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
-  const fastConnection = useFastConnection();
-  const allowed = largeScreen && !reducedMotion && fastConnection;
+  // The phone cut is small enough for a 3G connection; the wide one needs 4G.
+  const fastConnection = useFastConnection(largeScreen ? "4g" : "3g");
+  const allowed = !reducedMotion && fastConnection;
   const idle = useIdleAfterLoad(allowed);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0">
-      {allowed && idle ? <LoopingVideo /> : null}
+      {allowed && idle ? <LoopingVideo key={largeScreen ? "desktop" : "mobile"} source={SOURCES[largeScreen ? "desktop" : "mobile"]} /> : null}
       <div className="absolute inset-0 bg-linear-to-b from-white via-transparent to-white" />
     </div>
   );
 }
 
-function LoopingVideo() {
+function LoopingVideo({ source }: { source: { video: string; poster: string } }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -90,8 +93,8 @@ function LoopingVideo() {
   return (
     <video
       ref={videoRef}
-      src={VIDEO_SRC}
-      poster={POSTER_SRC}
+      src={source.video}
+      poster={source.poster}
       muted
       playsInline
       loop

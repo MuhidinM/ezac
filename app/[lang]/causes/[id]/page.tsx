@@ -161,7 +161,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
               ) : null}
             </div>
 
-            <aside className="h-fit space-y-5 rounded-3xl border border-black/5 bg-white p-6 shadow-xl shadow-black/5 lg:sticky lg:top-28">
+            <aside className="card-raised h-fit space-y-5 p-6 lg:sticky lg:top-28">
               <div>
                 <p className="font-serif-display text-3xl tracking-[-1px] text-brand">
                   {cause.raisedEtb != null ? format(t.amount, { amount: etb.format(cause.raisedEtb) }) : t.noAmount}
@@ -215,7 +215,7 @@ export default async function CausePage({ params }: PageProps<"/[lang]/causes/[i
                 <p className="rounded-2xl bg-black/[0.03] p-4 text-sm text-muted-ink">{t.closedNote}</p>
               ) : (
                 <Link
-                  href={localizedPath(locale, "/zakat/pay")}
+                  href={localizedPath(locale, `/zakat/pay?cause=${encodeURIComponent(cause.id)}`)}
                   title={t.giveTitle}
                   className="inline-flex w-full items-center justify-center rounded-full bg-brand py-3.5 text-sm text-white transition-all duration-300 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >

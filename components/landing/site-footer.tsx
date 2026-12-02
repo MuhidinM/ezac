@@ -1,23 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { DownloadIcon } from "lucide-react";
 
-import { CITIZEN_APP_DOWNLOAD_URL } from "@/lib/constants/app-download";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
 
+import { FooterWordmark } from "./footer-wordmark";
 import { DX_VALLEY_URL } from "./partner-links";
 
+type Nav = Dictionary["common"]["nav"];
+type NavLinkKey = keyof Nav["links"];
 type FooterLinkKey = keyof Dictionary["common"]["footer"]["links"];
 
-// There is no Terms page yet; add it here once the Commission publishes one.
-const FOOTER_LINKS: { key: FooterLinkKey; href: string }[] = [
-  { key: "privacy", href: "/privacy" },
-  { key: "faq", href: "/faq" },
-  { key: "fatwas", href: "/fatwas" },
-  { key: "contact", href: "/contact" },
+type FooterLink =
+  | { from: "nav"; key: NavLinkKey; href: string }
+  | { from: "footer"; key: FooterLinkKey; href: string };
+
+/**
+ * Three columns named after the navbar groups, so every label and tooltip is
+ * one the site already translates. There is no Terms page yet; add it under
+ * "about" once the Commission publishes one.
+ */
+const COLUMNS: { group: keyof Nav["groups"]; links: FooterLink[] }[] = [
+  {
+    group: "zakat",
+    links: [
+      { from: "nav", key: "calculator", href: "/zakat/calculator" },
+      { from: "nav", key: "pay", href: "/zakat/pay" },
+      { from: "nav", key: "causes", href: "/causes" },
+      { from: "footer", key: "fatwas", href: "/fatwas" },
+    ],
+  },
+  {
+    group: "transparency",
+    links: [
+      { from: "nav", key: "dashboard", href: "/transparency/dashboard" },
+      { from: "nav", key: "howItWorks", href: "/how-it-works" },
+      { from: "nav", key: "reports", href: "/transparency/reports" },
+    ],
+  },
+  {
+    group: "about",
+    links: [
+      { from: "nav", key: "about", href: "/about" },
+      { from: "footer", key: "faq", href: "/faq" },
+      { from: "footer", key: "contact", href: "/contact" },
+      { from: "footer", key: "privacy", href: "/privacy" },
+    ],
+  },
 ];
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
@@ -32,78 +63,78 @@ const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visibl
 export function SiteFooter() {
   const { common, href, year } = useI18n();
   const footer = common.footer;
+  const nav = common.nav;
 
   return (
     <footer className="relative z-10 w-full bg-white">
-      <div className="mx-auto max-w-7xl px-4 pt-0 pb-16 sm:px-8">
-        <div className="rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-          <div className="rounded-2xl border border-black/5 px-6 py-8 sm:px-8 sm:py-10">
-            <div className="flex flex-col gap-10">
-              <Link
-                href={href("/")}
-                title={common.nav.home.title}
-                className={`flex w-fit items-center gap-3 rounded-sm ${FOCUS_RING}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- brand mark served as a static asset */}
-                <img src="/logo.svg" alt={common.site.logoAlt} width={36} height={36} className="h-9 w-auto" />
-                <span className="flex flex-col leading-tight">
-                  <span className="font-serif-display text-lg tracking-tight text-navy">{common.site.name}</span>
-                  <span className="text-xs uppercase tracking-[0.12em] text-muted-ink">{common.nav.home.tagline}</span>
-                </span>
-              </Link>
-
-              <div className="flex flex-col gap-4 rounded-2xl border border-black/5 bg-black/2 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{footer.app.eyebrow}</p>
-                  <p className="font-serif-display mt-1.5 text-2xl tracking-[-0.5px] text-navy sm:text-3xl">
-                    {footer.app.title}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-ink">{footer.app.body}</p>
-                </div>
-                {/* One honest button: the only build is an Android APK, so no store badges. */}
-                <a
-                  href={CITIZEN_APP_DOWNLOAD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={footer.app.downloadTitle}
-                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm text-navy transition-colors hover:bg-black/2 ${FOCUS_RING}`}
+      <div className="mx-auto max-w-7xl px-4 sm:px-8">
+        <div className="relative overflow-hidden">
+          <div className="px-2 pt-16 sm:px-6 sm:pt-20">
+            <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+              <div className="max-w-sm">
+                <Link
+                  href={href("/")}
+                  title={nav.home.title}
+                  className={`flex w-fit items-center gap-3 rounded-sm ${FOCUS_RING}`}
                 >
-                  <DownloadIcon aria-hidden="true" className="h-4 w-4" />
-                  {footer.app.download}
-                  <span className="sr-only"> {footer.app.downloadNote}</span>
-                </a>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- brand mark served as a static asset */}
+                  <img src="/logo.svg" alt={common.site.logoAlt} width={40} height={40} className="h-10 w-auto" />
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-serif-display text-2xl tracking-tight text-navy">{common.site.name}</span>
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-muted-ink">{nav.home.tagline}</span>
+                  </span>
+                </Link>
+                <p className="mt-6 text-sm leading-relaxed text-muted-ink">{common.site.tagline}</p>
               </div>
 
-              <nav
-                aria-label={footer.ariaLabel}
-                className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-8 md:flex md:flex-wrap md:gap-x-6"
-              >
-                {FOOTER_LINKS.map((link) => (
-                  <Link
-                    key={link.key}
-                    href={href(link.href)}
-                    title={footer.links[link.key].title}
-                    className={`w-fit rounded-sm text-sm text-muted-ink transition-colors hover:text-navy ${FOCUS_RING}`}
-                  >
-                    {footer.links[link.key].label}
-                  </Link>
+              <nav aria-label={footer.ariaLabel} className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:gap-x-14">
+                {COLUMNS.map((column) => (
+                  <div key={column.group}>
+                    <h2 className="text-xs uppercase tracking-[0.16em] text-brand">{nav.groups[column.group]}</h2>
+                    <ul className="mt-5 space-y-3">
+                      {column.links.map((link) => {
+                        const strings = link.from === "nav" ? nav.links[link.key] : footer.links[link.key];
+                        return (
+                          <li key={link.key}>
+                            <Link
+                              href={href(link.href)}
+                              title={strings.title}
+                              className={`group/link inline-flex items-center rounded-sm text-sm text-navy/70 transition-colors hover:text-navy ${FOCUS_RING}`}
+                            >
+                              {/* A short accent dash slides in on hover. */}
+                              <span
+                                aria-hidden="true"
+                                className="h-px w-0 bg-accent-fill transition-all duration-300 group-hover/link:me-2 group-hover/link:w-3 motion-reduce:transition-none"
+                              />
+                              {strings.label}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 ))}
               </nav>
-
-              <div className="flex flex-col gap-2 border-t border-black/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-muted-ink">{format(footer.copyright, { year })}</p>
-                <a
-                  href={DX_VALLEY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={footer.developedByTitle}
-                  className={`w-fit rounded-sm text-xs text-accent-ink transition-colors hover:text-brand ${FOCUS_RING}`}
-                >
-                  {footer.developedBy}
-                  <span className="sr-only"> {common.newTab}</span>
-                </a>
-              </div>
             </div>
+
+            <div className="mt-12 flex flex-col gap-2 border-t border-navy/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-ink">{format(footer.copyright, { year })}</p>
+              <a
+                href={DX_VALLEY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={footer.developedByTitle}
+                className={`w-fit rounded-sm text-xs text-accent-ink underline decoration-accent-ink/30 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/40 ${FOCUS_RING}`}
+              >
+                {footer.developedBy}
+                <span className="sr-only"> {common.newTab}</span>
+              </a>
+            </div>
+          </div>
+
+          {/* The wordmark sits on the page's bottom edge, which crops its feet. */}
+          <div className="-mb-[3%] px-2 pt-6 sm:px-10 lg:px-20">
+            <FooterWordmark />
           </div>
         </div>
       </div>

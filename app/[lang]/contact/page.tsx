@@ -84,12 +84,12 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
                     key={title}
                     href={href}
                     title={linkTitle}
-                    className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="card card-hover p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     {inner}
                   </a>
                 ) : (
-                  <div key={title} className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+                  <div key={title} className="card p-5">
                     {inner}
                   </div>
                 );
@@ -97,7 +97,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
             </div>
           </div>
 
-          <div className="rounded-3xl border border-black/5 bg-white p-6 shadow-xl shadow-black/5 sm:p-8">
+          <div className="card-raised p-6 sm:p-8">
             <h2 className="font-serif-display text-2xl tracking-[-0.5px] text-navy">{t.form.title}</h2>
             <p id="contact-form-note" className="mt-2 text-sm leading-relaxed text-muted-ink">
               {format(t.form.note, { email: SUPPORT_EMAIL })}

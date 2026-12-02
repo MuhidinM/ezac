@@ -62,8 +62,8 @@ export async function CauseCard({
           : t.raised;
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-black/5 bg-white p-2 shadow-xl shadow-black/5">
-      <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white">
+    <article className="card-raised card-hover flex h-full flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col">
         <div className="relative aspect-16/10 w-full overflow-hidden bg-brand/[0.06]">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- cause images come from the zakat service via /bff/media
@@ -132,7 +132,7 @@ export async function CauseCard({
             {cause.description}
           </p>
           <Link
-            href={closed ? causeHref : localizedPath(locale, "/zakat/pay")}
+            href={closed ? causeHref : localizedPath(locale, `/zakat/pay?cause=${encodeURIComponent(cause.id)}`)}
             title={closed ? format(t.seeResultTitle, { title: cause.title }) : t.giveTitle}
             className={`mt-auto inline-flex w-full items-center justify-center rounded-full py-3.5 text-sm transition-all duration-300 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
               closed ? "border border-black/12 text-navy" : "bg-brand text-white"

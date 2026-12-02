@@ -65,7 +65,7 @@ export default async function ImpactStoriesPage({ params, searchParams }: PagePr
               return (
                 <article
                   key={story.id}
-                  className="group relative flex flex-col overflow-hidden rounded-3xl border border-black/5 bg-white shadow-xl shadow-black/5 has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2"
+                  className="group card-raised card-hover relative flex flex-col overflow-hidden has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2"
                 >
                   <div className="aspect-16/10 w-full overflow-hidden bg-brand/[0.06]">
                     {image ? (

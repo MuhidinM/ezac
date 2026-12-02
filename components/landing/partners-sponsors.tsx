@@ -1,20 +1,13 @@
 "use client";
 
-import { useRef } from "react";
-import dynamic from "next/dynamic";
-
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
 
 import { COOPBANK_ALHUDA_LOGO, COOPBANK_ALHUDA_URL, DX_VALLEY_LOGO, DX_VALLEY_URL } from "./partner-links";
-import { useIdleAfterLoad, useMediaQuery, useNearViewport } from "./use-deferred-load";
 
 type Strings = Dictionary["home"]["partners"];
 type PartnerKey = keyof Strings["names"];
-
-// tsparticles is heavy: its code is fetched only when the effect is shown.
-const Sparkles = dynamic(() => import("@/components/ui/sparkles").then((module) => module.Sparkles), { ssr: false });
 
 type Partner = {
   key: PartnerKey;
@@ -94,30 +87,16 @@ function PartnerMark({ partner, name, visitTitle, newTab, hidden }: {
   );
 }
 
-/**
- * The sparkle effect is decoration: it loads only on md screens and up,
- * without reduced motion, once the section is close and the page is idle.
- */
-function useShowSparkles(ref: React.RefObject<HTMLElement | null>) {
-  const wideScreen = useMediaQuery("(min-width: 768px)");
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const allowed = wideScreen && !reducedMotion;
-  const near = useNearViewport(ref, allowed);
-  return useIdleAfterLoad(allowed && near);
-}
-
 export function PartnersSponsors({ t }: { t: Strings }) {
   const { common } = useI18n();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const showSparkles = useShowSparkles(sectionRef);
 
   return (
     <section
-      ref={sectionRef}
       aria-labelledby="partners-title"
-      className="relative z-10 w-full border-t border-black/5 bg-white"
+      data-surface="muted"
+      className="relative z-10 w-full bg-surface-muted"
     >
-      <div className="mx-auto max-w-7xl px-8 pt-20 pb-0">
+      <div className="mx-auto max-w-7xl px-8 py-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs uppercase tracking-[0.16em] text-muted-ink">{t.eyebrow}</p>
           <h2
@@ -129,23 +108,11 @@ export function PartnersSponsors({ t }: { t: Strings }) {
           </h2>
         </div>
 
-        <div className="relative mx-auto mt-12 w-full max-w-6xl overflow-hidden rounded-3xl bg-white p-0">
-          <div className="relative min-h-[300px] overflow-hidden rounded-2xl bg-linear-to-b from-white to-black/3 px-6 py-16">
-            {showSparkles ? (
-              <Sparkles
-                className="pointer-events-none absolute inset-0"
-                // Canvas colour, so a value rather than a class: the brand green.
-                color="#007050"
-                opacity={0.18}
-                size={1.6}
-                speed={0.45}
-                density={90}
-              />
-            ) : null}
-
+        <div className="relative mx-auto mt-10 w-full max-w-6xl overflow-hidden p-0">
+          <div className="relative overflow-hidden px-0 py-8 sm:py-10">
             {/* Edge fades. They mirror each other, so they need no RTL variant. */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-linear-to-r from-white to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-linear-to-l from-white to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r sm:w-24 from-surface-muted to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l sm:w-24 from-surface-muted to-transparent" />
 
             <div className="group relative overflow-hidden">
               {/* The list runs twice for a seamless loop (keyframes in globals.css;
@@ -160,7 +127,7 @@ export function PartnersSponsors({ t }: { t: Strings }) {
                     <li
                       key={`${partner.key}-${idx}`}
                       aria-hidden={repeat || undefined}
-                      className={`flex items-center rounded-xl border border-black/10 bg-white/80 px-4 py-3 text-muted-ink backdrop-blur-[1px] ${
+                      className={`flex items-center rounded-xl bg-white px-4 py-3 text-muted-ink ring-1 ring-navy/5 ${
                         partner.logo ? "justify-center" : "min-w-[240px] gap-3 grayscale"
                       } ${repeat ? "motion-reduce:hidden" : ""}`}
                     >

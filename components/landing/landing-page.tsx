@@ -2,12 +2,14 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { getCalculatorConfig, getImpactRegions } from "@/lib/zakat/impact";
 
+import { AppDownload } from "./app-download";
 import { FeaturedCauses } from "./featured-causes";
 import { Hero } from "./hero";
 import { HowItWorksTrust } from "./how-it-works-trust";
 import { ImpactMapTeaser } from "./impact-map-teaser";
 import { Navbar } from "./navbar";
 import { PartnersSponsors } from "./partners-sponsors";
+import { PlatformBento } from "./platform-bento";
 import { SiteFooter } from "./site-footer";
 import { TransparencyTicker } from "./transparency-ticker";
 import { TrustStrip } from "./trust-strip";
@@ -44,9 +46,11 @@ export async function LandingPage({ locale, dict }: { locale: Locale; dict: Dict
         <TransparencyTicker t={home.ticker} locale={locale} />
         <ZakatCalculator t={dict.calculator} initialConfig={calculatorConfig} />
         <FeaturedCauses t={home.causes} locale={locale} />
+        <PlatformBento t={home.platform} links={dict.common.nav.links} liveLabel={home.ticker.live} />
         <HowItWorksTrust t={home.howItWorks} locale={locale} />
         <ImpactMapTeaser regions={regions ?? []} t={home.impactMap} />
         <PartnersSponsors t={home.partners} />
+        <AppDownload t={home.app} />
       </main>
       <SiteFooter />
     </div>

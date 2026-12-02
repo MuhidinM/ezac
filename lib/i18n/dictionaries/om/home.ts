@@ -133,6 +133,29 @@ const home: Messages<typeof en> = {
     },
     visit: "Weebsaayitii {name} daawwadhaa (tabii haaraa keessatti banama)",
   },
+  /** The app download section above the footer (components/landing/app-download.tsx). */
+  app: {
+    eyebrow: "Bilbila harkaatiin",
+    title: { before: "", accent: "Appii lammiilee", after: " argadhaa" },
+    body: "Bilbilota Android qofaaf. Appichi kallattiin kan buufatamu (faayila APK) malee kuusaa appii irraa miti.",
+    download: "Buufadhaa",
+    downloadNote: "(faayila APK, tabii haaraa keessatti banama)",
+    downloadTitle: "Appii lammiilee EZAC kan Android buufadhaa (faayila APK, tabii haaraa keessatti banama)",
+    /** Accessible name of the two phone screenshots. */
+    previewLabel: "Fuulota appii EZAC: fuula jalqabaa fi fuula banamuu",
+  },
+  /** The feature bento below the causes (components/landing/platform-bento.tsx). */
+  platform: {
+    eyebrow: "Waltajjii tokko",
+    title: { before: "Wanti Zakaa keessaniif barbaachisu hundi, ", accent: "bakka tokkotti", after: "." },
+    intro: "Waan isin irra jiru shallaguu irraa hanga eessa akka gahe ilaaluutti: tarkaanfiin hundi asitti ifatti raawwata.",
+    hero: { title: "Waan isin irra jiru sirriitti shallagaa", body: "Maallaqa callaa, warqee, meetii, meeshaa daldalaa, midhaanii fi horii itti dabalaa. Shallagaan seerota maxxanfamanii fi gatii har'aa fayyadama.", cta: "Shallagaa banaa", ctaTitle: "Shallagaa Zakaa banaa" },
+    qr: { title: "Appii baankii kamiin iyyuu QR'n kaffalaa", body: "Koodii appii EZAC keessa jiru appii baankii Itoophiyaa kamiin iyyuu iskaan godhaa. Maallaqni kallattiin herrega Komishinichaatti gala." },
+    certificate: { title: "Ragaa lakkoofsa qabu", body: "Kaffaltiin keessan galmee baankii wajjin erga walsimee booda, ragaa namni kamiyyuu mirkaneessuu danda'u argattu.", linkTitle: "Ragaa Zakaa mirkaneessaa" },
+    dashboard: { title: "Kallattiin hordofaa", body: "Lakkoofsota walitti qabuu fi raabsuu, yeroo kaffaltiin walsimuu fi raabsamu haaromfaman." },
+    waqf: { title: "Waqfii itti fufiinsa qabu hundeessaa", body: "Lafa, gamoo ykn qabeenya biraa Komishinicha biratti akka Waqfiitti galmeessaa." },
+    corporate: { title: "Zakaa dhaabbilee daldalaatiif", body: "Dhaabbileen Zakaa qabeenya daldalaa isaanii shallaguu fi kaffaluu danda'u." },
+  },
 };
 
 export default home;
