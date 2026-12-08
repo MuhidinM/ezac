@@ -11,6 +11,7 @@ import {
   LifecycleBadge,
   PoolStatusBadge,
   ScoreMeter,
+  TrackBadge,
   WhitelistBadge,
 } from "@/components/backoffice/status-badges";
 import { BasicDetailsDialog, bankLockFor, type BankLock } from "@/components/beneficiary/basic-details-dialog";
@@ -197,6 +198,7 @@ export default function BeneficiaryDetailPage() {
             <VerificationStatusBadge status={beneficiary.verificationStatus} />
             <LifecycleBadge status={beneficiary.lifecycleStatus} />
             <PoolStatusBadge status={poolStatus} />
+            <TrackBadge track={beneficiary.track} showDefault={false} />
             <WhitelistBadge effect={beneficiary.whitelistEffect} />
             <DuplicateBadge status={beneficiary.duplicateStatus} />
             <Badge tone="neutral" className="capitalize">

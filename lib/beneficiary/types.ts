@@ -1,4 +1,4 @@
-import type { EeReadiness, RiskCategory } from "@/lib/api/backoffice-types";
+import type { EeReadiness, PoolTrack, RiskCategory } from "@/lib/api/backoffice-types";
 import type { BeneficiaryDetail, BeneficiaryListItem } from "@/lib/api/types";
 
 /** Consent to data processing, recorded by the officer at registration or assessment. */
@@ -44,6 +44,8 @@ export type HouseholdListItem = BeneficiaryListItem & {
   scoringConfigVersion?: number | null;
   /** The current assessment's EE readiness (answer 7.7, next release); left out before submit. */
   eeReadiness?: EeReadiness | null;
+  /** The Assistance category (pool track); absent when the household is not pooled or paid. */
+  track?: PoolTrack | null;
 };
 
 /** `GET /payout-banks`: the banks a household can be paid into. */

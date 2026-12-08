@@ -13,6 +13,7 @@ import {
   EeReadinessBadge,
   LifecycleBadge,
   PoolStatusBadge,
+  TrackBadge,
   RiskBadge,
   ScoreMeter,
   WhitelistBadge,
@@ -67,6 +68,8 @@ const DEFAULTS = {
   search: "",
   lifecycleStatus: "",
   riskCategory: "",
+  // Assistance category: the pool track of a pooled or paid household.
+  track: "",
   assessmentStatus: "",
   assessed: "",
   verificationStatus: "",
@@ -87,6 +90,7 @@ type Filters = typeof DEFAULTS;
 const ALLOWED = {
   lifecycleStatus: ["", "PENDING_ASSESSMENT", "UNDER_ASSESSMENT", "ASSESSED", "ACTIVE", "INACTIVE", "GRADUATED", "EXITED"],
   riskCategory: ["", "HIGH", "MEDIUM", "LOW"],
+  track: ["", "DIRECT_ASSISTANCE", "ECONOMIC_EMPOWERMENT"],
   assessmentStatus: ["", "DRAFT", "SUBMITTED", "RETURNED", "APPROVED", "CANCELLED", "DEFERRED", "REJECTED"],
   assessed: ["", "assessed", "not_assessed"],
   verificationStatus: ["", "pending", "verified", "rejected"],
@@ -347,6 +351,17 @@ function Beneficiaries() {
                 <option value="LOW">Low need</option>
               </NativeSelect>
             </div>
+            <div className="min-w-44 flex-1">
+              <NativeSelect
+                aria-label="Assistance category"
+                value={filters.track}
+                onChange={(event) => update("track", event.target.value)}
+              >
+                <option value="">All assistance categories</option>
+                <option value="DIRECT_ASSISTANCE">Direct assistance</option>
+                <option value="ECONOMIC_EMPOWERMENT">Economic empowerment</option>
+              </NativeSelect>
+            </div>
             <Button type="submit" variant="secondary" loading={findingCode} loadingText="Finding…">
               Search
             </Button>
@@ -601,6 +616,8 @@ function Beneficiaries() {
                     <div className="flex flex-col items-start gap-1">
                       <LifecycleBadge status={item.lifecycleStatus} />
                       <PoolStatusBadge status={item.poolStatus} />
+                      {/* Only pooled or paid households have a category. */}
+                      <TrackBadge track={item.track} showDefault={false} />
                     </div>
                   </TableCell>
                   <TableCell>

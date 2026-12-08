@@ -4,6 +4,7 @@ import type {
   DuplicateStatus,
   LifecycleStatus,
   PoolStatus,
+  PoolTrack,
   RiskCategory,
   WhitelistEffect,
 } from "@/lib/api/backoffice-types";
@@ -109,6 +110,8 @@ export type BeneficiaryDetail = {
   duplicateStatus?: DuplicateStatus | null;
   bankAccount?: BankAccount | null;
   poolStatus?: PoolStatus | null;
+  /** The Assistance category (pool track); absent when the household is not pooled or paid. */
+  track?: PoolTrack | null;
   whitelistEffect?: WhitelistEffect | null;
 };
 

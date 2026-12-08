@@ -16,6 +16,7 @@ import { InlineAlert } from "@/components/dashboard/inline-alert";
 import { Panel } from "@/components/dashboard/panel";
 import { TrackSplitPanel } from "@/components/disbursements/track-split-panel";
 import { AreaComparison } from "@/components/overview/area-comparison";
+import { EeSection } from "@/components/overview/ee-section";
 import { MoneySection } from "@/components/overview/money-section";
 import { Badge } from "@/components/ui/badge";
 import type {
@@ -394,6 +395,8 @@ export function OverviewDashboard({ range, region, isAdmin }: { range: RangeKey;
           </Panel>
         </div>
       </div>
+
+      <EeSection region={region} />
 
       {isAdmin ? <MoneySection payments={payments.data} payouts={payouts.data} /> : null}
 
