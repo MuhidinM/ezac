@@ -15,6 +15,7 @@ import {
   upstreamFetch,
   type UpstreamCall,
 } from "@/lib/api/upstream";
+import { XLSX_TYPE, completeXlsxStream } from "@/lib/api/xlsx-stream";
 import { filterAppRoles, isAppUserOnly } from "@/lib/auth/constants";
 import {
   AuthUnavailableError,
@@ -334,12 +335,22 @@ export async function proxyStaffFile(
   }
 }
 
+/**
+ * The length to send on with a streamed body, or null when it isn't known.
+ * fetch() decompresses a compressed answer but leaves its headers alone, so
+ * Content-Length then counts the compressed bytes: sent on, the browser gets
+ * a different number of bytes than promised and drops the download.
+ */
+export function streamedLength(upstream: Response): string | null {
+  return upstream.headers.get("Content-Encoding") ? null : upstream.headers.get("Content-Length");
+}
+
 /** Stream a binary upstream response with headers that cannot run script. */
 export function safeFileResponse(upstream: Response): Response {
   const headers = new Headers();
   const contentType = upstream.headers.get("Content-Type");
   const contentDisposition = upstream.headers.get("Content-Disposition");
-  const contentLength = upstream.headers.get("Content-Length");
+  const contentLength = streamedLength(upstream);
 
   if (contentType) headers.set("Content-Type", contentType);
   if (contentLength) headers.set("Content-Length", contentLength);
@@ -361,7 +372,8 @@ export function safeFileResponse(upstream: Response): Response {
     );
   }
 
-  return new Response(upstream.body, {
+  const xlsx = baseContentType(contentType) === XLSX_TYPE;
+  return new Response(xlsx && upstream.body ? completeXlsxStream(upstream.body) : upstream.body, {
     status: upstream.status,
     headers,
   });

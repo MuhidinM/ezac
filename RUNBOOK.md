@@ -115,6 +115,7 @@ exceptions are sign-in events, which keep the account name (and the IP for refus
 | `gateway_unreachable` | error | No connection to the gateway; `code` and `hint` say why (refused, DNS, timeout, certificate) | `API_BASE_URL`, `NODE_EXTRA_CA_CERTS`, the gateway's status |
 | `gateway_timeout` | error | The gateway took longer than 30 s (60 s for files, up to 90 s for payouts) | The gateway or the service named by `path` |
 | `gateway_error` | error | The gateway answered 5xx or something unreadable; `message` is its text | The service named by `path`; quote `requestId` / `upstreamRequestId` to the backend |
+| `gateway_download_unterminated` | warn | The gateway dropped the connection after sending a complete .xlsx; the user still got the file | beneficiary-service's download endpoint: it should end the response properly |
 | `auth_unavailable` | error | A token expired and Keycloak could not renew it; users see "try again" and stay signed in | Keycloak and the auth service |
 | `bff_unexpected_error` | error | A bug in a `/bff` route; `stack` says where | The web app owner |
 | `request_error` | error | A page or route failed on the server; `digest` is the user's reference | The web app owner |

@@ -1,4 +1,4 @@
-import { baseContentType, isInlineSafeType } from "@/lib/api/bff";
+import { baseContentType, isInlineSafeType, streamedLength } from "@/lib/api/bff";
 import { ApiError } from "@/lib/api/errors";
 import { UPSTREAM_FILE_TIMEOUT_MS, logUpstreamFailure, upstreamFetch, type UpstreamCall } from "@/lib/api/upstream";
 
@@ -71,7 +71,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     headers.set("Content-Security-Policy", MEDIA_CSP);
   }
 
-  const length = upstream.headers.get("Content-Length");
+  const length = streamedLength(upstream);
   if (length) headers.set("Content-Length", length);
 
   return new Response(upstream.body, { status: 200, headers });
