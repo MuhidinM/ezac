@@ -15,6 +15,7 @@ import {
   upstreamFetch,
   type UpstreamCall,
 } from "@/lib/api/upstream";
+import { XLSX_TYPE, completeXlsxStream } from "@/lib/api/xlsx-stream";
 import { filterAppRoles, isAppUserOnly } from "@/lib/auth/constants";
 import {
   AuthUnavailableError,
@@ -371,7 +372,8 @@ export function safeFileResponse(upstream: Response): Response {
     );
   }
 
-  return new Response(upstream.body, {
+  const xlsx = baseContentType(contentType) === XLSX_TYPE;
+  return new Response(xlsx && upstream.body ? completeXlsxStream(upstream.body) : upstream.body, {
     status: upstream.status,
     headers,
   });
