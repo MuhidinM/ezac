@@ -845,6 +845,8 @@ const portal = {
       terminal_illness: "Terminal illness",
       elderly_no_caregiver: "Elderly without a caregiver",
       disaster_or_displacement_emergency: "Disaster or displacement emergency",
+      institution_support: "Institution serving people in need (orphanage, school, health facility...)",
+      institution_emergency: "Institution emergency",
       committee_referral: "Committee referral",
       shariah_committee_referral: "Shariah committee referral",
       other: "Other",

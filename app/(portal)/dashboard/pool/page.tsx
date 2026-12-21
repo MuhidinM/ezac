@@ -55,6 +55,7 @@ import { useScoreMax } from "@/lib/backoffice/score-max";
 import { ASNAF, labelFor, POOL_TRACK } from "@/lib/backoffice/options";
 import { formatCount } from "@/lib/backoffice/format";
 import { DEFAULT_TRACK, splitWarningText } from "@/lib/zakat/track";
+import { assessedValue, canChangeTrack, isInstitution, poolTracksFor, trackNotAllowedText } from "@/lib/backoffice/institution";
 import { formatDateTime } from "@/lib/beneficiary/format";
 import { ETHIOPIAN_REGIONS } from "@/lib/constants/regions";
 import { useListState } from "@/lib/hooks/use-list-state";
@@ -559,6 +560,7 @@ function Pool() {
             ) : (
               rows.map((entry) => {
                 const key = rowKey(entry);
+                const institution = isInstitution(entry);
                 const name = entry.fullName ?? "household";
                 const block = view === "awaiting" ? poolBlock(entry) : null;
                 const isSelected = !block && selected.has(key);
@@ -606,10 +608,11 @@ function Pool() {
                         <Link href={`/dashboard/beneficiary/${entry.beneficiaryId}`} className="font-medium text-navy hover:underline">
                           {entry.fullName ?? `Beneficiary #${entry.beneficiaryId}`}
                         </Link>
+                        {institution ? <Badge tone="info">Institution</Badge> : null}
                         <WhitelistBadge effect={entry.whitelistEffect} />
                         <DuplicateBadge status={entry.duplicateStatus} />
-                        {entry.source === "WHITELIST" ? <Badge tone="neutral">No assessment yet</Badge> : null}
-                        <EeReadinessBadge readiness={entry.eeReadiness} />
+                        {entry.source === "WHITELIST" && !institution ? <Badge tone="neutral">No assessment yet</Badge> : null}
+                        <EeReadinessBadge readiness={assessedValue(entry, entry.eeReadiness)} />
                         {payoutState === "open" ? <Badge tone="info">Payout open</Badge> : null}
                         {payoutState === "unknown" ? (
                           <Badge tone="neutral" title="The payment service didn't answer in time, so we don't know whether a payout is open">
@@ -622,7 +625,7 @@ function Pool() {
                           <HouseholdCode code={entry.bin} />
                         </div>
                       ) : null}
-                      <EeRowAnswersLine row={entry} />
+                      {institution ? null : <EeRowAnswersLine row={entry} />}
                       <p className="text-xs text-black/60">
                         {entry.assessmentId ? (
                           <Link href={`/dashboard/assessments/${entry.assessmentId}`} className="hover:underline">
@@ -647,10 +650,11 @@ function Pool() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        <ScoreMeter score={entry.score} max={entry.maxScore ?? scoreMax} risk={entry.riskCategory} />
+                        {/* Institutions aren't assessed: a dash, never a 0. */}
+                        <ScoreMeter score={assessedValue(entry, entry.score)} max={entry.maxScore ?? scoreMax} risk={assessedValue(entry, entry.riskCategory)} />
                         <div className="flex flex-wrap items-center gap-1">
-                          {entry.riskCategory ? <RiskBadge risk={entry.riskCategory} /> : null}
-                          {entry.scoringConfigVersion != null ? (
+                          {assessedValue(entry, entry.riskCategory) ? <RiskBadge risk={entry.riskCategory!} /> : null}
+                          {!institution && entry.scoringConfigVersion != null ? (
                             <span className="text-xs text-black/60" title="Scoring version used for this score">
                               v{entry.scoringConfigVersion}
                             </span>
@@ -668,7 +672,7 @@ function Pool() {
                             {entry.trackChangedByName ? ` by ${entry.trackChangedByName}` : ""}
                           </span>
                         ) : null}
-                        {entry.poolStatus === "AWAITING_POOL" || entry.poolStatus === "POOLED" ? (
+                        {canChangeTrack(entry) ? (
                           <Button variant="ghost" size="sm" className="-ml-2 h-7" onClick={() => setChangingTrack(entry)}>
                             <ArrowLeftRight />
                             Change
@@ -846,7 +850,8 @@ function Pool() {
               );
             }
             reloadAll();
-            throw poolError;
+            const notAllowed = trackNotAllowedText(poolError);
+            throw notAllowed ? new Error(notAllowed) : poolError;
           }
           setNotice({
             tone: "success",
@@ -858,9 +863,17 @@ function Pool() {
           reloadAll();
         }}
       >
-        <FormField label="Track" htmlFor="pool-track" hint="The 30/70 split: payouts copy the household's track. It can be changed later.">
+        <FormField
+          label="Track"
+          htmlFor="pool-track"
+          hint={
+            poolTargets.some(isInstitution)
+              ? "Institutions are Direct assistance only, so this selection can't go on Economic empowerment."
+              : "The 30/70 split: payouts copy the household's track. It can be changed later."
+          }
+        >
           <NativeSelect id="pool-track" value={poolTrack} onChange={(event) => setPoolTrack(event.target.value as PoolTrack)}>
-            {POOL_TRACK.map((option) => (
+            {poolTracksFor(poolTargets, POOL_TRACK).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

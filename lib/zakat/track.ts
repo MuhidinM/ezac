@@ -114,6 +114,8 @@ export function trackChangeProblem(error: unknown): string | null {
       return "This household has already been paid, so its track can't change any more.";
     case "POOL_ENTRY_NOT_OPEN":
       return "This household is no longer waiting or in the pool, so its track can't change.";
+    case "TRACK_NOT_ALLOWED":
+      return "This is an institution: institutions are paid through Direct assistance only, so the track can't change.";
     default:
       return null;
   }

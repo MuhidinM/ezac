@@ -4,6 +4,8 @@
  * Ids are strings; money is ETB per month.
  */
 
+import type { BeneficiaryType } from "@/lib/api/types";
+
 // ---- Field officers ---------------------------------------------------------
 
 export type StaffAssignment = {
@@ -647,6 +649,12 @@ export type PoolEntry = {
   whitelistEntryId?: string;
   assessmentNumber?: string;
   beneficiaryId: string;
+  /**
+   * `institution` rows come only from FAST_TRACK entries (source WHITELIST): no
+   * score, risk, asnaf or EE fields, Direct assistance only, and `fullName` is
+   * the registered name. Absent from servers before the institution change.
+   */
+  beneficiaryType?: BeneficiaryType | null;
   fullName?: string | null;
   phone?: string | null;
   branchId?: string | null;
