@@ -240,6 +240,8 @@ export type HouseholdState = {
   duplicateStatus?: DuplicateStatus | null;
   /** The household's live pool status (from its assessment or a fast-track entry). */
   poolStatus?: PoolStatus | null;
+  /** Institutions only: all three KYC documents are uploaded. */
+  institutionRequiredKycComplete?: boolean | null;
 };
 
 /**

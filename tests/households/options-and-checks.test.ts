@@ -19,7 +19,8 @@ describe("whitelist eligibility", () => {
 
   it("says why the backend would refuse a household", () => {
     expect(whitelistBlocker({ ...household, whitelistEffect: "PRIORITY" })).toBe("Already whitelisted");
-    expect(whitelistBlocker({ ...household, beneficiaryType: "institution" })).toBe("Institution");
+    // Institutions can be picked: an ADMIN's FAST_TRACK entry is their way into the pool.
+    expect(whitelistBlocker({ ...household, beneficiaryType: "institution" })).toBeNull();
     expect(whitelistBlocker({ ...household, duplicateStatus: "CONFIRMED_DUPLICATE" })).toBe("Confirmed duplicate");
     expect(whitelistBlocker({ ...household, verificationStatus: "rejected" })).toBe("Registration rejected");
     expect(whitelistBlocker({ ...household, lifecycleStatus: "EXITED" })).toBe("Exited");

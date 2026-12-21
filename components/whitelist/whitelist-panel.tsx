@@ -10,10 +10,11 @@ import { WhitelistEntryCard } from "@/components/whitelist/whitelist-entry-card"
 import { requestPath, WhitelistFormDialog } from "@/components/whitelist/whitelist-form-dialog";
 import { Button } from "@/components/ui/button";
 import type { BeneficiaryWhitelist, PoolStatus, WhitelistEntry } from "@/lib/api/backoffice-types";
-import type { BeneficiaryDetail } from "@/lib/api/types";
+import type { BeneficiaryDetail, VerificationStatus } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
 import { useSession } from "@/lib/auth/use-session";
 import { isLivePoolStatus, whitelistBlockedReason, type HouseholdState } from "@/lib/backoffice/assessment-steps";
+import { canWhitelistInstitution, isInstitution } from "@/lib/backoffice/institution";
 import { cn } from "@/lib/utils";
 
 /**
@@ -60,7 +61,12 @@ export function WhitelistPanel({
   // Only offer a new entry once we know there isn't one already.
   const loaded = !!data && !error;
   const householdState = household === undefined ? loadedHousehold : household;
-  const blockedReason = whitelistBlockedReason(householdState);
+  const institution = isInstitution(householdState);
+  // FIELD_OFFICER and BRANCH get 403 ROLE_NOT_ALLOWED / OUTSIDE_SCOPE for an institution: only ADMIN adds one.
+  const blockedReason =
+    institution && !canWhitelistInstitution(session)
+      ? "Only an administrator can whitelist an institution (fast track only)."
+      : whitelistBlockedReason(householdState);
   const pooledElsewhere = isLivePoolStatus(livePoolStatus) || isLivePoolStatus(householdState?.poolStatus);
   // An entry's Pool declined / Removed from pool is stale once another row is the live one.
   const stalePool = (entry: WhitelistEntry) =>
@@ -144,7 +150,13 @@ export function WhitelistPanel({
 
       <WhitelistFormDialog
         mode={canAdd ? "admin" : "request"}
-        beneficiary={{ id: beneficiaryId, name: beneficiaryName ?? `Beneficiary #${beneficiaryId}` }}
+        beneficiary={{
+          id: beneficiaryId,
+          name: beneficiaryName ?? `Beneficiary #${beneficiaryId}`,
+          beneficiaryType: householdState?.beneficiaryType === "institution" ? "institution" : "individual",
+          verificationStatus: (householdState?.verificationStatus as VerificationStatus | null | undefined) ?? null,
+          kycComplete: householdState?.institutionRequiredKycComplete ?? null,
+        }}
         open={formOpen}
         onOpenChange={setFormOpen}
         onSaved={() => {

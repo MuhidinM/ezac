@@ -129,3 +129,16 @@ export function trackNotAllowedText(error: unknown): string | null {
  * beneficiary, since the form has no KYC input).
  */
 export const INSTITUTION_FIELD_ERRORS = ["effect", "reasonCode", "kycDocuments"] as const;
+
+/** GET …/institution-documents answers a list, or `{ items }` / `{ documents }`. */
+export type InstitutionDocumentsResponse =
+  | InstitutionDocumentItem[]
+  | { items?: InstitutionDocumentItem[]; documents?: InstitutionDocumentItem[] };
+
+export function institutionDocuments(data: InstitutionDocumentsResponse | null | undefined): InstitutionDocumentItem[] | null {
+  if (!data) return null;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data.items)) return data.items;
+  if (Array.isArray(data.documents)) return data.documents;
+  return [];
+}

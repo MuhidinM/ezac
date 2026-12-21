@@ -6,14 +6,14 @@ type Household = Pick<
 >;
 
 /**
- * Why a household can't be added to the whitelist, or null when it can. The
- * backend refuses institutions, confirmed duplicates, rejected and exited
- * households, and households that already have an entry; the picker shows
- * the reason instead of letting the admin pick one and fail on save.
+ * Why a beneficiary can't be added to the whitelist, or null when it can. The
+ * backend refuses confirmed duplicates, rejected and exited households, and
+ * beneficiaries that already have an entry; the picker shows the reason
+ * instead of letting the admin pick one and fail on save. Institutions can be
+ * picked: the admin's FAST_TRACK entry is their only way into the pool.
  */
 export function whitelistBlocker(household: Household): string | null {
   if (household.whitelistEffect) return "Already whitelisted";
-  if (household.beneficiaryType === "institution") return "Institution";
   if (household.duplicateStatus === "CONFIRMED_DUPLICATE") return "Confirmed duplicate";
   if (household.verificationStatus === "rejected") return "Registration rejected";
   if (household.lifecycleStatus === "EXITED") return "Exited";
