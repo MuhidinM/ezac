@@ -21,9 +21,17 @@ import { Textarea } from "@/components/ui/textarea";
 import type { WhitelistEffect, WhitelistEntry } from "@/lib/api/backoffice-types";
 import { apiClient } from "@/lib/api/client";
 import { ApiError, errorMessage, fieldErrorMap } from "@/lib/api/errors";
-import type { BeneficiaryListItem, PaginatedItems } from "@/lib/api/types";
+import type { BeneficiaryListItem, BeneficiaryType, PaginatedItems, VerificationStatus } from "@/lib/api/types";
 import { useResource } from "@/lib/api/use-resource";
 import { WHITELIST_REASONS } from "@/lib/backoffice/options";
+import {
+  institutionDocuments,
+  type InstitutionDocumentsResponse,
+  institutionWhitelistWarnings,
+  missingKycDocuments,
+  whitelistEffectsFor,
+  whitelistReasonsFor,
+} from "@/lib/backoffice/institution";
 import { idempotencyHeader, newIdempotencyKey } from "@/lib/api/idempotency";
 import {
   EMERGENCY_NOTE_MIN,
@@ -45,7 +53,15 @@ export function requestPath(beneficiaryId: string) {
   return `/bff/backoffice/beneficiaries/${encodeURIComponent(beneficiaryId)}/whitelist`;
 }
 
-type Picked = { id: string; name: string };
+export type Picked = {
+  id: string;
+  name: string;
+  /** Unknown (undefined) is treated as a household. */
+  beneficiaryType?: BeneficiaryType | null;
+  verificationStatus?: VerificationStatus | null;
+  /** institutionRequiredKycComplete, when the page has it. */
+  kycComplete?: boolean | null;
+};
 
 const EFFECTS: readonly ChoiceOption<WhitelistEffect>[] = [
   {
@@ -84,7 +100,7 @@ function BeneficiaryPicker({ value, onChange }: { value: Picked | null; onChange
       {/* Not a <form>: this sits inside the whitelist form, so Enter searches by hand. */}
       <div role="search" className="flex gap-2">
         <SearchInput
-          label="Search households"
+          label="Search beneficiaries"
           wrapperClassName="flex-1"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -108,7 +124,7 @@ function BeneficiaryPicker({ value, onChange }: { value: Picked | null; onChange
           {isLoading && !data ? (
             <li className="px-3 py-2 text-sm text-black/60">Searching…</li>
           ) : (data?.items ?? []).length === 0 ? (
-            <li className="px-3 py-2 text-sm text-black/60">No households found.</li>
+            <li className="px-3 py-2 text-sm text-black/60">No beneficiaries found.</li>
           ) : (
             data!.items.map((item) => {
               const blocker = whitelistBlocker(item);
@@ -119,11 +135,23 @@ function BeneficiaryPicker({ value, onChange }: { value: Picked | null; onChange
                   <button
                     type="button"
                     disabled={Boolean(blocker)}
-                    onClick={() => onChange({ id: item.id, name })}
+                    onClick={() =>
+                      onChange({
+                        id: item.id,
+                        name,
+                        beneficiaryType: item.beneficiaryType,
+                        verificationStatus: item.verificationStatus,
+                      })
+                    }
                     className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-black/[0.02] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span>
-                      <span className="block font-medium text-navy">{name}</span>
+                      <span className="block font-medium text-navy">
+                        {name}
+                        {item.beneficiaryType === "institution" ? (
+                          <span className="ml-1.5 text-xs font-normal text-black/60">· Institution</span>
+                        ) : null}
+                      </span>
                       <span className="block text-xs text-black/60">{item.phone ?? "—"}</span>
                     </span>
                     {blocker || caution ? (
@@ -161,8 +189,8 @@ export function WhitelistFormDialog({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked | null>(beneficiary ?? null);
-  const [effect, setEffect] = useState<WhitelistEffect>("FAST_TRACK");
-  const [reasonCode, setReasonCode] = useState("");
+  const [chosenEffect, setEffect] = useState<WhitelistEffect>("FAST_TRACK");
+  const [chosenReason, setReasonCode] = useState("");
   const [justification, setJustification] = useState("");
   const [communityNote, setCommunityNote] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -173,17 +201,37 @@ export function WhitelistFormDialog({
   // One Idempotency-Key per add: kept across retries of the same attempt, new after a success.
   const idempotencyKey = useRef<string | null>(null);
 
+  const isAdmin = mode === "admin";
+  const type = picked?.beneficiaryType ?? null;
+  const institution = type === "institution";
+  // Institutions: FAST_TRACK only, and their own reason list (INSTITUTION-FAST-TRACK-API.md).
+  const effects = EFFECTS.filter((option) => whitelistEffectsFor(type).includes(option.value));
+  const effect = effects.some((option) => option.value === chosenEffect) ? chosenEffect : "FAST_TRACK";
+  const reasons = whitelistReasonsFor(WHITELIST_REASONS, type);
+  // A reason from the other type's list (the beneficiary was changed) counts as none chosen.
+  const reasonCode = reasons.some((option) => option.value === chosenReason) ? chosenReason : "";
   const minJustification = reasonCode === "other" ? 30 : 20;
   const emergency = isEmergencyFastTrack(effect, reasonCode);
   const noteInsteadOfFiles = noteReplacesFiles(effect, reasonCode, communityNote);
-  const isAdmin = mode === "admin";
+
+  // An institution's KYC documents, for the warning before submitting; the backend checks again.
+  const { data: documentsData } = useResource<InstitutionDocumentsResponse>(
+    open && institution && picked ? `/bff/beneficiaries/${encodeURIComponent(picked.id)}/institution-documents` : null,
+  );
+  const institutionWarnings = institution
+    ? institutionWhitelistWarnings({
+        verificationStatus: picked?.verificationStatus,
+        kycComplete: picked?.kycComplete,
+        missingDocuments: missingKycDocuments(institutionDocuments(documentsData)),
+      })
+    : [];
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setFieldErrors({});
     if (!picked) {
-      setError("Choose the household first.");
+      setError("Choose the beneficiary first.");
       return;
     }
     if (justification.trim().length < minJustification) {
@@ -246,23 +294,42 @@ export function WhitelistFormDialog({
           {isAdmin && !beneficiary ? (
             <fieldset className="space-y-1.5">
               <legend className="text-[13px] font-medium text-navy">
-                Household<span aria-hidden="true" className="text-rose-600">*</span>
+                Beneficiary<span aria-hidden="true" className="text-rose-600">*</span>
               </legend>
               <BeneficiaryPicker value={picked} onChange={setPicked} />
               {fieldErrors.beneficiaryId ? <p className="text-xs text-rose-700">{fieldErrors.beneficiaryId}</p> : null}
             </fieldset>
           ) : null}
 
-          <FormField label="Effect" required error={fieldErrors.effect}>
+          {/* The form has no KYC input: the backend's kycDocuments error (missing documents) shows with the beneficiary. */}
+          {fieldErrors.kycDocuments ? (
+            <InlineAlert title="KYC documents">{fieldErrors.kycDocuments}</InlineAlert>
+          ) : null}
+          {institutionWarnings.length > 0 && !fieldErrors.kycDocuments ? (
+            <InlineAlert tone="warning" title="The backend will likely refuse this institution">
+              <ul className="list-disc space-y-0.5 ps-4">
+                {institutionWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </InlineAlert>
+          ) : null}
+
+          <FormField
+            label="Effect"
+            required
+            hint={institution ? "Institutions aren't assessed, so they can only be fast-tracked." : undefined}
+            error={fieldErrors.effect}
+          >
             {/* The name groups the hidden native radios Radix adds for the required field; without
                 it a spec-following browser (Firefox) reads the unchosen effect as missing and blocks Save. */}
-            <ChoiceCards name="effect" value={effect} onValueChange={setEffect} options={EFFECTS} />
+            <ChoiceCards name="effect" value={effect} onValueChange={setEffect} options={effects} />
           </FormField>
 
           <FormField label="Reason" htmlFor="wl-reason" required error={fieldErrors.reasonCode}>
             <NativeSelect id="wl-reason" value={reasonCode} onChange={(event) => setReasonCode(event.target.value)} required>
               <option value="">Select</option>
-              {WHITELIST_REASONS.map((option) => (
+              {reasons.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

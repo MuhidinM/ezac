@@ -81,10 +81,15 @@ export default function BeneficiaryDetailPage() {
       ? historyData
       : historyData?.items;
   const { data: whitelistData, error: whitelistError, reload: reloadWhitelist } = useResource<BeneficiaryWhitelist>(
-    beneficiary && !isInstitution ? requestPath(beneficiary.id) : null,
+    beneficiary ? requestPath(beneficiary.id) : null,
   );
-  // Undefined until it is read: the bank lock fails closed meanwhile.
-  const whitelist = whitelistError ? undefined : whitelistData;
+  // Undefined until it is read: the bank lock fails closed meanwhile. An institution's whitelist
+  // may be refused to non-admins (403); then its pool status decides and the backend's 409 LOCKED backs it up.
+  const whitelist = whitelistError
+    ? isInstitution && whitelistError.status === 403
+      ? { current: null, history: [] }
+      : undefined
+    : whitelistData;
   const poolStatus = beneficiary?.poolStatus ?? null;
   useBreadcrumbLabel(beneficiary?.fullName);
 
@@ -134,9 +139,13 @@ export default function BeneficiaryDetailPage() {
   // Bank account: settled once the assessment is with the branch or the
   // household is (about to be) pooled. A field officer can't change it then;
   // an ADMIN's change of a locked account waits for a second ADMIN.
-  const bankLock: BankLock = isInstitution
-    ? null
-    : bankLockFor({ isAdmin, assessments: assessmentHistory, poolStatus, whitelist });
+  // Institutions have no assessments: their approved FAST_TRACK entry or pool row locks the account.
+  const bankLock: BankLock = bankLockFor({
+    isAdmin,
+    assessments: isInstitution ? [] : assessmentHistory,
+    poolStatus,
+    whitelist,
+  });
   const canEditBank = canEdit && (bankLock === null || bankLock === "warn") && !beneficiary.pendingBankChange;
   const consent = beneficiary.consent;
 
@@ -298,78 +307,80 @@ export default function BeneficiaryDetailPage() {
             />
           </Panel>
 
-          {!isInstitution ? (
-            <Panel
-              title="Bank account"
-              description={
-                canEdit && bankLock === "locked"
+          {/* Institutions set their payout account the same way as households (PATCH /beneficiaries/{id}). */}
+          <Panel
+            title={isInstitution ? "Payout account" : "Bank account"}
+            description={
+              isInstitution
+                ? "Where payments are sent. Locked once the fast-track entry is approved or the institution is in the pool; then an administrator's change waits for a second administrator."
+                : canEdit && bankLock === "locked"
                   ? "Where payments are sent. Locked once the assessment is submitted or the household is in the pool. Only an administrator can change it."
                   : "Where payments are sent. Needed to submit an assessment and to pay the household."
-              }
-              actions={
-                canEditBank ? (
-                  <Button size="sm" variant="ghost" onClick={() => setBasicOpen(true)}>
-                    <Pencil />
-                    Edit
-                  </Button>
-                ) : null
-              }
-            >
-              <div className="space-y-4">
-                {beneficiary.pendingBankChange ? (
-                  <InlineAlert
-                    tone="warning"
-                    title="A change to this account is waiting for approval"
-                    action={
-                      isAdmin ? (
-                        <Button size="sm" variant="outline" asChild>
-                          <Link href="/dashboard/bank-changes">
-                            <ArrowRightLeft />
-                            Open request
-                          </Link>
-                        </Button>
-                      ) : null
-                    }
-                  >
-                    Another administrator must approve or reject it. Payments go to the account below until then,
-                    and the household can&apos;t be paid while the request waits.
-                  </InlineAlert>
-                ) : null}
-                {beneficiary.bankAccount?.accountNumber ? (
-                  <DetailList
-                    items={[
-                      { label: "Bank", value: beneficiary.bankAccount.bankName ?? beneficiary.bankAccount.bankCode },
-                      {
-                        label: "Account number",
-                        value: <span className="font-mono">{beneficiary.bankAccount.accountNumber}</span>,
-                      },
-                      { label: "Account holder", value: beneficiary.bankAccount.accountHolderName },
-                      ...(beneficiary.bankAccountChangedAt
-                        ? [
-                            {
-                              label: "Last changed",
-                              value: [
-                                formatDateTime(beneficiary.bankAccountChangedAt),
-                                beneficiary.bankAccountChangedByName
-                                  ? `by ${beneficiary.bankAccountChangedByName}`
-                                  : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" "),
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                ) : (
-                  <InlineAlert tone="warning">
-                    No bank account yet. Add it before the assessment is submitted. The household can&apos;t be paid
-                    without one.
-                  </InlineAlert>
-                )}
-              </div>
-            </Panel>
-          ) : null}
+            }
+            actions={
+              canEditBank ? (
+                <Button size="sm" variant="ghost" onClick={() => setBasicOpen(true)}>
+                  <Pencil />
+                  Edit
+                </Button>
+              ) : null
+            }
+          >
+            <div className="space-y-4">
+              {beneficiary.pendingBankChange ? (
+                <InlineAlert
+                  tone="warning"
+                  title="A change to this account is waiting for approval"
+                  action={
+                    isAdmin ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href="/dashboard/bank-changes">
+                          <ArrowRightLeft />
+                          Open request
+                        </Link>
+                      </Button>
+                    ) : null
+                  }
+                >
+                  Another administrator must approve or reject it. Payments go to the account below until then,
+                  and the household can&apos;t be paid while the request waits.
+                </InlineAlert>
+              ) : null}
+              {beneficiary.bankAccount?.accountNumber ? (
+                <DetailList
+                  items={[
+                    { label: "Bank", value: beneficiary.bankAccount.bankName ?? beneficiary.bankAccount.bankCode },
+                    {
+                      label: "Account number",
+                      value: <span className="font-mono">{beneficiary.bankAccount.accountNumber}</span>,
+                    },
+                    { label: "Account holder", value: beneficiary.bankAccount.accountHolderName },
+                    ...(beneficiary.bankAccountChangedAt
+                      ? [
+                          {
+                            label: "Last changed",
+                            value: [
+                              formatDateTime(beneficiary.bankAccountChangedAt),
+                              beneficiary.bankAccountChangedByName
+                                ? `by ${beneficiary.bankAccountChangedByName}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" "),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              ) : (
+                <InlineAlert tone="warning">
+                  {isInstitution
+                    ? "No payout account yet. The institution can't be pooled or paid without one."
+                    : "No bank account yet. Add it before the assessment is submitted. The household can't be paid without one."}
+                </InlineAlert>
+              )}
+            </div>
+          </Panel>
 
           <Panel title="Location">
             <DetailList
@@ -415,7 +426,8 @@ export default function BeneficiaryDetailPage() {
         </div>
 
         <div className="space-y-6">
-          {isInstitution ? null : (
+          {/* Institutions enter the pool only through an ADMIN's FAST_TRACK entry; other roles get 403 for them. */}
+          {isInstitution && !isAdmin ? null : (
             <WhitelistPanel
               beneficiaryId={beneficiary.id}
               beneficiaryName={beneficiary.fullName}
@@ -495,8 +507,9 @@ export default function BeneficiaryDetailPage() {
         </div>
       </div>
 
-      {!isInstitution && canEdit ? (
+      {canEdit ? (
         <BasicDetailsDialog
+          bankOnly={isInstitution}
           beneficiaryId={beneficiary.id}
           initial={beneficiary}
           open={basicOpen}
