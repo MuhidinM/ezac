@@ -199,6 +199,12 @@ type Props = {
   externalErrors?: Record<string, string>;
   /** Whether the bank account may still change; see BankLock. */
   bankLock?: BankLock;
+  /**
+   * Institutions: only the payout account (bankCode, bankAccountNumber,
+   * bankAccountHolderName). They have no section B, so those fields are hidden
+   * and never sent.
+   */
+  bankOnly?: boolean;
 };
 
 export function BasicDetailsDialog({
@@ -210,6 +216,7 @@ export function BasicDetailsDialog({
   onReload,
   externalErrors,
   bankLock = null,
+  bankOnly = false,
 }: Props) {
   const pendingBankChange = !!initial.pendingBankChange;
   const payoutBanks = usePayoutBanks(open);
@@ -372,10 +379,16 @@ export function BasicDetailsDialog({
       <DialogContent className="max-w-2xl">
         <form onSubmit={onSubmit} className="space-y-5">
           <DialogHeader>
-            <DialogTitle className="text-navy">Edit basic details</DialogTitle>
+            <DialogTitle className="text-navy">{bankOnly ? "Edit payout account" : "Edit basic details"}</DialogTitle>
             <DialogDescription>
-              Applicant information (section B). Region comes from the
-              registration branch and can&apos;t be changed here.
+              {bankOnly ? (
+                <>Use the institution&apos;s registered (legal) name as the account holder, so the bank&apos;s name check passes at payout.</>
+              ) : (
+                <>
+                  Applicant information (section B). Region comes from the registration branch and can&apos;t be
+                  changed here.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -409,7 +422,7 @@ export function BasicDetailsDialog({
           ) : null}
           {error ? <InlineAlert>{error}</InlineAlert> : null}
 
-          <div className={requested ? "hidden" : "grid gap-4 sm:grid-cols-2"}>
+          <div className={requested || bankOnly ? "hidden" : "grid gap-4 sm:grid-cols-2"}>
             <FormField label="Full name" htmlFor="bd-name" error={fieldError("fullName")} className="sm:col-span-2">
               <Input id="bd-name" value={details.fullName} onChange={(e) => set("fullName", e.target.value)} />
             </FormField>
@@ -616,7 +629,7 @@ export function BasicDetailsDialog({
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSaving}>
-                  {isSaving ? "Saving…" : showPhoneWarning ? "Save with the new phone" : "Save details"}
+                  {isSaving ? "Saving…" : showPhoneWarning ? "Save with the new phone" : bankOnly ? "Save account" : "Save details"}
                 </Button>
               </>
             )}
