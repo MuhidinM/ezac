@@ -5,6 +5,7 @@ import {
   assessedValue,
   canChangeTrack,
   canWhitelistInstitution,
+  institutionDocuments,
   institutionWhitelistWarnings,
   isInstitution,
   missingKycDocuments,
@@ -68,6 +69,14 @@ describe("institution checks before a whitelist request", () => {
         { documentCode: "AUTHORITY_TO_ACT" },
       ]),
     ).toEqual([]);
+  });
+
+  it("reads the documents list in each shape the backend sends", () => {
+    const doc = { documentCode: "TAX_STATUS" };
+    expect(institutionDocuments(undefined)).toBeNull();
+    expect(institutionDocuments([doc])).toEqual([doc]);
+    expect(institutionDocuments({ items: [doc] })).toEqual([doc]);
+    expect(institutionDocuments({ documents: [doc] })).toEqual([doc]);
   });
 
   it("warns when not verified or KYC is incomplete, and stays quiet when unknown", () => {
