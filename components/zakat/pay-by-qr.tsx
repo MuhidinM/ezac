@@ -24,6 +24,7 @@ import {
   SecondaryButton,
   TextInput,
 } from "@/components/account/ui";
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -52,7 +53,7 @@ async function call(
   body?: unknown,
 ): Promise<Answer> {
   try {
-    const response = await fetch(`/bff/zakat/pay${path}`, {
+    const response = await bffFetch(`/bff/zakat/pay${path}`, {
       method,
       headers:
         body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -525,7 +526,7 @@ export function PayByQr({
             </p>
           </div>
         ) : (
-          <form onSubmit={create} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={create} className="flex flex-col gap-4" noValidate>
             {payment &&
             (payment.status === "failed" || payment.status === "cancelled") ? (
               <Notice tone="info">{t.failed}</Notice>

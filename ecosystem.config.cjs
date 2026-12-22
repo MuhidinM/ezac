@@ -11,7 +11,7 @@
 //   ALLOW_INSECURE_AUTH_COOKIES=true
 //                         Only if the site is served over plain HTTP (no TLS in front).
 //                         Without it, sign-in cookies are Secure and need HTTPS.
-//   SITE_URL, TRUST_ROLELESS_ACCOUNTS, GIT_SHA: optional, see README.md.
+//   SITE_URL, AUTH_DEVICE_SECRET, TRUST_ROLELESS_ACCOUNTS, GIT_SHA: optional, see README.md.
 //
 // Where to set them (either works):
 //   1. /var/www/ezac/.env.production, one KEY=value per line. Next reads it at build
@@ -39,6 +39,7 @@ const PASS_THROUGH = [
   // deploymentId, which must be the same in both (else every navigation reloads).
   "EZAC_DEPLOYMENT_ID",
   "SITE_URL",
+  "AUTH_DEVICE_SECRET",
   "ALLOW_INSECURE_AUTH_COOKIES",
   "TRUST_ROLELESS_ACCOUNTS",
 ];

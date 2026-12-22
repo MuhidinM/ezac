@@ -46,7 +46,7 @@ export function SignInForm({ t }: { t: Strings }) {
   return (
     <div className="mx-auto max-w-md">
       <Card>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
           {noticeKey ? <Notice tone={noticeKey === "ended" ? "info" : "success"}>{s[noticeKey]}</Notice> : null}
           <Field label={s.phone}>
             {(id) => (

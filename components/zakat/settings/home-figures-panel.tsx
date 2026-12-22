@@ -393,7 +393,7 @@ function HomeFiguresForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form method="post" onSubmit={onSubmit} className="space-y-4">
       {conflict ? (
         <InlineAlert
           tone="error"

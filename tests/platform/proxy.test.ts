@@ -8,6 +8,7 @@ import {
   PASSWORD_CHANGE_COOKIE,
   REFRESH_TOKEN_COOKIE,
 } from "@/lib/auth/constants";
+import { CSRF_HEADER, csrfCookieName, newCsrfToken } from "@/lib/auth/csrf";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
 
 import { accessToken } from "./fixtures/tokens";
@@ -25,12 +26,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Writes carry a valid CSRF token, as our pages send it; tests/security/csrf.test.ts covers the token itself. */
 function request(
   path: string,
   options: { method?: string; cookies?: Record<string, string>; headers?: Record<string, string> } = {},
 ) {
   const headers = new Headers({ host: "ezac.example", ...options.headers });
   const cookies = Object.entries(options.cookies ?? {});
+  if (options.method && options.method !== "GET") {
+    const token = newCsrfToken();
+    headers.set(CSRF_HEADER, token);
+    cookies.push([csrfCookieName(true), token]);
+  }
   if (cookies.length) headers.set("cookie", cookies.map(([name, value]) => `${name}=${value}`).join("; "));
   return new NextRequest(`https://ezac.example${path}`, { method: options.method ?? "GET", headers });
 }

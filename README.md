@@ -44,6 +44,7 @@ set in the process environment wins over the files. See `.env.example` for a tem
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | Build (copied into the browser code) | Google Maps key for the impact map on the home page. Without it the map shows a placeholder. Restrict the key to the site's domain in Google Cloud. |
 | `NEXT_PUBLIC_IDLE_MINUTES` | Optional | Build (copied into the browser code) | Minutes without input before the staff portal signs the user out (after a one-minute warning). Default 15; values above 45 are cut to 45 so the portal signs out, saving open forms, before the backend's 60-minute staff idle limit ends the session. |
 | `SITE_URL` | Recommended in production | Build and runtime | The exact public origin users open (scheme, host and port), e.g. `https://ezac.gov.et`. Used for absolute URLs in page metadata, `robots.txt`, `sitemap.xml` and `llms.txt` (without it they use `https://ezaac.com`), and by the cross-site check on `/bff` writes: when nginx rewrites `Host`, this is the only origin allowed to save, so `www`, IP and `http://` addresses must redirect to it. Set it before the build: static pages read it then. |
+| `AUTH_DEVICE_SECRET` | Recommended in production | Runtime | At least 32 random characters (`openssl rand -hex 32`). Signs the cookie that marks a browser which signed in before, so an attack on an account doesn't keep its owner out. Without it, known browsers are forgotten at every restart and deploy. Changing it does the same, and signs nobody out. |
 | `GIT_SHA` | Optional | Runtime | Release id shown in error and CSP log lines. The deploy workflow passes the commit to `deploy.sh`; pm2 falls back to the checked-out commit. |
 | `ALLOW_INSECURE_AUTH_COOKIES` | Only for a plain-HTTP test host | Runtime | `true` lets sign-in cookies work without HTTPS. Never set it in production. |
 | `TRUST_ROLELESS_ACCOUNTS` | Only if the gateway issues accounts without roles | Runtime | `true` gives accounts with no ADMIN, BRANCH or FIELD_OFFICER role the old default access. Without it they get no portal access. |
@@ -71,6 +72,8 @@ set in the process environment wins over the files. See `.env.example` for a tem
 - **Sessions** live in httpOnly, SameSite=Lax cookies (Secure in production) holding the gateway's access and refresh
   tokens. `proxy.ts` sends signed-out visitors from `/dashboard` to `/login`; the staff `/bff` routes check the
   session and role again, and the gateway has the final say.
+- **Writes** from the browser must go through `apiClient`, `donorRequest` or `bffFetch` (`lib/api/bff-fetch.ts`), which
+  add the CSRF token. A plain `fetch()` with POST, PUT, PATCH or DELETE to `/bff` gets 403 `CSRF_TOKEN_INVALID`.
 - **Security headers** (CSP, frame blocking, HSTS, Permissions-Policy) are set in `next.config.ts`. The full Content
   Security Policy runs in report-only mode; reports arrive at `/bff/csp-report` and are logged.
 - **Logs**: every server log line is one JSON object written by `logEvent()` in `lib/api/log.ts`, with `level`,
@@ -155,7 +158,7 @@ On the server, install log rotation once: `pm2 install pm2-logrotate`. Logs are 
 ### Reverse proxy (nginx)
 
 The app relies on these headers from the proxy in front of `next start`. Without them the login rate limit sees every
-visitor as one address, and the cross-site check on `/bff` writes can't tell the site's own pages from others.
+visitor as one address (or, if nginx passes on an `X-Real-IP` the visitor sent, whatever address they make up), and the cross-site check on `/bff` writes can't tell the site's own pages from others.
 
 ```nginx
 location / {

@@ -200,7 +200,7 @@ export function InstitutionDetailsForm() {
       wide
       error={error}
     >
-      <form onSubmit={onSubmit} className="space-y-8" noValidate>
+      <form method="post" onSubmit={onSubmit} className="space-y-8" noValidate>
         <fieldset className="space-y-4">
           <legend className={typeScale.panelTitle}>Organisation</legend>
           <div className="grid gap-4 sm:grid-cols-2">

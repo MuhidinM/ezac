@@ -76,7 +76,7 @@ export function ClaimPayment({
     <Card id="claim" title={c.title} intro={c.intro}>
       <p className="mb-2 text-sm text-muted-ink">{c.help}</p>
       <p className="mb-4 text-sm text-muted-ink">{c.coopAccount}</p>
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto]" noValidate>
+      <form method="post" onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto]" noValidate>
         <Field label={c.paymentId}>
           {(id) => (
             <TextInput

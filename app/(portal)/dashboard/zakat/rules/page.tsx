@@ -332,7 +332,7 @@ function CalculatorRules() {
           <ErrorAlert error={schema.error} onRetry={schema.reload} />
 
           {editing ? (
-            <form onSubmit={onSave}>
+            <form method="post" onSubmit={onSave}>
               <Panel
                 title="New version"
                 description={`Starting from v${current?.version ?? "—"}. Saving creates a new version; existing ones stay unchanged.`}

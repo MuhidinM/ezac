@@ -36,9 +36,25 @@ For reviewers. Details are in README.md, "Architecture".
   never sees them and never calls the gateway directly.
 - **Access:** every `/bff` route checks the session and role before calling the gateway, which checks them again.
   Routes that call a public gateway endpoint on behalf of staff first confirm the token with the gateway.
-- **Cross-site requests:** `/bff` writes from another origin are refused (`proxy.ts`).
-- **Sign-in:** failed attempts are limited per account and IP; a temporary password must be changed before the
-  portal opens.
+- **Cross-site requests:** every `/bff` write must carry a CSRF token: 32 random bytes in an HttpOnly, SameSite=Strict
+  cookie (`__Host-ezac_csrf`) that our pages read from `GET /bff/csrf` and repeat in the `x-csrf-token` header
+  (`lib/auth/csrf.ts`). It changes at sign-in and sign-out. Writes whose Origin or `Sec-Fetch-Site` names another site
+  are refused as well (`proxy.ts`). The only writes without a token are the two report sinks (`/bff/csp-report`,
+  `/bff/client-error`), which use no session, and the loopback-only `/bff/internal/expire-public`. No GET changes data.
+- **Critical actions:** changing a password and deleting a donor account ask for the current password again. Payouts do
+  not (they have a separate prepare and confirm step).
+- **Sign-in:** wrong passwords are limited for staff and donors alike (`lib/auth/rate-limit.ts`): 5 per account and
+  address and 30 per address in 15 minutes, and 10 per account from anywhere in an hour. Each time a limit is reached
+  again the wait doubles, up to one hour; it always ends by itself. A browser that has signed in to the account before
+  (a signed cookie, `lib/auth/device.ts`) has its own limit of 5, so an attacker can't lock the real user out of it.
+  The counts are in memory and a restart clears them: Keycloak's brute-force detection must be on as well, since the
+  gateway's login is reachable without this app. A temporary password must be changed before the portal opens.
+- **New passwords:** at least 10 characters with upper and lower case, a digit and a symbol, and not a common one
+  (`lib/registration/common-password.ts`), checked in the form and again in `/bff`. Passwords leaked elsewhere are not
+  checked here.
+- **Secrets in addresses:** forms use `method="post"`, so one sent before the page's scripts load keeps its fields out
+  of the address. `/bff` answers 400 to a password, code or token in the query string, and a page address with one is
+  redirected to the same page without it (`proxy.ts`).
 - **Uploads and files:** request bodies are size-capped; served files that could run script are forced to download.
 - **Headers:** a Content Security Policy (still partly report-only), frame blocking, HSTS and a Permissions-Policy
   (`next.config.ts`).

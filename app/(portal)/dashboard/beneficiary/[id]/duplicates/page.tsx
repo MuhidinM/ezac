@@ -333,7 +333,7 @@ function DuplicateReviewView() {
 
           {isOpen ? (
             <Panel title="Resolve">
-              <form onSubmit={onSubmit} className="space-y-4">
+              <form method="post" onSubmit={onSubmit} className="space-y-4">
                 {submitError ? <InlineAlert>{submitError}</InlineAlert> : null}
                 {/* Not `required`: Radix then adds hidden native radios with no name, and a
                     browser that follows the spec (Firefox) treats the unchosen one as missing and

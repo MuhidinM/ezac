@@ -312,7 +312,7 @@ export function ManualIdentityForm() {
       wide
       error={error}
     >
-      <form onSubmit={onSubmit} className="space-y-8">
+      <form method="post" onSubmit={onSubmit} className="space-y-8">
         {needsPrintedCode ? (
           <InlineAlert tone="warning" title="This branch has no registration codes left">
             Enter the printed code from the household&apos;s card. Without one, ask an administrator to generate

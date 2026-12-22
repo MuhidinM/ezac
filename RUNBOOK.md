@@ -121,9 +121,11 @@ exceptions are sign-in events, which keep the account name (and the IP for refus
 | `request_error` | error | A page or route failed on the server; `digest` is the user's reference | The web app owner |
 | `client_error` | error | A browser hit an error (`source`: `error`, `unhandledrejection`, `boundary`); `browser` is the family only | The web app owner, if it repeats |
 | `login_refused` | warn | Wrong password, disabled or unknown account (`reason` from the gateway) | Many for one `account` or `ip`: a guessing attempt |
+| `login_attack_suspected` | warn | 100 failed sign-ins on the whole site within 15 minutes (logged once per 15 minutes) | The `login_refused` lines: many accounts from many `ip`s is password spraying. Block the addresses in nginx and tell the Keycloak owner |
 | `login_no_role` | warn | Signed in but has no ADMIN, BRANCH or FIELD_OFFICER role | Keycloak role mapping for that account |
 | `login_failed`, `login_unreadable` | error | The sign-in service failed or answered without tokens | Keycloak and the auth service |
 | `origin_refused`, `origin_unverifiable` | warn | A save from another origin was blocked, or can't be checked | `SITE_URL` and the nginx `Host` header (README, "Reverse proxy") |
+| `csrf_refused` | warn | A `/bff` write came without a valid CSRF token (at most 20 lines a minute) | A few right after a deploy: tabs opened before it. Many at other times: a script or scanner, or a new screen that doesn't use `bffFetch` |
 | `csp_violation` | warn | The browser blocked or would block a resource | Expected now and then; a new `blocked` host after a deploy needs a look |
 | `logout_cookie_clear_failed` | error | Sign-out fell back to expiring the cookies on the response | Nothing, unless it repeats |
 
@@ -135,8 +137,10 @@ Browser reports are capped at 10 per browser and 120 in total per minute, so a l
 | --- | --- | --- |
 | Every staff screen says "The service is not responding" | Gateway down or unreachable (`gateway_unreachable`) | `curl /bff/health?deep=1`; check the gateway; on certificate errors check `NODE_EXTRA_CA_CERTS` |
 | Staff are asked to sign in again and again | Keycloak refusing refresh tokens, or clocks out of sync | Keycloak status; server time (`timedatectl`) |
-| "Too many sign-in attempts" for a real user | 5 failures per account and IP, or 30 per IP, in 15 minutes | Wait 15 minutes. The count is in the app's memory: a restart clears it, so don't restart just for this |
+| "Too many sign-in attempts" for a real user | 5 failures per account and IP or 30 per IP in 15 minutes, or 10 per account from anywhere in an hour. The wait doubles each time, up to an hour | Wait as long as the message says, or use a browser that has signed in to the account before: it has its own limit. The count is in the app's memory: a restart clears it for attackers too, so don't restart just for this |
 | Saving anything gives "This request came from another website" | `origin_refused`: `SITE_URL` doesn't match the address users open, or nginx rewrites `Host` | Set `SITE_URL` exactly (scheme, host, port) or `proxy_set_header Host $http_host;` |
+| The sign-in page just reloads after "Log In" | The form was sent before the page's scripts loaded (slow connection, or scripts blocked) | Try again once the page has finished loading. No password was used or logged |
+| Saving gives "This page is out of date. Reload it and try again" | `csrf_refused`: the tab was opened before a deploy that changed the CSRF token, or cookies are blocked | Reload the page; allow cookies for the site |
 | Public figures are old or missing | The public pages refresh every few minutes from the gateway's public endpoints | `gateway_*` lines for those endpoints |
 | The app restarts by itself | pm2's 1 GB memory limit (`max_memory_restart`) | `pm2 status ezac` restarts count; report to the web app owner with the time |
 

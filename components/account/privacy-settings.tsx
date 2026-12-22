@@ -124,7 +124,7 @@ export function PrivacySettings({
       <div className="mt-8 border-t border-black/5 pt-6">
         <h3 className="text-base font-semibold text-navy">{d.title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-ink">{d.intro}</p>
-        <form onSubmit={remove} className="mt-4 flex flex-col gap-3 sm:max-w-sm" noValidate>
+        <form method="post" onSubmit={remove} className="mt-4 flex flex-col gap-3 sm:max-w-sm" noValidate>
           <Field label={d.password}>
             {(id) => (
               <PasswordInput

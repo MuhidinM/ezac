@@ -5,6 +5,8 @@ import { gatewayRequest } from "@/lib/api/gateway";
 import { logEvent, oneLine } from "@/lib/api/log";
 import type { MeProfile } from "@/lib/api/types";
 import { newRequestId, readUpstreamJson, upstreamFetch } from "@/lib/api/upstream";
+import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
+import { knownDevice, rememberDevice } from "@/lib/auth/device";
 import { authError, clientIp, isJsonRequest } from "@/lib/auth/http";
 import { type AttemptOutcome, UNKNOWN_IP, loginLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
 import {
@@ -102,7 +104,7 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request);
   const account = accountKey(username);
-  const attempt = loginLimiter.begin(ip, account);
+  const attempt = loginLimiter.begin(ip, account, await knownDevice(account));
   if (attempt.retryAfter > 0) {
     return authError(429, tooManyAttemptsMessage(attempt.retryAfter), { "Retry-After": String(attempt.retryAfter) });
   }
@@ -206,6 +208,8 @@ async function signIn(
     },
     { secure: shouldUseSecureCookies(request), passwordChangeRequired: tokens.passwordChangeRequired },
   );
+  await rotateCsrfToken(request);
+  await rememberDevice(request, account);
 
   return NextResponse.json(
     {

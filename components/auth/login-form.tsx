@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { forgetLoginName, rememberLoginName } from "@/components/auth/login-name";
 import { RESUME_REASON, announceSignedIn, closeResumeTab } from "@/components/auth/resume-sign-in";
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { defaultDashboardPath } from "@/lib/auth/constants";
 import { idleMinutes } from "@/lib/auth/idle";
 import { fetchSession } from "@/lib/auth/use-session";
@@ -52,7 +53,7 @@ export function LoginForm() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/bff/auth/login", {
+      const response = await bffFetch("/bff/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -96,7 +97,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-8 space-y-4">
       {passwordChanged ? (
         <p
           role="status"

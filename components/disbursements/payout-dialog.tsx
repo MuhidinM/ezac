@@ -398,7 +398,7 @@ export function PayoutDialog({
         ) : null}
 
         {!payout ? (
-          <form onSubmit={prepare} className="space-y-4">
+          <form method="post" onSubmit={prepare} className="space-y-4">
             <DetailList
               columns={2}
               items={[

@@ -1,3 +1,4 @@
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { ApiError, parseFieldErrors } from "@/lib/api/errors";
 import { type ApiWarning, parseWarnings } from "@/lib/api/warnings";
 
@@ -68,7 +69,7 @@ export async function apiClientWithWarnings<T>(
   let response: Response;
   let raw: string;
   try {
-    response = await fetch(path, {
+    response = await bffFetch(path, {
       ...init,
       headers: {
         // FormData bodies need the browser to set the multipart boundary.

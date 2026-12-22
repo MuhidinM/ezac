@@ -279,7 +279,7 @@ function RegionDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && !confirming && onClose()}>
       <DialogContent className="max-w-lg">
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-navy">{region.name}</DialogTitle>
             <DialogDescription>Usually only the two figures change. The public map updates straight away when you save.</DialogDescription>

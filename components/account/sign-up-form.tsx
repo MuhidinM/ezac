@@ -15,7 +15,7 @@ import {
   SecondaryButton,
   TextInput,
 } from "@/components/account/ui";
-import { passwordAcceptable } from "@/lib/account/password";
+import { passwordProblem } from "@/lib/account/password";
 import { LocalizedLink, useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { toAsciiNumber } from "@/lib/i18n/digits";
@@ -86,7 +86,8 @@ export function SignUpForm({ t }: { t: Strings }) {
     if (!challenge?.id) return;
     setError(null);
     setInfo(null);
-    if (!passwordAcceptable(password)) return setError(t.errors.weakPassword);
+    const problem = passwordProblem(password);
+    if (problem) return setError(problem === "common" ? t.errors.commonPassword : t.errors.weakPassword);
     if (password !== confirm) return setError(t.password.mismatch);
     setBusy(true);
     const result = await donorRequest<{ signedIn: boolean }>(`auth/sign-up/${encodeURIComponent(challenge.id)}/verify`, {
@@ -105,7 +106,7 @@ export function SignUpForm({ t }: { t: Strings }) {
     <div className="mx-auto max-w-md">
       <Card>
         {!challenge ? (
-          <form onSubmit={start} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={start} className="flex flex-col gap-4" noValidate>
             <Field label={s.fullName}>
               {(id) => (
                 <TextInput
@@ -147,7 +148,7 @@ export function SignUpForm({ t }: { t: Strings }) {
             </p>
           </form>
         ) : (
-          <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={verify} className="flex flex-col gap-4" noValidate>
             <Notice tone="info">
               {format(s.codeSent, { phone: "⁦" + (challenge.phone ?? phone) + "⁩" })}
             </Notice>

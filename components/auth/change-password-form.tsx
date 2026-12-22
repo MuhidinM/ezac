@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { forgetLoginName, readLoginName } from "@/components/auth/login-name";
 import { PasswordProblems, passwordProblemsFrom } from "@/components/auth/password-problems";
 import { announceSignedIn, closeResumeTab } from "@/components/auth/resume-sign-in";
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { ApiError } from "@/lib/api/errors";
 import { apiClient } from "@/lib/api/client";
 import { sendToSignIn } from "@/lib/auth/client-session";
@@ -22,7 +23,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 async function signInWithNewPassword(username: string | null, password: string): Promise<boolean> {
   if (!username) return false;
   try {
-    const response = await fetch("/bff/auth/login", {
+    const response = await bffFetch("/bff/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
@@ -112,7 +113,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-8 space-y-4">
       {error || problems.length > 0 ? (
         <div
           role="alert"
