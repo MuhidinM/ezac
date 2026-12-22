@@ -244,6 +244,7 @@ const account = {
     notDonorAccount: "This account can't use donor pages. Staff use the staff portal; households use the EZAC app.",
     invalidPhone: "Enter an Ethiopian mobile number, such as 0911 234 567.",
     weakPassword: "Choose a stronger password that meets every rule below.",
+    commonPassword: "This password is too common. Choose one that is harder to guess.",
     otpWrong: "That code is wrong. Attempts left: {n}.",
     otpExpired: "That code has expired. Ask for a new one.",
     otpLocked: "Too many wrong codes. Start again.",

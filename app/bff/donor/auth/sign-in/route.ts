@@ -4,6 +4,7 @@ import { logEvent, oneLine } from "@/lib/api/log";
 import { readUpstreamJson, upstreamFetch } from "@/lib/api/upstream";
 import { donorError, donorFailure, readDonorForm, textField } from "@/lib/account/bff";
 import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
+import { knownDevice, rememberDevice } from "@/lib/auth/device";
 import { checkDonorToken, revokeSession, setDonorCookies } from "@/lib/auth/donor-session";
 import { clientIp } from "@/lib/auth/http";
 import { type AttemptOutcome, UNKNOWN_IP, donorLoginLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   const username = normalizePhoneToE164(phone);
   const ip = clientIp(request);
-  const attempt = donorLoginLimiter.begin(ip, username);
+  const attempt = donorLoginLimiter.begin(ip, username, await knownDevice(username));
   if (attempt.retryAfter > 0) {
     return donorError(429, "TOO_MANY_ATTEMPTS", tooManyAttemptsMessage(attempt.retryAfter), {
       "Retry-After": String(attempt.retryAfter),
@@ -128,5 +129,6 @@ async function signIn(
     { secure: shouldUseSecureCookies(request) },
   );
   await rotateCsrfToken(request);
+  await rememberDevice(request, username);
   return bffJson({ success: true, data: { signedIn: true }, message: "Signed in" });
 }

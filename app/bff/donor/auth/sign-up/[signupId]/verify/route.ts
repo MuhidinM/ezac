@@ -1,6 +1,7 @@
 import { bffJson } from "@/lib/api/bff";
 import { ApiError } from "@/lib/api/errors";
 import { donorError, donorFailure, postPublicAuth, readDonorForm, textField } from "@/lib/account/bff";
+import { passwordAcceptable } from "@/lib/account/password";
 import { isPublicId } from "@/lib/account/query";
 import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
 import { checkDonorToken, revokeSession, setDonorCookies } from "@/lib/auth/donor-session";
@@ -33,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ sig
     return donorFailure(error, "donor/sign-up verify");
   }
   if (!/^\d{4,8}$/.test(otp)) return donorError(400, "OTP_WRONG", "Enter the code from the SMS.");
-  if (!password || password.length > 128) return donorError(400, "WEAK_PASSWORD", "Choose a stronger password.");
+  if (!passwordAcceptable(password)) return donorError(400, "WEAK_PASSWORD", "Choose a stronger password.");
 
   const attempt = donorCodeLimiter.begin(clientIp(request), signupId);
   if (attempt.retryAfter > 0) {

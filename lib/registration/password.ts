@@ -1,3 +1,5 @@
+import { isCommonPassword } from "@/lib/registration/common-password";
+
 export type PasswordValidationResult = {
   valid: boolean;
   errors: string[];
@@ -23,6 +25,10 @@ export function validatePassword(
   }
   if (!/[^A-Za-z0-9]/.test(password)) {
     errors.push("Password must include at least one special character");
+  }
+  // Only worth saying once the rules above are met.
+  if (errors.length === 0 && isCommonPassword(password)) {
+    errors.push("This password is too common. Choose one that is harder to guess");
   }
   if (password !== confirmPassword) {
     errors.push("Passwords do not match");

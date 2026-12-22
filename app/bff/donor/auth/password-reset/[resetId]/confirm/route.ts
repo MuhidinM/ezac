@@ -1,6 +1,7 @@
 import { bffJson } from "@/lib/api/bff";
 import { ApiError } from "@/lib/api/errors";
 import { donorError, donorFailure, postPublicAuth, readDonorForm, textField } from "@/lib/account/bff";
+import { passwordAcceptable } from "@/lib/account/password";
 import { isPublicId } from "@/lib/account/query";
 import { clientIp } from "@/lib/auth/http";
 import { type AttemptOutcome, donorCodeLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ res
     return donorFailure(error, "donor/password-reset confirm");
   }
   if (!/^\d{4,8}$/.test(code)) return donorError(400, "OTP_WRONG", "Enter the code from the SMS.");
-  if (!newPassword || newPassword.length > 128) return donorError(400, "WEAK_PASSWORD", "Choose a stronger password.");
+  if (!passwordAcceptable(newPassword)) return donorError(400, "WEAK_PASSWORD", "Choose a stronger password.");
 
   const attempt = donorCodeLimiter.begin(clientIp(request), resetId);
   if (attempt.retryAfter > 0) {

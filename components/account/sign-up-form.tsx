@@ -15,7 +15,7 @@ import {
   SecondaryButton,
   TextInput,
 } from "@/components/account/ui";
-import { passwordAcceptable } from "@/lib/account/password";
+import { passwordProblem } from "@/lib/account/password";
 import { LocalizedLink, useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { toAsciiNumber } from "@/lib/i18n/digits";
@@ -86,7 +86,8 @@ export function SignUpForm({ t }: { t: Strings }) {
     if (!challenge?.id) return;
     setError(null);
     setInfo(null);
-    if (!passwordAcceptable(password)) return setError(t.errors.weakPassword);
+    const problem = passwordProblem(password);
+    if (problem) return setError(problem === "common" ? t.errors.commonPassword : t.errors.weakPassword);
     if (password !== confirm) return setError(t.password.mismatch);
     setBusy(true);
     const result = await donorRequest<{ signedIn: boolean }>(`auth/sign-up/${encodeURIComponent(challenge.id)}/verify`, {
