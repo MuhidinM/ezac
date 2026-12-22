@@ -137,6 +137,7 @@ Browser reports are capped at 10 per browser and 120 in total per minute, so a l
 | Staff are asked to sign in again and again | Keycloak refusing refresh tokens, or clocks out of sync | Keycloak status; server time (`timedatectl`) |
 | "Too many sign-in attempts" for a real user | 5 failures per account and IP, or 30 per IP, in 15 minutes | Wait 15 minutes. The count is in the app's memory: a restart clears it, so don't restart just for this |
 | Saving anything gives "This request came from another website" | `origin_refused`: `SITE_URL` doesn't match the address users open, or nginx rewrites `Host` | Set `SITE_URL` exactly (scheme, host, port) or `proxy_set_header Host $http_host;` |
+| The sign-in page just reloads after "Log In" | The form was sent before the page's scripts loaded (slow connection, or scripts blocked) | Try again once the page has finished loading. No password was used or logged |
 | Public figures are old or missing | The public pages refresh every few minutes from the gateway's public endpoints | `gateway_*` lines for those endpoints |
 | The app restarts by itself | pm2's 1 GB memory limit (`max_memory_restart`) | `pm2 status ezac` restarts count; report to the web app owner with the time |
 

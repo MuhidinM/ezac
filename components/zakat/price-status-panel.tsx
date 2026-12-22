@@ -526,7 +526,7 @@ function ManualPricesForm({
   ) : null;
 
   return step === "edit" ? (
-    <form onSubmit={review} className="space-y-4" noValidate>
+    <form method="post" onSubmit={review} className="space-y-4" noValidate>
       <DialogHeader>
         <DialogTitle className="text-navy">Change prices</DialogTitle>
         <DialogDescription>

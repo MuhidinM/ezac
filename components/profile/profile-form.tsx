@@ -152,7 +152,7 @@ function AccountDetails({
           : "How your name appears across EZAC. An administrator manages these details."
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
         {error ? <InlineAlert>{error}</InlineAlert> : null}
         <FormField
@@ -259,7 +259,7 @@ function ChangePassword() {
 
   return (
     <Panel title="Password" description="You'll be signed out and asked to sign in with the new password.">
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         {problems.length > 0 ? (
           <InlineAlert>
             <PasswordProblems problems={problems} />

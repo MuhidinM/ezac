@@ -287,7 +287,7 @@ function StoryForm({
         <InlineAlert tone="info">Save your changes before publishing.</InlineAlert>
       ) : null}
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form method="post" onSubmit={onSubmit} className="space-y-6">
         {conflict && onChanged ? <VersionConflictAlert onReload={onChanged} /> : null}
         {error ? <InlineAlert>{error}</InlineAlert> : null}
 

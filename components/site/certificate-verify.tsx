@@ -104,7 +104,7 @@ export function CertificateVerify({ t }: { t: Strings }) {
 
   return (
     <div className="card p-6">
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="certificate-id" className="sr-only">
           {t.label}
         </label>

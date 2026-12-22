@@ -115,7 +115,7 @@ export function EditBranchDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form method="post" onSubmit={onSubmit} className="space-y-5">
           <DialogHeader>
             <DialogTitle className="text-navy">Edit branch</DialogTitle>
             <DialogDescription>

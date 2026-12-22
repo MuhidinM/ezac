@@ -116,7 +116,7 @@ export function BulkReassignDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (isSaving ? null : onOpenChange(next))}>
       <DialogContent className="max-w-lg">
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-navy">Reassign open assessments</DialogTitle>
             <DialogDescription>

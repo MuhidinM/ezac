@@ -104,6 +104,7 @@ export function BeneficiaryEditForm({
 
   return (
     <form
+      method="post"
       onSubmit={onSubmit}
       className="space-y-4 rounded-xl border border-black/[0.06] bg-white p-5 shadow-xs"
     >

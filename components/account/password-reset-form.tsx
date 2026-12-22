@@ -95,7 +95,7 @@ export function PasswordResetForm({ t }: { t: Strings }) {
     <div className="mx-auto max-w-md">
       <Card>
         {!challenge ? (
-          <form onSubmit={start} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={start} className="flex flex-col gap-4" noValidate>
             <Field label={s.phone}>
               {(id) => (
                 <TextInput
@@ -118,7 +118,7 @@ export function PasswordResetForm({ t }: { t: Strings }) {
             </PrimaryButton>
           </form>
         ) : (
-          <form onSubmit={confirmReset} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={confirmReset} className="flex flex-col gap-4" noValidate>
             <Notice tone="info">{format(s.codeSent, { phone: "⁦" + (challenge.phone ?? phone) + "⁩" })}</Notice>
             <Field label={s.code}>
               {(id) => (

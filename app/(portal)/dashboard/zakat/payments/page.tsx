@@ -638,7 +638,7 @@ function CertificateCheck() {
 
   return (
     <Panel title="Check a certificate" description="Confirm a donor's zakat certificate number">
-      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
+      <form method="post" onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
         <FormField label="Certificate number" htmlFor="cert-id" className="w-64">
           <Input
             id="cert-id"

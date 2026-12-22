@@ -574,7 +574,7 @@ function VerificationDialog({
   return (
     <Dialog open={action !== null} onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent>
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-navy">
               {action === "verified" ? "Verify beneficiary" : "Reject beneficiary"}

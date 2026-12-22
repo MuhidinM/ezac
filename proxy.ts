@@ -47,6 +47,41 @@ const DONOR_BFF_PREFIX = "/bff/donor/";
 /** Public Zakat QR payments (app/bff/zakat/pay): the open payment lives in its own path-scoped cookie. */
 const QR_PAY_BFF = "/bff/zakat/pay";
 
+/**
+ * Query names that only a password, a one-time code or a token would have.
+ * Addresses are kept in browser history and in web server logs, so nothing
+ * secret may travel there (compared in lower case).
+ */
+const SECRET_QUERY_NAMES = new Set([
+  "password",
+  "currentpassword",
+  "newpassword",
+  "confirmpassword",
+  "confirmnewpassword",
+  "passwd",
+  "pwd",
+  "otp",
+  "paymenttoken",
+  "accesstoken",
+  "refreshtoken",
+]);
+
+function hasSecretInQuery(request: NextRequest): boolean {
+  return [...request.nextUrl.searchParams.keys()].some((name) => SECRET_QUERY_NAMES.has(name.toLowerCase()));
+}
+
+/** Loads the same page with GET and without any secret (or the login name sent with it) in the address. */
+function reloadWithoutSecrets(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+  if (hasSecretInQuery(request)) {
+    for (const name of [...url.searchParams.keys()]) {
+      const lower = name.toLowerCase();
+      if (SECRET_QUERY_NAMES.has(lower) || lower === "username" || lower === "phone") url.searchParams.delete(name);
+    }
+  }
+  return NextResponse.redirect(url, { status: 303, headers: { "Cache-Control": "no-store" } });
+}
+
 function bffError(status: number, message: string) {
   return NextResponse.json({ success: false, message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -236,7 +271,18 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/bff/")) {
+    if (hasSecretInQuery(request)) {
+      return bffError(400, "Passwords and codes can't be sent in the address.");
+    }
     return guardBff(request) ?? NextResponse.next();
+  }
+
+  // Forms are sent by script to /bff. A POST to a page is a form submitted
+  // before the scripts had loaded (method="post" keeps its fields out of the
+  // address): show the page again. A secret in the address is never used.
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  if (!isRead || hasSecretInQuery(request)) {
+    return reloadWithoutSecrets(request);
   }
 
   if (!isUnlocalizedPath(pathname)) {

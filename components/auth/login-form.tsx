@@ -96,7 +96,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-8 space-y-4">
       {passwordChanged ? (
         <p
           role="status"

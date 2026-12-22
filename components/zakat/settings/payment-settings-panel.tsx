@@ -191,7 +191,7 @@ function PaymentSettingsForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form method="post" onSubmit={onSubmit} className="space-y-4">
       {warning.test ? (
         <InlineAlert tone="error" title="Test mode: no real money moves">
           <ul className="list-disc space-y-0.5 pl-4">
@@ -420,7 +420,7 @@ function EthqrRegisterDialog({ onClose, onRegistered }: { onClose: () => void; o
   return (
     <Dialog open onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-w-lg">
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-navy">Register with EthQR</DialogTitle>
             <DialogDescription>

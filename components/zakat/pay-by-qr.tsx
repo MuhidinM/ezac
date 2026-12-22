@@ -525,7 +525,7 @@ export function PayByQr({
             </p>
           </div>
         ) : (
-          <form onSubmit={create} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={create} className="flex flex-col gap-4" noValidate>
             {payment &&
             (payment.status === "failed" || payment.status === "cancelled") ? (
               <Notice tone="info">{t.failed}</Notice>

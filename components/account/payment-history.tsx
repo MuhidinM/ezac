@@ -81,7 +81,7 @@ export function PaymentHistory({ t, causes, onSessionEnded }: { t: Strings; caus
 
   return (
     <Card id="history" title={h.title} intro={h.intro}>
-      <form onSubmit={apply} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_1fr_auto]" noValidate>
+      <form method="post" onSubmit={apply} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_1fr_auto]" noValidate>
         <Field label={h.from}>
           {(id) => (
             <TextInput id={id} type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />

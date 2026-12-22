@@ -377,7 +377,7 @@ export function BasicDetailsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form method="post" onSubmit={onSubmit} className="space-y-5">
           <DialogHeader>
             <DialogTitle className="text-navy">{bankOnly ? "Edit payout account" : "Edit basic details"}</DialogTitle>
             <DialogDescription>

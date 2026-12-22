@@ -107,7 +107,7 @@ export function ResolveForm({
 
   return (
     <>
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
         <div>
           <p className="text-sm font-semibold text-navy">{qr ? "Confirm this QR payment" : "Settle this payment"}</p>
           <p className="mt-0.5 text-xs text-black/60">

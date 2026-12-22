@@ -112,7 +112,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-8 space-y-4">
       {error || problems.length > 0 ? (
         <div
           role="alert"

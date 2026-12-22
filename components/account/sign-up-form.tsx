@@ -105,7 +105,7 @@ export function SignUpForm({ t }: { t: Strings }) {
     <div className="mx-auto max-w-md">
       <Card>
         {!challenge ? (
-          <form onSubmit={start} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={start} className="flex flex-col gap-4" noValidate>
             <Field label={s.fullName}>
               {(id) => (
                 <TextInput
@@ -147,7 +147,7 @@ export function SignUpForm({ t }: { t: Strings }) {
             </p>
           </form>
         ) : (
-          <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
+          <form method="post" onSubmit={verify} className="flex flex-col gap-4" noValidate>
             <Notice tone="info">
               {format(s.codeSent, { phone: "⁦" + (challenge.phone ?? phone) + "⁩" })}
             </Notice>

@@ -325,7 +325,7 @@ function UnitPricesForm({
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form method="post" onSubmit={onSubmit} className="space-y-5" noValidate>
       {message ? <InlineAlert>{message}</InlineAlert> : null}
       {spec.groups.map((group) => {
         const grid = (

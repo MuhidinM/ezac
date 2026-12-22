@@ -94,7 +94,7 @@ function TrackTargetForm({
   }
 
   return (
-    <form onSubmit={save} className="space-y-4">
+    <form method="post" onSubmit={save} className="space-y-4">
       <DetailList
         columns={2}
         items={[

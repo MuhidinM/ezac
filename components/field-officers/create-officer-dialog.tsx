@@ -97,7 +97,7 @@ export function CreateOfficerDialog({ open, onOpenChange, onCreated }: Props) {
       }}
     >
       <DialogContent className="max-w-xl">
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form method="post" onSubmit={onSubmit} className="space-y-5">
           <DialogHeader>
             <DialogTitle className="text-navy">New field officer</DialogTitle>
             <DialogDescription>

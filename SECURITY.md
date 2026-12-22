@@ -39,6 +39,9 @@ For reviewers. Details are in README.md, "Architecture".
 - **Cross-site requests:** `/bff` writes from another origin are refused (`proxy.ts`).
 - **Sign-in:** failed attempts are limited per account and IP; a temporary password must be changed before the
   portal opens.
+- **Secrets in addresses:** forms use `method="post"`, so one sent before the page's scripts load keeps its fields out
+  of the address. `/bff` answers 400 to a password, code or token in the query string, and a page address with one is
+  redirected to the same page without it (`proxy.ts`).
 - **Uploads and files:** request bodies are size-capped; served files that could run script are forced to download.
 - **Headers:** a Content Security Policy (still partly report-only), frame blocking, HSTS and a Permissions-Policy
   (`next.config.ts`).

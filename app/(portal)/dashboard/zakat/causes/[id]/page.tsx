@@ -377,7 +377,7 @@ function CauseForm({
         </Panel>
       ) : null}
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form method="post" onSubmit={onSubmit} className="space-y-6">
         {conflict && onReload ? <VersionConflictAlert onReload={onReload} /> : null}
         {error ? <InlineAlert>{error}</InlineAlert> : null}
 
