@@ -2,6 +2,7 @@ import { bffJson } from "@/lib/api/bff";
 import { ApiError } from "@/lib/api/errors";
 import { donorError, donorFailure, postPublicAuth, readDonorForm, textField } from "@/lib/account/bff";
 import { isPublicId } from "@/lib/account/query";
+import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
 import { checkDonorToken, revokeSession, setDonorCookies } from "@/lib/auth/donor-session";
 import { clientIp } from "@/lib/auth/http";
 import { type AttemptOutcome, donorCodeLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
@@ -66,6 +67,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ sig
       },
       { secure: shouldUseSecureCookies(request) },
     );
+    await rotateCsrfToken(request);
     return bffJson({ success: true, data: { signedIn: true } });
   } catch (error) {
     if (error instanceof ApiError && error.code && WRONG_CODE.has(error.code)) outcome.value = "failure";

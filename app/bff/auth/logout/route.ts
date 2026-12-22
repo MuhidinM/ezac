@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { gatewayRequest } from "@/lib/api/gateway";
 import { errorFields, logEvent } from "@/lib/api/log";
 import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth/constants";
+import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
 import { AUTH_REQUEST_TIMEOUT_MS, clearAuthCookies } from "@/lib/auth/session";
 
 /**
@@ -34,7 +35,7 @@ async function endUpstreamSession(refreshToken: string): Promise<void> {
   }
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   const response = NextResponse.json(
     { success: true, data: null, message: "Logged out" },
     { headers: { "Cache-Control": "no-store" } },
@@ -45,6 +46,7 @@ export async function POST() {
 
   try {
     await clearAuthCookies();
+    await rotateCsrfToken(request);
   } catch (error) {
     // Could not clear the cookies through next/headers.
     logEvent("error", "logout_cookie_clear_failed", errorFields(error));

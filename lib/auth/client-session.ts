@@ -1,5 +1,6 @@
 import { clearAllSubmitInputs } from "@/components/assessment/steps/step-submit";
 import { clearDraft } from "@/components/ngo-registration/draft-storage";
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { resetSessionCache } from "@/lib/auth/use-session";
 import { clearAllDraftBackups } from "@/lib/backoffice/autosave";
 import { clearNotices } from "@/lib/backoffice/notice";
@@ -62,7 +63,7 @@ export async function signOut(options?: { reason?: "idle" }): Promise<void> {
   clearClientSession();
   tellOtherTabs();
   try {
-    await fetch("/bff/auth/logout", { method: "POST", cache: "no-store", keepalive: true });
+    await bffFetch("/bff/auth/logout", { method: "POST", cache: "no-store", keepalive: true });
   } catch {
     // Offline or the server is down: still leave the dashboard.
   }
@@ -92,7 +93,7 @@ export async function sendToSignIn(path?: string, options?: { reason?: "ended" }
   try {
     // Drops any cookie the server didn't already clear, so /login doesn't
     // bounce straight back to the dashboard.
-    await fetch("/bff/auth/logout", { method: "POST", cache: "no-store", keepalive: true });
+    await bffFetch("/bff/auth/logout", { method: "POST", cache: "no-store", keepalive: true });
   } catch {
     // Ignore; the sign-in page still loads.
   }

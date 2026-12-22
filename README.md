@@ -71,6 +71,8 @@ set in the process environment wins over the files. See `.env.example` for a tem
 - **Sessions** live in httpOnly, SameSite=Lax cookies (Secure in production) holding the gateway's access and refresh
   tokens. `proxy.ts` sends signed-out visitors from `/dashboard` to `/login`; the staff `/bff` routes check the
   session and role again, and the gateway has the final say.
+- **Writes** from the browser must go through `apiClient`, `donorRequest` or `bffFetch` (`lib/api/bff-fetch.ts`), which
+  add the CSRF token. A plain `fetch()` with POST, PUT, PATCH or DELETE to `/bff` gets 403 `CSRF_TOKEN_INVALID`.
 - **Security headers** (CSP, frame blocking, HSTS, Permissions-Policy) are set in `next.config.ts`. The full Content
   Security Policy runs in report-only mode; reports arrive at `/bff/csp-report` and are logged.
 - **Logs**: every server log line is one JSON object written by `logEvent()` in `lib/api/log.ts`, with `level`,

@@ -5,6 +5,7 @@ import { gatewayRequest } from "@/lib/api/gateway";
 import { logEvent, oneLine } from "@/lib/api/log";
 import type { MeProfile } from "@/lib/api/types";
 import { newRequestId, readUpstreamJson, upstreamFetch } from "@/lib/api/upstream";
+import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
 import { authError, clientIp, isJsonRequest } from "@/lib/auth/http";
 import { type AttemptOutcome, UNKNOWN_IP, loginLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
 import {
@@ -206,6 +207,7 @@ async function signIn(
     },
     { secure: shouldUseSecureCookies(request), passwordChangeRequired: tokens.passwordChangeRequired },
   );
+  await rotateCsrfToken(request);
 
   return NextResponse.json(
     {

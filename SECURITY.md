@@ -36,7 +36,13 @@ For reviewers. Details are in README.md, "Architecture".
   never sees them and never calls the gateway directly.
 - **Access:** every `/bff` route checks the session and role before calling the gateway, which checks them again.
   Routes that call a public gateway endpoint on behalf of staff first confirm the token with the gateway.
-- **Cross-site requests:** `/bff` writes from another origin are refused (`proxy.ts`).
+- **Cross-site requests:** every `/bff` write must carry a CSRF token: 32 random bytes in an HttpOnly, SameSite=Strict
+  cookie (`__Host-ezac_csrf`) that our pages read from `GET /bff/csrf` and repeat in the `x-csrf-token` header
+  (`lib/auth/csrf.ts`). It changes at sign-in and sign-out. Writes whose Origin or `Sec-Fetch-Site` names another site
+  are refused as well (`proxy.ts`). The only writes without a token are the two report sinks (`/bff/csp-report`,
+  `/bff/client-error`), which use no session, and the loopback-only `/bff/internal/expire-public`. No GET changes data.
+- **Critical actions:** changing a password and deleting a donor account ask for the current password again. Payouts do
+  not (they have a separate prepare and confirm step).
 - **Sign-in:** failed attempts are limited per account and IP; a temporary password must be changed before the
   portal opens.
 - **Secrets in addresses:** forms use `method="post"`, so one sent before the page's scripts load keeps its fields out

@@ -24,6 +24,7 @@ import {
   SecondaryButton,
   TextInput,
 } from "@/components/account/ui";
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -52,7 +53,7 @@ async function call(
   body?: unknown,
 ): Promise<Answer> {
   try {
-    const response = await fetch(`/bff/zakat/pay${path}`, {
+    const response = await bffFetch(`/bff/zakat/pay${path}`, {
       method,
       headers:
         body === undefined ? undefined : { "Content-Type": "application/json" },

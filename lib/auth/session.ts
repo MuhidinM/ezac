@@ -24,6 +24,7 @@ import {
   getUsernameFromPayload,
   isTokenExpired,
 } from "@/lib/auth/jwt";
+import { secureCookies } from "@/lib/auth/secure-cookies";
 import { readTokens } from "@/lib/auth/tokens";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { PORTAL_LOCALE_COOKIE, PORTAL_LOCALE_COOKIE_OPTIONS, portalLocaleFrom } from "@/lib/i18n/portal-locale";
@@ -71,30 +72,7 @@ export class AuthUnavailableError extends Error {
 /** Calls to the auth service give up after this long. */
 export const AUTH_REQUEST_TIMEOUT_MS = 10_000;
 
-/**
- * An HTTP-only test host (no TLS in front of the app) can opt out of Secure
- * cookies with ALLOW_INSECURE_AUTH_COOKIES=true. Never set it in production.
- */
-function insecureCookiesAllowed(): boolean {
-  return process.env.ALLOW_INSECURE_AUTH_COOKIES === "true";
-}
-
-function isHttpsRequest(forwardedProto: string | null, url?: string): boolean {
-  if (forwardedProto) {
-    return forwardedProto.split(",")[0]?.trim() === "https";
-  }
-  if (!url) return false;
-  try {
-    return new URL(url).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-export function secureCookies(forwardedProto: string | null, url?: string): boolean {
-  if (process.env.NODE_ENV === "production" && !insecureCookiesAllowed()) return true;
-  return isHttpsRequest(forwardedProto, url);
-}
+export { secureCookies };
 
 /**
  * Auth cookies are always Secure in production. Outside production (and on an

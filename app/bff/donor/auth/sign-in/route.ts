@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { logEvent, oneLine } from "@/lib/api/log";
 import { readUpstreamJson, upstreamFetch } from "@/lib/api/upstream";
 import { donorError, donorFailure, readDonorForm, textField } from "@/lib/account/bff";
+import { rotateCsrfToken } from "@/lib/auth/csrf-cookie";
 import { checkDonorToken, revokeSession, setDonorCookies } from "@/lib/auth/donor-session";
 import { clientIp } from "@/lib/auth/http";
 import { type AttemptOutcome, UNKNOWN_IP, donorLoginLimiter, tooManyAttemptsMessage } from "@/lib/auth/rate-limit";
@@ -126,5 +127,6 @@ async function signIn(
     },
     { secure: shouldUseSecureCookies(request) },
   );
+  await rotateCsrfToken(request);
   return bffJson({ success: true, data: { signedIn: true }, message: "Signed in" });
 }

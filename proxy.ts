@@ -3,7 +3,9 @@ import type { NextRequest } from "next/server";
 
 import { logEvent } from "@/lib/api/log";
 import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_COOKIE, REFRESH_TOKEN_COOKIE, defaultDashboardPath } from "@/lib/auth/constants";
+import { CSRF_ERROR_CODE, CSRF_PATH, hasValidCsrfToken } from "@/lib/auth/csrf";
 import { decodeJwtPayload, getAppRolesFromPayload } from "@/lib/auth/jwt";
+import { createRequestLimiter } from "@/lib/auth/rate-limit";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, isUnlocalizedPath, splitLocale } from "@/lib/i18n/config";
 
 /** BFF calls an account with a temporary password may still make. */
@@ -13,6 +15,7 @@ const PASSWORD_CHANGE_ALLOWED = new Set([
   "POST /bff/auth/logout",
   "POST /bff/auth/login",
   "GET /bff/auth/me",
+  `GET ${CSRF_PATH}`,
 ]);
 
 /** Public reads that never use the session (site images, calculator, certificate check). */
@@ -29,12 +32,20 @@ const COOKIELESS_POSTS = new Set(["/bff/csp-report", "/bff/client-error"]);
  * Writes the Origin check never blocks. Sign-out must always work: if a
  * misconfigured proxy made the check refuse it, the cookies would stay and
  * /login would send the user straight back to the dashboard. The worst a
- * forged sign-out can do is sign someone out. CSP reports are sent by the
+ * forged sign-out can do is sign someone out, and it still needs the CSRF
+ * token, which no proxy setting can break. CSP reports are sent by the
  * browser itself, which may leave Origin out. (Our own error reports do send
  * it, so other sites can't use them to fill the log.) The donor sign-out
  * is exempt for the same reason as the staff one.
  */
 const ORIGIN_CHECK_EXEMPT = new Set(["/bff/csp-report", "/bff/auth/logout", "/bff/donor/auth/sign-out"]);
+
+/**
+ * Writes that need no CSRF token: the two report sinks above, which use no
+ * session, and the cache call the server makes to its other copy, which
+ * answers on loopback only (app/bff/internal/expire-public).
+ */
+const CSRF_EXEMPT = new Set([...COOKIELESS_POSTS, "/bff/internal/expire-public"]);
 
 /**
  * The donor BFF (public-site donor accounts). It has its own session, in
@@ -82,8 +93,8 @@ function reloadWithoutSecrets(request: NextRequest): NextResponse {
   return NextResponse.redirect(url, { status: 303, headers: { "Cache-Control": "no-store" } });
 }
 
-function bffError(status: number, message: string) {
-  return NextResponse.json({ success: false, message }, { status, headers: { "Cache-Control": "no-store" } });
+function bffError(status: number, message: string, code?: string) {
+  return NextResponse.json({ success: false, message, code }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /** `host[:port]` as a URL with this scheme would print it, so default ports compare equal. */
@@ -98,11 +109,13 @@ function normalizedHost(host: string, protocol: string): string | null {
 /**
  * Route handlers don't get the Origin check that Server Actions have, and
  * SameSite=Lax still lets a cross-site top-level POST through. So a write
- * whose Origin names another site is refused. A request with no Origin
- * (older browsers, server-to-server calls) is let through: every current
- * browser sends Origin on a cross-site POST, so a forged one carries it.
+ * whose Origin names another site is refused, and so is one the browser
+ * itself marks cross-site (which needs no proxy setting to check). A request
+ * with neither header is left to the CSRF token check that follows.
  */
 function crossSiteWrite(request: NextRequest): boolean {
+  if (request.headers.get("sec-fetch-site") === "cross-site") return true;
+
   const origin = request.headers.get("origin");
   if (!origin) return false;
 
@@ -181,6 +194,13 @@ function warnOriginUnverifiable() {
   });
 }
 
+// At most 20 lines a minute, so refused requests can't fill the log.
+const csrfLog = createRequestLimiter({ perKey: 20, total: 20 });
+function logCsrfRefusal(method: string, pathname: string) {
+  if (!csrfLog.allow(null)) return;
+  logEvent("warn", "csrf_refused", { method, path: pathname.slice(0, 200) });
+}
+
 function allowedDuringPasswordChange(method: string, pathname: string): boolean {
   if (PASSWORD_CHANGE_ALLOWED.has(`${method} ${pathname}`)) return true;
   if (COOKIELESS_POSTS.has(pathname)) return true;
@@ -196,6 +216,11 @@ function guardBff(request: NextRequest): NextResponse | null {
 
   if (method !== "GET" && method !== "HEAD" && !ORIGIN_CHECK_EXEMPT.has(pathname) && crossSiteWrite(request)) {
     return bffError(403, "This request came from another website and was blocked.");
+  }
+
+  if (method !== "GET" && method !== "HEAD" && !CSRF_EXEMPT.has(pathname) && !hasValidCsrfToken(request)) {
+    logCsrfRefusal(method, pathname);
+    return bffError(403, "This page is out of date. Reload it and try again.", CSRF_ERROR_CODE);
   }
 
   // Same rule as the dashboard redirect below, for the API: a temporary

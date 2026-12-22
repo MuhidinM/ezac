@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { bffFetch } from "@/lib/api/bff-fetch";
 import { donorErrorKey } from "@/lib/account/errors";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { format } from "@/lib/i18n/messages";
@@ -29,7 +30,7 @@ export async function donorRequest<T>(
 ): Promise<DonorResult<T>> {
   let response: Response;
   try {
-    response = await fetch(`/bff/donor/${path}`, {
+    response = await bffFetch(`/bff/donor/${path}`, {
       method: options.method ?? "GET",
       headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
