@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SIGNED_OUT_KEY, leaveAfterSignOutElsewhere, signOut } from "@/lib/auth/client-session";
-import { idleMinutes, keepAliveDue } from "@/lib/auth/idle";
+import { idleMinutes, keepAliveDue, shareActivity, sharedActivity } from "@/lib/auth/idle";
 
 /**
  * Sign out after this long without input; staff PCs at branches are shared.
@@ -22,8 +22,6 @@ const IDLE_MINUTES = idleMinutes(process.env.NEXT_PUBLIC_IDLE_MINUTES);
 const IDLE_MS = IDLE_MINUTES * 60 * 1000;
 /** How long the warning stays up before the sign-out happens. */
 const WARNING_MS = 60 * 1000;
-/** Activity in any tab keeps every tab alive; shared through localStorage. */
-const STORAGE_KEY = "ezac_last_activity";
 /** Write the shared timestamp at most this often; pointermove fires constantly. */
 const SHARE_EVERY_MS = 15 * 1000;
 
@@ -73,14 +71,6 @@ async function announceSignOut(): Promise<void> {
   stopWaiting.abort();
 }
 
-function sharedActivity(): number {
-  try {
-    return Number(window.localStorage.getItem(STORAGE_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Renews the server session (the BFF refreshes the tokens when they are close
  * to expiring), so the backend's idle limit restarts while someone works on
@@ -90,20 +80,15 @@ function keepSessionAlive() {
   void fetch("/bff/auth/session", { cache: "no-store" }).catch(() => undefined);
 }
 
-function shareActivity(at: number) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, String(at));
-  } catch {
-    // Storage blocked: this tab still keeps its own timer.
-  }
-}
-
 /**
  * Signs the staff member out after IDLE_MINUTES without pointer, keyboard or
  * touch input in any EZAC tab, with a one-minute warning first. While there is
  * input, it renews the server session at most every 5 minutes. Coming back
  * to a hidden tab is not counted as activity: the timer is checked then, so a
  * tab left in the background for an hour signs out as soon as it is shown.
+ *
+ * This timer is for the warning and for saving open forms. The server ends an
+ * idle session by itself a few minutes later (lib/auth/session-clock.ts).
  */
 export function IdleSignOut() {
   const lastActivity = useRef(0);
@@ -162,7 +147,7 @@ export function IdleSignOut() {
 
     function check() {
       const now = Date.now();
-      const latest = Math.max(lastActivity.current, sharedActivity());
+      const latest = Math.max(lastActivity.current, sharedActivity(now));
       if (latest > lastActivity.current) lastActivity.current = latest;
       const idleFor = now - latest;
 

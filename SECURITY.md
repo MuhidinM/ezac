@@ -34,6 +34,11 @@ For reviewers. Details are in README.md, "Architecture".
 
 - **Sessions:** the gateway's tokens are kept in httpOnly, SameSite=Lax cookies (Secure in production). The browser
   never sees them and never calls the gateway directly.
+- **Session time limits:** the server ends a staff session 22 minutes after its last request (the 15 idle minutes of the
+  on-screen timer, plus the time between its calls), a donor session after 60 minutes, and both 10 hours after sign-in.
+  The times are in a signed HttpOnly cookie tied to that session (`lib/auth/session-clock.ts`), checked in `proxy.ts` and
+  on every `/bff` call; an expired session is also ended at the auth service. `ezac_last_activity` in Local Storage only
+  drives the on-screen warning and is removed at sign-out. Nothing on the server reads it.
 - **Access:** every `/bff` route checks the session and role before calling the gateway, which checks them again.
   Routes that call a public gateway endpoint on behalf of staff first confirm the token with the gateway.
 - **Cross-site requests:** every `/bff` write must carry a CSRF token: 32 random bytes in an HttpOnly, SameSite=Strict

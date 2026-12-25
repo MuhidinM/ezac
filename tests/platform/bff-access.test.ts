@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_ACCESS_MESSAGE, SESSION_ENDED_MESSAGE, authorizeCaller, withStaffAccessPublic } from "@/lib/api/bff";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth/constants";
 
+import { signedInCookies } from "./fixtures/session";
 import { accessToken, fakeCookies, jsonResponse, type FakeCookieStore } from "./fixtures/tokens";
 
 vi.mock("server-only", () => ({}));
@@ -32,7 +33,7 @@ afterEach(() => {
 });
 
 function signedInWith(token: string) {
-  cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: token, [REFRESH_TOKEN_COOKIE]: `refresh-for-${token.slice(-20)}` });
+  cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: token, [REFRESH_TOKEN_COOKIE]: `refresh-for-${token.slice(-20)}` }));
 }
 
 function meAnswers(response: Response | Error) {

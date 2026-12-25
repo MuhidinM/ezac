@@ -122,6 +122,7 @@ exceptions are sign-in events, which keep the account name (and the IP for refus
 | `client_error` | error | A browser hit an error (`source`: `error`, `unhandledrejection`, `boundary`); `browser` is the family only | The web app owner, if it repeats |
 | `login_refused` | warn | Wrong password, disabled or unknown account (`reason` from the gateway) | Many for one `account` or `ip`: a guessing attempt |
 | `login_attack_suspected` | warn | 100 failed sign-ins on the whole site within 15 minutes (logged once per 15 minutes) | The `login_refused` lines: many accounts from many `ip`s is password spraying. Block the addresses in nginx and tell the Keycloak owner |
+| `auth_secret_missing` | warn | `AUTH_DEVICE_SECRET` is not set, so every restart and deploy signs everyone out | Set it in `shared/.env.production` (README) and restart |
 | `login_no_role` | warn | Signed in but has no ADMIN, BRANCH or FIELD_OFFICER role | Keycloak role mapping for that account |
 | `login_failed`, `login_unreadable` | error | The sign-in service failed or answered without tokens | Keycloak and the auth service |
 | `origin_refused`, `origin_unverifiable` | warn | A save from another origin was blocked, or can't be checked | `SITE_URL` and the nginx `Host` header (README, "Reverse proxy") |

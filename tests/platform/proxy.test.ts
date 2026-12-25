@@ -11,7 +11,10 @@ import {
 import { CSRF_HEADER, csrfCookieName, newCsrfToken } from "@/lib/auth/csrf";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
 
+import { signedInCookies } from "./fixtures/session";
 import { accessToken } from "./fixtures/tokens";
+
+vi.mock("server-only", () => ({}));
 
 const SITE_URL = process.env.SITE_URL;
 
@@ -32,7 +35,7 @@ function request(
   options: { method?: string; cookies?: Record<string, string>; headers?: Record<string, string> } = {},
 ) {
   const headers = new Headers({ host: "ezac.example", ...options.headers });
-  const cookies = Object.entries(options.cookies ?? {});
+  const cookies = Object.entries(signedInCookies(options.cookies ?? {}));
   if (options.method && options.method !== "GET") {
     const token = newCsrfToken();
     headers.set(CSRF_HEADER, token);

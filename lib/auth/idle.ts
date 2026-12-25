@@ -24,3 +24,36 @@ export const KEEP_ALIVE_EVERY_MS = 5 * 60 * 1000;
 export function keepAliveDue(now: number, lastRenewed: number): boolean {
   return now - lastRenewed >= KEEP_ALIVE_EVERY_MS;
 }
+
+/**
+ * The last activity in any tab, so work in one keeps the others signed in.
+ * Only a hint for the timer on screen: the server ends an idle session by its
+ * own times (lib/auth/session-clock.ts), whatever is stored here.
+ */
+const ACTIVITY_KEY = "ezac_last_activity";
+
+/** 0 when unknown, or when the stored time is in the future and so not real. */
+export function sharedActivity(now: number): number {
+  try {
+    const at = Number(window.localStorage.getItem(ACTIVITY_KEY)) || 0;
+    return at > now ? 0 : at;
+  } catch {
+    return 0;
+  }
+}
+
+export function shareActivity(at: number): void {
+  try {
+    window.localStorage.setItem(ACTIVITY_KEY, String(at));
+  } catch {
+    // Storage blocked: this tab still keeps its own timer.
+  }
+}
+
+export function clearSharedActivity(): void {
+  try {
+    window.localStorage.removeItem(ACTIVITY_KEY);
+  } catch {
+    // Nothing was stored either.
+  }
+}

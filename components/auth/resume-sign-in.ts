@@ -19,6 +19,8 @@ export const RESUME_REASON = "resume";
 export function announceSignedIn(): void {
   try {
     window.localStorage.setItem(SIGNED_IN_KEY, String(Date.now()));
+    // Only the change matters to the other tabs; nothing reads it later.
+    window.localStorage.removeItem(SIGNED_IN_KEY);
   } catch {
     // Storage blocked: the waiting tab still works once the user retries.
   }

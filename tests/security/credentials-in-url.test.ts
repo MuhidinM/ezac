@@ -2,9 +2,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { proxy } from "@/proxy";
+
+vi.mock("server-only", () => ({}));
 
 /**
  * INSA finding 1 (21 December 2026): a form sent before the page's scripts

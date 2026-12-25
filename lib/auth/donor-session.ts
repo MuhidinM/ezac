@@ -34,6 +34,17 @@ import {
   secureCookies,
   stillValid,
 } from "@/lib/auth/session";
+import {
+  SESSION_CLOCK_COOKIE,
+  type SessionClock,
+  clockMaxAge,
+  clockValue,
+  endUpstream,
+  newClock,
+  readClock,
+  touchDue,
+  touchedClock,
+} from "@/lib/auth/session-clock";
 
 /**
  * The donor session on the public site. It is kept apart from the staff
@@ -71,7 +82,10 @@ async function cookieSecure(): Promise<boolean> {
   }
 }
 
-export async function setDonorCookies(tokens: AuthTokens, options?: { secure?: boolean }): Promise<void> {
+export async function setDonorCookies(
+  tokens: AuthTokens,
+  options?: { secure?: boolean; clock?: SessionClock },
+): Promise<void> {
   const cookieStore = await cookies();
   const secure = options?.secure ?? (await cookieSecure());
   const lifetime = tokens.refreshExpiresIn;
@@ -89,6 +103,11 @@ export async function setDonorCookies(tokens: AuthTokens, options?: { secure?: b
     secure,
     maxAge: refreshMaxAge,
   });
+  const clock = clockValue("donor", options?.clock ?? newClock(), {
+    access: tokens.accessToken,
+    refresh: tokens.refreshToken,
+  });
+  cookieStore.set(SESSION_CLOCK_COOKIE.donor, clock, { ...DONOR_COOKIE_OPTIONS, secure, maxAge: clockMaxAge("donor") });
 }
 
 export async function clearDonorCookies(): Promise<void> {
@@ -96,6 +115,7 @@ export async function clearDonorCookies(): Promise<void> {
     const cookieStore = await cookies();
     cookieStore.delete({ name: DONOR_ACCESS_TOKEN_COOKIE, path: DONOR_COOKIE_PATH });
     cookieStore.delete({ name: DONOR_REFRESH_TOKEN_COOKIE, path: DONOR_COOKIE_PATH });
+    cookieStore.delete({ name: SESSION_CLOCK_COOKIE.donor, path: DONOR_COOKIE_PATH });
   } catch {
     // Read-only cookie context.
   }
@@ -108,16 +128,41 @@ export async function donorRefreshToken(): Promise<string | null> {
 /**
  * The donor's access token, refreshed through the auth service when it is
  * missing or about to expire (the same single-flight refresh as staff).
- * Null when there is no donor session; AuthUnavailableError when the token
+ * Null when there is no donor session, or it was unused for an hour or open
+ * for 10 (lib/auth/session-clock.ts); AuthUnavailableError when the token
  * has expired and the auth service can't be reached.
  */
 export async function getDonorAccessToken(): Promise<string | null> {
   const cookieStore = await cookies();
   const access = cookieStore.get(DONOR_ACCESS_TOKEN_COOKIE)?.value ?? null;
-  if (access && !expiresSoon(access)) return access;
+  const refreshToken = cookieStore.get(DONOR_REFRESH_TOKEN_COOKIE)?.value;
+  if (!access && !refreshToken) return null;
+
+  const held = { access, refresh: refreshToken };
+  const clock = readClock("donor", cookieStore.get(SESSION_CLOCK_COOKIE.donor)?.value, held);
+  if (!clock) {
+    endUpstream(refreshToken);
+    await clearDonorCookies();
+    return null;
+  }
+  const touch = async () => {
+    if (!touchDue(clock)) return;
+    try {
+      cookieStore.set(SESSION_CLOCK_COOKIE.donor, clockValue("donor", touchedClock(clock), held), {
+        ...DONOR_COOKIE_OPTIONS,
+        secure: await cookieSecure(),
+        maxAge: clockMaxAge("donor"),
+      });
+    } catch {
+      // Read-only cookie context.
+    }
+  };
+  if (access && !expiresSoon(access)) {
+    await touch();
+    return access;
+  }
 
   const usable = stillValid(access) ? access : null;
-  const refreshToken = cookieStore.get(DONOR_REFRESH_TOKEN_COOKIE)?.value;
   if (!refreshToken) return usable;
 
   const result = await redeemRefreshToken(refreshToken);
@@ -126,11 +171,15 @@ export async function getDonorAccessToken(): Promise<string | null> {
     return null;
   }
   if (result.kind === "unavailable") {
-    if (usable) return usable;
-    throw new AuthUnavailableError();
+    if (!usable) throw new AuthUnavailableError();
+    await touch();
+    return usable;
   }
   try {
-    await setDonorCookies({ ...result.tokens, refreshToken: result.tokens.refreshToken ?? refreshToken });
+    await setDonorCookies(
+      { ...result.tokens, refreshToken: result.tokens.refreshToken ?? refreshToken },
+      { clock: touchedClock(clock) },
+    );
   } catch {
     // Read-only cookie context; still use the new token for this request.
   }

@@ -25,6 +25,17 @@ import {
   isTokenExpired,
 } from "@/lib/auth/jwt";
 import { secureCookies } from "@/lib/auth/secure-cookies";
+import {
+  SESSION_CLOCK_COOKIE,
+  type SessionClock,
+  clockMaxAge,
+  clockValue,
+  endUpstream,
+  newClock,
+  readClock,
+  touchDue,
+  touchedClock,
+} from "@/lib/auth/session-clock";
 import { readTokens } from "@/lib/auth/tokens";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { PORTAL_LOCALE_COOKIE, PORTAL_LOCALE_COOKIE_OPTIONS, portalLocaleFrom } from "@/lib/i18n/portal-locale";
@@ -85,7 +96,8 @@ export function shouldUseSecureCookies(request: Request): boolean {
 
 export async function setAuthCookies(
   tokens: AuthTokens,
-  options?: { secure?: boolean; passwordChangeRequired?: boolean },
+  /** `clock`: the times of a session that goes on; a new session starts now. */
+  options?: { secure?: boolean; passwordChangeRequired?: boolean; clock?: SessionClock },
 ): Promise<void> {
   const cookieStore = await cookies();
   const secure = options?.secure ?? false;
@@ -107,6 +119,12 @@ export async function setAuthCookies(
     ...cookieOptions,
     maxAge: refreshMaxAge,
   });
+
+  const clock = clockValue("staff", options?.clock ?? newClock(), {
+    access: tokens.accessToken,
+    refresh: tokens.refreshToken,
+  });
+  cookieStore.set(SESSION_CLOCK_COOKIE.staff, clock, { ...cookieOptions, maxAge: clockMaxAge("staff") });
 }
 
 /**
@@ -129,6 +147,7 @@ export async function clearAuthCookies(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(ACCESS_TOKEN_COOKIE);
   cookieStore.delete(REFRESH_TOKEN_COOKIE);
+  cookieStore.delete(SESSION_CLOCK_COOKIE.staff);
   cookieStore.delete(PASSWORD_CHANGE_COOKIE);
 }
 
@@ -206,6 +225,8 @@ export function stillValid(token: string | null): token is string {
  * refresh token is redeemed and both cookies are rotated (route handlers can
  * write cookies; elsewhere the new token is still used for this request).
  *
+ * - Idle or open too long (lib/auth/session-clock.ts): the session is ended
+ *   here and at the auth service, returns null.
  * - Refresh refused by the auth service: cookies are cleared, returns null.
  * - Auth service unreachable: returns the current token while it is still
  *   valid; once it has expired, throws AuthUnavailableError so the caller can
@@ -214,10 +235,38 @@ export function stillValid(token: string | null): token is string {
 export async function getAccessToken(): Promise<string | null> {
   const cookieStore = await cookies();
   const access = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value ?? null;
-  if (access && !expiresSoon(access)) return access;
+  const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
+  if (!access && !refreshToken) return null;
+
+  const held = { access, refresh: refreshToken };
+  const clock = readClock("staff", cookieStore.get(SESSION_CLOCK_COOKIE.staff)?.value, held);
+  if (!clock) {
+    endUpstream(refreshToken);
+    try {
+      await clearAuthCookies();
+    } catch {
+      // Read-only cookie context.
+    }
+    return null;
+  }
+  const touch = async () => {
+    if (!touchDue(clock)) return;
+    try {
+      cookieStore.set(SESSION_CLOCK_COOKIE.staff, clockValue("staff", touchedClock(clock), held), {
+        ...BASE_COOKIE_OPTIONS,
+        secure: secureCookies((await headers()).get("x-forwarded-proto")),
+        maxAge: clockMaxAge("staff"),
+      });
+    } catch {
+      // Read-only cookie context: the next API call notes the use.
+    }
+  };
+  if (access && !expiresSoon(access)) {
+    await touch();
+    return access;
+  }
 
   const usable = stillValid(access) ? access : null;
-  const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
   if (!refreshToken) return usable;
 
   const result = await redeemRefreshToken(refreshToken);
@@ -233,8 +282,9 @@ export async function getAccessToken(): Promise<string | null> {
   }
 
   if (result.kind === "unavailable") {
-    if (usable) return usable;
-    throw new AuthUnavailableError();
+    if (!usable) throw new AuthUnavailableError();
+    await touch();
+    return usable;
   }
 
   const { tokens } = result;
@@ -247,7 +297,7 @@ export async function getAccessToken(): Promise<string | null> {
     const forwarded = (await headers()).get("x-forwarded-proto");
     await setAuthCookies(
       { ...tokens, refreshToken: tokens.refreshToken ?? refreshToken },
-      { secure: secureCookies(forwarded), passwordChangeRequired: gated ? true : undefined },
+      { secure: secureCookies(forwarded), passwordChangeRequired: gated ? true : undefined, clock: touchedClock(clock) },
     );
   } catch {
     // Read-only cookie context (server component render); still use the token.
@@ -387,5 +437,8 @@ export function sessionSeedFromAccessToken(accessToken: string | null | undefine
 export async function getSessionSeed(): Promise<SessionInfo | null> {
   const cookieStore = await cookies();
   if (cookieStore.get(PASSWORD_CHANGE_COOKIE)?.value) return null;
-  return sessionSeedFromAccessToken(cookieStore.get(ACCESS_TOKEN_COOKIE)?.value);
+  const access = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
+  const refresh = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
+  if (!readClock("staff", cookieStore.get(SESSION_CLOCK_COOKIE.staff)?.value, { access, refresh })) return null;
+  return sessionSeedFromAccessToken(access);
 }

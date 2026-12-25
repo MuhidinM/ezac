@@ -14,6 +14,7 @@ import { sessionFlags } from "@/lib/auth/session";
 import { POST as donorSignIn } from "@/app/bff/donor/auth/sign-in/route";
 import { POST as staffLogin } from "@/app/bff/auth/login/route";
 
+import { signedInCookies } from "./fixtures/session";
 import { accessToken, fakeCookies, jsonResponse, type FakeCookieStore } from "./fixtures/tokens";
 
 vi.mock("server-only", () => ({}));
@@ -93,14 +94,14 @@ describe("role helpers", () => {
 
 describe("authorizeDonor", () => {
   it("reads only the donor cookies: a staff session is not a donor session", async () => {
-    cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: accessToken(["ADMIN"]), [REFRESH_TOKEN_COOKIE]: "r" });
+    cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: accessToken(["ADMIN"]), [REFRESH_TOKEN_COOKIE]: "r" }));
     const auth = await authorizeDonor();
     expect(!auth.ok && auth.response.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("lets a donor token through without asking the gateway", async () => {
-    cookieStore.current = fakeCookies({ [DONOR_ACCESS_TOKEN_COOKIE]: accessToken(["DONOR"]) });
+    cookieStore.current = fakeCookies(signedInCookies({ [DONOR_ACCESS_TOKEN_COOKIE]: accessToken(["DONOR"]) }));
     const auth = await authorizeDonor();
     expect(auth.ok).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -109,10 +110,10 @@ describe("authorizeDonor", () => {
   it.each([["ADMIN"], ["FIELD_OFFICER"], ["BRANCH"], ["BENEFICIARY"], ["DONOR", "BENEFICIARY"]])(
     "refuses a %s token in the donor cookies and drops it",
     async (...roles) => {
-      cookieStore.current = fakeCookies({
+      cookieStore.current = fakeCookies(signedInCookies({
         [DONOR_ACCESS_TOKEN_COOKIE]: accessToken(roles),
         [DONOR_REFRESH_TOKEN_COOKIE]: "r",
-      });
+      }));
       const auth = await authorizeDonor();
       expect(!auth.ok && auth.response.status).toBe(403);
       expect(cookieStore.current.values.size).toBe(0);
@@ -120,7 +121,7 @@ describe("authorizeDonor", () => {
   );
 
   it("asks /me when the token carries no role, and refuses a staff account there", async () => {
-    cookieStore.current = fakeCookies({ [DONOR_ACCESS_TOKEN_COOKIE]: accessToken([]) });
+    cookieStore.current = fakeCookies(signedInCookies({ [DONOR_ACCESS_TOKEN_COOKIE]: accessToken([]) }));
     gateway({ "/api/auth/v1/me": () => jsonResponse({ success: true, data: { sub: "u", roles: ["ADMIN"] } }) });
     const auth = await authorizeDonor();
     expect(!auth.ok && auth.response.status).toBe(403);
