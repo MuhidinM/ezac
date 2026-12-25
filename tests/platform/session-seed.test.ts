@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth/constants";
 
+import { signedInCookies } from "./fixtures/session";
 import { accessToken, epoch, fakeCookies, makeJwt, type FakeCookieStore } from "./fixtures/tokens";
 
 vi.mock("server-only", () => ({}));
@@ -40,23 +41,23 @@ describe("sessionSeedFromAccessToken (perf-9)", () => {
 describe("getSessionSeed", () => {
   it("reads the access cookie only, never refreshing", async () => {
     vi.stubGlobal("fetch", fetchSpy);
-    cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: accessToken(["FIELD_OFFICER"]) });
+    cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: accessToken(["FIELD_OFFICER"]) }));
     await expect(getSessionSeed()).resolves.toMatchObject({ roles: ["FIELD_OFFICER"], isStaff: true });
 
     // Expired access token with a refresh token: no seed, and no call to redeem it.
-    cookieStore.current = fakeCookies({
+    cookieStore.current = fakeCookies(signedInCookies({
       [ACCESS_TOKEN_COOKIE]: makeJwt({ exp: epoch(-1), realm_access: { roles: ["ADMIN"] } }),
       [REFRESH_TOKEN_COOKIE]: "refresh",
-    });
+    }));
     await expect(getSessionSeed()).resolves.toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("gives no seed while a password change is pending", async () => {
-    cookieStore.current = fakeCookies({
+    cookieStore.current = fakeCookies(signedInCookies({
       [ACCESS_TOKEN_COOKIE]: accessToken(["ADMIN"]),
       [PASSWORD_CHANGE_COOKIE]: "1",
-    });
+    }));
     await expect(getSessionSeed()).resolves.toBeNull();
   });
 });

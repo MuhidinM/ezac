@@ -6,6 +6,7 @@ import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_COOKIE, REFRESH_TOKEN_COOKIE, defa
 import { CSRF_ERROR_CODE, CSRF_PATH, hasValidCsrfToken } from "@/lib/auth/csrf";
 import { decodeJwtPayload, getAppRolesFromPayload } from "@/lib/auth/jwt";
 import { createRequestLimiter } from "@/lib/auth/rate-limit";
+import { SESSION_CLOCK_COOKIE, endUpstream, readClock } from "@/lib/auth/session-clock";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, isUnlocalizedPath, splitLocale } from "@/lib/i18n/config";
 
 /** BFF calls an account with a temporary password may still make. */
@@ -316,13 +317,21 @@ export function proxy(request: NextRequest) {
 
   // The access cookie expires with the token (~5 min); a refresh cookie still
   // counts as signed in because API calls renew the access token.
-  const accessToken =
-    request.cookies.get(ACCESS_TOKEN_COOKIE)?.value ??
-    request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  // A session that was idle or open too long doesn't: the sign-in page opens,
+  // and the next API call or sign-in replaces what is left of it.
+  const access = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
+  const refresh = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  const hasTokens = !!(access || refresh);
+  const signedIn =
+    hasTokens && !!readClock("staff", request.cookies.get(SESSION_CLOCK_COOKIE.staff)?.value, { access, refresh });
 
-  if (pathname.startsWith("/dashboard") && !accessToken) {
+  if (pathname.startsWith("/dashboard") && !signedIn) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
+    if (hasTokens) {
+      loginUrl.searchParams.set("reason", "ended");
+      endUpstream(refresh);
+    }
     return NextResponse.redirect(loginUrl);
   }
 
@@ -333,16 +342,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(changeUrl);
   }
 
-  if (pathname === "/login/change-password" && !accessToken) {
+  if (pathname === "/login/change-password" && !signedIn) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if ((pathname === "/login" || pathname === "/login/") && accessToken && !request.cookies.get(PASSWORD_CHANGE_COOKIE)?.value) {
+  if ((pathname === "/login" || pathname === "/login/") && signedIn && !request.cookies.get(PASSWORD_CHANGE_COOKIE)?.value) {
     const redirectTo = request.nextUrl.searchParams.get("redirect");
     const destination =
       redirectTo && redirectTo.startsWith("/dashboard")
         ? redirectTo
-        : roleHome(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value);
+        : roleHome(access);
     return NextResponse.redirect(new URL(destination, request.url));
   }
 

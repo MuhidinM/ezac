@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/session";
 import { readTokens } from "@/lib/auth/tokens";
 
+import { signedInCookies } from "./fixtures/session";
 import { accessToken, epoch, fakeCookies, jsonResponse, makeJwt, type FakeCookieStore } from "./fixtures/tokens";
 
 vi.mock("server-only", () => ({}));
@@ -148,7 +149,7 @@ describe("getAccessToken", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const token = accessToken(["ADMIN"]);
-    cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: token, [REFRESH_TOKEN_COOKIE]: "r-fresh" });
+    cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: token, [REFRESH_TOKEN_COOKIE]: "r-fresh" }));
 
     await expect(getAccessToken()).resolves.toBe(token);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -159,7 +160,7 @@ describe("getAccessToken", () => {
     const fetchMock = vi.fn(async () => refreshAnswer(renewed));
     vi.stubGlobal("fetch", fetchMock);
     const expiring = makeJwt({ exp: epoch(10), realm_access: { roles: ["ADMIN"] } });
-    cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: expiring, [REFRESH_TOKEN_COOKIE]: "r-parallel" });
+    cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: expiring, [REFRESH_TOKEN_COOKIE]: "r-parallel" }));
 
     const results = await Promise.all([getAccessToken(), getAccessToken(), getAccessToken()]);
     expect(results).toEqual([renewed, renewed, renewed]);
@@ -171,14 +172,14 @@ describe("getAccessToken", () => {
 
   it("renews the password-change gate with the session instead of dropping it", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => refreshAnswer(accessToken(["ADMIN"]))));
-    cookieStore.current = fakeCookies({ [REFRESH_TOKEN_COOKIE]: "r-gated", [PASSWORD_CHANGE_COOKIE]: "1" });
+    cookieStore.current = fakeCookies(signedInCookies({ [REFRESH_TOKEN_COOKIE]: "r-gated", [PASSWORD_CHANGE_COOKIE]: "1" }));
     await getAccessToken();
     expect(cookieStore.current.values.get(PASSWORD_CHANGE_COOKIE)).toBe("1");
   });
 
   it("ends the session when the auth service refuses the refresh token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ success: false, message: "Token is not active" }, 400)));
-    cookieStore.current = fakeCookies({ [REFRESH_TOKEN_COOKIE]: "r-rejected", [PASSWORD_CHANGE_COOKIE]: "1" });
+    cookieStore.current = fakeCookies(signedInCookies({ [REFRESH_TOKEN_COOKIE]: "r-rejected", [PASSWORD_CHANGE_COOKIE]: "1" }));
 
     await expect(getAccessToken()).resolves.toBeNull();
     expect([...cookieStore.current.values.keys()]).toEqual([]);
@@ -187,7 +188,7 @@ describe("getAccessToken", () => {
   it("keeps using a still-valid token while the auth service is down", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
     const expiring = makeJwt({ exp: epoch(10), realm_access: { roles: ["ADMIN"] } });
-    cookieStore.current = fakeCookies({ [ACCESS_TOKEN_COOKIE]: expiring, [REFRESH_TOKEN_COOKIE]: "r-down-valid" });
+    cookieStore.current = fakeCookies(signedInCookies({ [ACCESS_TOKEN_COOKIE]: expiring, [REFRESH_TOKEN_COOKIE]: "r-down-valid" }));
 
     await expect(getAccessToken()).resolves.toBe(expiring);
     expect(cookieStore.current.values.has(REFRESH_TOKEN_COOKIE)).toBe(true);
@@ -195,7 +196,7 @@ describe("getAccessToken", () => {
 
   it("asks for a retry (AuthUnavailableError), keeping the cookies, once the token has expired", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("fetch failed"))));
-    cookieStore.current = fakeCookies({ [REFRESH_TOKEN_COOKIE]: "r-down-expired" });
+    cookieStore.current = fakeCookies(signedInCookies({ [REFRESH_TOKEN_COOKIE]: "r-down-expired" }));
 
     await expect(getAccessToken()).rejects.toBeInstanceOf(AuthUnavailableError);
     expect(cookieStore.current.values.has(REFRESH_TOKEN_COOKIE)).toBe(true);

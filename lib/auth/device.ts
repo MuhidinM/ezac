@@ -1,9 +1,10 @@
 import "server-only";
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { cookies } from "next/headers";
 
+import { isSignedValue, signValue } from "@/lib/auth/auth-secret";
 import { secureCookies } from "@/lib/auth/secure-cookies";
 
 /**
@@ -19,27 +20,10 @@ const MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
 const MAX_ACCOUNTS = 5;
 const ENTRY = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 
-/** On globalThis because the staff and donor routes can be separate bundles. */
-const shared = globalThis as typeof globalThis & { __ezacDeviceSecret?: string };
-
-/**
- * AUTH_DEVICE_SECRET, or a random one for this process: known browsers are
- * then forgotten at each restart, and become known again at the next sign-in.
- */
-function secret(): string {
-  const configured = process.env.AUTH_DEVICE_SECRET;
-  if (configured && configured.length >= 32) return configured;
-  return (shared.__ezacDeviceSecret ??= randomBytes(32).toString("hex"));
-}
-
-function sign(id: string, account: string): string {
-  return createHmac("sha256", secret()).update(`${id}|${account}`).digest("base64url");
-}
-
 function matches(entry: string, account: string): string | null {
   const [, id, signature] = ENTRY.exec(entry) ?? [];
   if (!id || !signature) return null;
-  return timingSafeEqual(Buffer.from(signature), Buffer.from(sign(id, account))) ? id : null;
+  return isSignedValue(`${id}|${account}`, signature) ? id : null;
 }
 
 async function entries(): Promise<string[]> {
@@ -60,7 +44,7 @@ export async function knownDevice(account: string): Promise<string | null> {
 export async function rememberDevice(request: Request, account: string): Promise<void> {
   const others = (await entries()).filter((entry) => !matches(entry, account));
   const id = (await knownDevice(account)) ?? randomBytes(16).toString("base64url");
-  const value = [`${id}.${sign(id, account)}`, ...others].slice(0, MAX_ACCOUNTS).join("~");
+  const value = [`${id}.${signValue(`${id}|${account}`)}`, ...others].slice(0, MAX_ACCOUNTS).join("~");
   (await cookies()).set(DEVICE_COOKIE, value, {
     httpOnly: true,
     sameSite: "strict",

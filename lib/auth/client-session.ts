@@ -1,6 +1,7 @@
 import { clearAllSubmitInputs } from "@/components/assessment/steps/step-submit";
 import { clearDraft } from "@/components/ngo-registration/draft-storage";
 import { bffFetch } from "@/lib/api/bff-fetch";
+import { clearSharedActivity } from "@/lib/auth/idle";
 import { resetSessionCache } from "@/lib/auth/use-session";
 import { clearAllDraftBackups } from "@/lib/backoffice/autosave";
 import { clearNotices } from "@/lib/backoffice/notice";
@@ -46,6 +47,7 @@ export function clearClientSession(): void {
     // Same as above.
   }
   // These catch their own storage errors.
+  clearSharedActivity();
   clearAllSubmitInputs();
   clearNotices();
   clearAllDraftBackups();
